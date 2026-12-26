@@ -65,9 +65,9 @@ describe('SQLite3 archive seeder', () => {
           .all();
         assert.equal(badMedia.length, 0, `Found leftover remote media URLs in posts: ${JSON.stringify(badMedia)}`);
 
-        // Logo setting points to ./public banner (/sun_red_white.png)
+        // Logo setting points to ./public banner (/hawc_banner.png)
         const logo = db.prepare("SELECT value FROM site_settings WHERE key = 'logo_path'").get() as { value: string };
-        assert.equal(logo.value, '/sun_red_white.png');
+        assert.equal(logo.value, '/hawc_banner.png');
       } finally {
         db.close();
       }

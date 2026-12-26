@@ -59,7 +59,7 @@ describe('Express REST API integration', () => {
     assert.equal(siteData.stats.posts, 120);
     assert.equal(siteData.stats.pages, 5);
     assert.equal(siteData.pages.length, 5);
-    assert.equal(siteData.settings.logo_path, '/sun_red_white.png');
+    assert.equal(siteData.settings.logo_path, '/hawc_banner.png');
 
     const homeRes = await fetch(`${baseUrl}/api/public/home`);
     assert.equal(homeRes.status, 200);

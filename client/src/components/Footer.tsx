@@ -9,7 +9,7 @@ interface FooterProps {
 export function Footer({ site }: FooterProps) {
   const siteName = site?.settings.site_name || 'Western Canada Hunan Association';
   const siteNameZh = site?.settings.site_name_zh || '加西湖南同乡会';
-  const logoPath = site?.settings.logo_path || '/sun_red_white.png';
+  const logoPath = site?.settings.logo_path || '/hawc_banner.png';
   const footerText =
     site?.settings.footer_text || 'Western Canada Hunan Association (加西湖南同乡会) · Digital Community Archive & Portal';
 
