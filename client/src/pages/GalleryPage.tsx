@@ -56,7 +56,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
     <div>
       {/* Gallery Header */}
       <section className={tab === 'video' ? 'bg-[#141312] text-white' : 'border-b border-[#E6E1D9] bg-[#FAF8F5]'}>
-        <div className="mx-auto w-full max-w-[1920px] px-4 py-12 sm:px-8 lg:px-12 xl:px-16">
+        <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-8 lg:px-12 xl:px-16">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div>
               <h1 className={`font-editorial text-4xl font-semibold ${tab === 'video' ? 'text-white' : 'text-[#181715]'}`}>
@@ -136,7 +136,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
 
       {/* Main Content */}
       <section className={tab === 'video' ? 'bg-[#141312] pb-16 text-white' : 'py-12'}>
-        <div className="mx-auto w-full max-w-[1920px] px-4 sm:px-8 lg:px-12 xl:px-16">
+        <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-8 lg:px-12 xl:px-16">
           {loading ? (
             <div className="grid gap-8 lg:gap-10 sm:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3, 4, 5, 6].map((i) => (

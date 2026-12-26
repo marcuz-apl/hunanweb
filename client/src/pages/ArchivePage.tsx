@@ -84,7 +84,7 @@ export function ArchivePage({ site, mode }: ArchivePageProps) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1920px] px-4 py-12 sm:px-8 lg:px-12 xl:px-16">
+    <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-8 lg:px-12 xl:px-16">
       <div className="border-b border-[#E6E1D9] pb-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
