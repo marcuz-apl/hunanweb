@@ -42,16 +42,13 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
     <div className="flex min-h-screen bg-[#F6F5F2] text-[#181715]">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-[#E5E0D8] bg-white">
-        <div className="flex h-16 items-center gap-3 border-b border-[#EFEBE4] px-5">
+        <div className="flex flex-col gap-1.5 border-b border-[#EFEBE4] px-5 py-3.5">
+          <div className="text-xs font-semibold text-[#181715] truncate">HunanWeb CMS · {user.display_name}</div>
           <img
             src="/media/images/2017/08/sun_red_white.png"
-            alt="Logo"
-            className="h-8 w-8 rounded-full ring-1 ring-[#E5E0D8]"
+            alt="Western Canada Hunan Association"
+            className="h-9 w-auto self-start rounded object-contain ring-1 ring-black/10"
           />
-          <div className="min-w-0">
-            <div className="text-sm font-semibold leading-tight text-[#181715] truncate">HunanWeb CMS</div>
-            <div className="text-[11px] text-[#7B746B] truncate">{user.display_name}</div>
-          </div>
         </div>
 
         <nav className="flex-1 space-y-1 p-3">

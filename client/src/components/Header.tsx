@@ -43,19 +43,16 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E6E1D9]/90 bg-[#FAF8F5]/88 backdrop-blur-md">
-      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-3 min-w-0 lg:shrink-0 group">
+      <div className="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
+        <Link to="/" className="flex flex-col items-start gap-1 shrink-0 group">
+          <div className="font-editorial text-sm sm:text-base font-semibold leading-none tracking-tight text-[#181715] whitespace-nowrap group-hover:text-[#C42026] transition-colors">
+            {siteName}
+          </div>
           <img
             src={logoPath}
-            alt={siteName}
-            className="h-10 w-10 shrink-0 rounded-full object-contain bg-white p-0.5 ring-1 ring-[#E6E1D9] transition-transform duration-300 group-hover:scale-105"
+            alt={`${siteName} ${siteNameZh}`}
+            className="h-9 sm:h-10 w-auto rounded-[5px] object-contain ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
           />
-          <div className="min-w-0">
-            <div className="font-editorial text-sm sm:text-base font-semibold leading-tight text-[#181715] truncate lg:whitespace-nowrap">
-              {siteName}
-            </div>
-            <div className="text-xs text-[#6B655D] leading-tight truncate">{siteNameZh}</div>
-          </div>
         </Link>
 
         {/* Desktop Nav */}

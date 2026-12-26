@@ -48,6 +48,13 @@ export function HomePage({ site }: HomePageProps) {
               <h1 className="font-editorial text-4xl font-semibold leading-[1.12] tracking-tight text-[#181715] sm:text-5xl lg:text-[3.35rem]">
                 {heroTitle}
               </h1>
+              <div className="mt-4">
+                <img
+                  src={site?.settings.logo_path || '/media/images/2017/08/sun_red_white.png'}
+                  alt="加西湖南同乡会 Western Canada Hunan Association Banner"
+                  className="h-14 sm:h-16 w-auto rounded-lg object-contain ring-1 ring-black/10"
+                />
+              </div>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-[#524E48] sm:text-lg">
                 {heroSubtitle}
               </p>

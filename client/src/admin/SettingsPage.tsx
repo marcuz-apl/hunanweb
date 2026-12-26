@@ -118,13 +118,13 @@ export function SettingsPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#4A4640]">Official Emblem / Logo</label>
-          <div className="mt-2 flex items-center gap-4">
+          <label className="block text-xs font-medium text-[#4A4640]">Official Banner / Logo</label>
+          <div className="mt-2 flex flex-wrap items-center gap-4">
             {settings.logo_path && (
               <img
                 src={settings.logo_path}
-                alt="Site Logo"
-                className="h-14 w-14 rounded-full bg-white p-1 ring-1 ring-[#E5E0D8]"
+                alt="Site Banner"
+                className="h-12 w-auto rounded-md object-contain ring-1 ring-black/10"
               />
             )}
             <button

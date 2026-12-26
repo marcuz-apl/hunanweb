@@ -18,16 +18,13 @@ export function Footer({ site }: FooterProps) {
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col items-start gap-2">
+              <div className="font-editorial text-lg font-semibold text-[#181715]">{siteName}</div>
               <img
                 src={logoPath}
-                alt={siteName}
-                className="h-11 w-11 rounded-full bg-white p-0.5 ring-1 ring-[#E6E1D9]"
+                alt={`${siteName} ${siteNameZh}`}
+                className="h-11 w-auto rounded-md object-contain ring-1 ring-black/10"
               />
-              <div>
-                <div className="font-editorial text-lg font-semibold text-[#181715]">{siteName}</div>
-                <div className="text-sm text-[#6B655D]">{siteNameZh}</div>
-              </div>
             </div>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-[#5E5952]">
               {site?.settings.site_tagline ||
