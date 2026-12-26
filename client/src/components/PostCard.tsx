@@ -14,7 +14,7 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
     return (
       <Link
         to={postPath(post)}
-        className="group flex items-start gap-4 border-b border-[#EBE6DE] py-4 last:border-b-0 transition-colors"
+        className="group flex items-start gap-5 border-b border-[#EBE6DE] py-5 last:border-b-0 transition-colors"
       >
         {post.cover_image && (
           <div className="h-18 w-24 shrink-0 overflow-hidden rounded-lg bg-[#EFEBE4]">
@@ -42,7 +42,7 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
         to={postPath(post)}
         className="group grid overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white md:grid-cols-12 transition-colors hover:border-[#D4CCC0]"
       >
-        <div className="md:col-span-7 overflow-hidden bg-[#EFEBE4] aspect-[16/10] md:aspect-auto md:h-[360px]">
+        <div className="md:col-span-6 overflow-hidden bg-[#EFEBE4] aspect-[16/10] md:aspect-auto md:h-[380px]">
           {post.cover_image ? (
             <img
               src={post.cover_image}
@@ -56,7 +56,7 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
             </div>
           )}
         </div>
-        <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-5">
+        <div className="flex flex-col justify-between p-7 sm:p-9 lg:p-11 md:col-span-6">
           <div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B655D]">
               {primaryCat && (
@@ -105,7 +105,7 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
           </div>
         )}
       </div>
-      <div className="flex flex-1 flex-col justify-between p-5">
+      <div className="flex flex-1 flex-col justify-between p-6">
         <div>
           <div className="flex items-center justify-between gap-2 text-xs text-[#6B655D]">
             {primaryCat ? (

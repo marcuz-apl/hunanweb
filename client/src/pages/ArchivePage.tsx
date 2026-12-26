@@ -197,7 +197,7 @@ export function ArchivePage({ site, mode }: ArchivePageProps) {
             Showing {(data.page - 1) * data.limit + 1}–{Math.min(data.page * data.limit, data.total)} of {data.total} stories
           </div>
 
-          <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className="mt-6 grid gap-8 lg:gap-10 sm:grid-cols-2 lg:grid-cols-3">
             {data.items.map((post) => (
               <PostCard key={post.id} post={post} />
             ))}

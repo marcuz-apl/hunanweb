@@ -138,7 +138,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
       <section className={tab === 'video' ? 'bg-[#141312] pb-16 text-white' : 'py-12'}>
         <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-16">
           {loading ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid gap-8 lg:gap-10 sm:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3, 4, 5, 6].map((i) => (
                 <div
                   key={i}
@@ -151,7 +151,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
               No {tab === 'video' ? 'videos' : 'photos'} found for this filter.
             </div>
           ) : tab === 'video' ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid gap-8 lg:gap-10 sm:grid-cols-2 lg:grid-cols-3">
               {data.items.map((v) => (
                 <div
                   key={v.id}
@@ -200,7 +200,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
               ))}
             </div>
           ) : (
-            <div className="columns-2 gap-4 space-y-4 sm:columns-3 lg:columns-4 xl:columns-5">
+            <div className="columns-2 gap-6 space-y-6 sm:columns-3 lg:columns-4">
               {photoItems.map((img, idx) => (
                 <button
                   key={img.id}

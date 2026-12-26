@@ -209,15 +209,15 @@ export function HomePage({ site }: HomePageProps) {
         </div>
 
         {loading ? (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-80 animate-pulse rounded-2xl bg-[#EFEBE4]" />
             ))}
           </div>
         ) : (
-          <div className="mt-8 space-y-8">
+          <div className="mt-8 space-y-10">
             {leadPost && <PostCard post={leadPost} variant="lead" />}
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid gap-8 lg:gap-10 sm:grid-cols-2 lg:grid-cols-3">
               {gridPosts.map((p) => (
                 <PostCard key={p.id} post={p} />
               ))}
@@ -230,7 +230,7 @@ export function HomePage({ site }: HomePageProps) {
       {!loading && data && (
         <section className="border-y border-[#E6E1D9] bg-white">
           <div className="w-full px-4 py-16 sm:px-6 lg:px-12 xl:px-16">
-            <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+            <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
               <div>
                 <div className="flex items-baseline justify-between border-b-2 border-[#181715] pb-3">
                   <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
@@ -301,7 +301,7 @@ export function HomePage({ site }: HomePageProps) {
               </Link>
             </div>
 
-            <div className="mt-9 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-10 grid gap-8 lg:gap-10 sm:grid-cols-2 lg:grid-cols-3">
               {data.videos.map((v) => (
                 <button
                   key={v.id}
