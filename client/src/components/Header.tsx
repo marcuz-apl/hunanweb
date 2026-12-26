@@ -43,7 +43,7 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E6E1D9]/90 bg-[#FAF8F5]/88 backdrop-blur-md">
-      <div className="mx-auto flex min-h-22 max-w-[1440px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-10">
+      <div className="mx-auto flex min-h-22 w-full max-w-[1920px] items-center justify-between gap-4 px-4 py-2.5 sm:px-8 lg:px-12 xl:px-16">
         <Link to="/" className="flex items-center shrink-0 group">
           <img
             src={logoPath}

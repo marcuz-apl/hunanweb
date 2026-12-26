@@ -15,7 +15,7 @@ export function Footer({ site }: FooterProps) {
 
   return (
     <footer className="mt-24 border-t border-[#E6E1D9] bg-[#F3EFE9]/70">
-      <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-10">
+      <div className="mx-auto w-full max-w-[1920px] px-4 py-14 sm:px-8 lg:px-12 xl:px-16">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
             <img
