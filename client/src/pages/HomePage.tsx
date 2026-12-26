@@ -195,8 +195,8 @@ export function HomePage({ site }: HomePageProps) {
         </div>
       </section>
 
-      {/* Latest Stories — Asymmetric Lead + Responsive Full-Width Grid */}
-      <section className="w-full px-4 py-16 sm:px-6 lg:px-12 xl:px-16">
+      {/* Latest Stories — Asymmetric Lead + Responsive Grid */}
+      <section className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10">
         <div className="flex items-end justify-between gap-4">
           <h2 className="font-editorial text-3xl font-semibold text-[#181715]">Latest Stories</h2>
           <Link
@@ -229,7 +229,7 @@ export function HomePage({ site }: HomePageProps) {
       {/* Community Pillars: Events & Training */}
       {!loading && data && (
         <section className="border-y border-[#E6E1D9] bg-white">
-          <div className="w-full px-4 py-16 sm:px-6 lg:px-12 xl:px-16">
+          <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10">
             <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
               <div>
                 <div className="flex items-baseline justify-between border-b-2 border-[#181715] pb-3">
@@ -282,7 +282,7 @@ export function HomePage({ site }: HomePageProps) {
       {/* Dark Obsidian Cinema Video Reel */}
       {!loading && data && data.videos.length > 0 && (
         <section className="bg-[#141312] text-[#FAF8F5]">
-          <div className="w-full px-4 py-16 sm:px-6 lg:px-12 xl:px-16">
+          <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 className="font-editorial text-3xl font-semibold text-white">
@@ -345,7 +345,7 @@ export function HomePage({ site }: HomePageProps) {
 
       {/* Yearly Archive Timeline */}
       {!loading && data && data.years.length > 0 && (
-        <section className="w-full px-4 pt-16 sm:px-6 lg:px-12 xl:px-16">
+        <section className="mx-auto max-w-[1440px] px-4 pt-16 sm:px-6 lg:px-10">
           <div className="rounded-2xl border border-[#E6E1D9] bg-white p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
