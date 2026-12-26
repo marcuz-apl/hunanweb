@@ -1,0 +1,30 @@
+# Git & documentation
+.git
+.gitignore
+docs/
+README.md
+
+# Dependencies & build artifacts (rebuilt cleanly inside image)
+node_modules/
+server/node_modules/
+server/dist/
+client/node_modules/
+client/dist/
+
+# Large runtime data & media (mounted via docker-compose volumes)
+media/
+data/
+raw/
+content/
+
+# Legacy offline archiver files
+archive_wordpress.py
+archive_manifest.json
+index.html
+
+# OS & temporary files
+*.log
+*.part
+.DS_Store
+Thumbs.db
+.env

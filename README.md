@@ -34,3 +34,14 @@ Open:
 npm run dev    # Runs Express API (tsx watch) + Vite frontend concurrently
 npm test       # Runs Node built-in seeder & REST API integration test suite
 ```
+
+## Docker Deployment
+
+```bash
+# Build and start in background on port 4060 (mounts ./data, ./media, and ./raw)
+docker compose up -d --build
+
+# Optional: override initial admin password or host port
+ADMIN_PASSWORD="your-strong-password" PORT=4060 docker compose up -d --build
+```
+

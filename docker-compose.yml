@@ -1,0 +1,20 @@
+services:
+  hunanweb:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hunanweb:latest
+    container_name: hunanweb
+    restart: unless-stopped
+    ports:
+      - "${PORT:-4060}:4060"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4060
+      DB_PATH: /app/data/hunanweb.db
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-hunan2026!}
+    volumes:
+      - ./data:/app/data
+      - ./media:/app/media
+      - ./raw:/app/raw:ro
