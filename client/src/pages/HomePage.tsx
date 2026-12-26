@@ -40,94 +40,92 @@ export function HomePage({ site }: HomePageProps) {
 
   return (
     <div>
-      {/* Editorial Split Hero */}
-      <section className="border-b border-[#E6E1D9] bg-[#FAF8F5]">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-            <div className="lg:col-span-6">
-              <h1 className="font-editorial text-4xl font-semibold leading-[1.12] tracking-tight text-[#181715] sm:text-5xl lg:text-[3.35rem]">
-                {heroTitle}
-              </h1>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-[#524E48] sm:text-lg">
-                {heroSubtitle}
-              </p>
+      {/* Full-Bleed Edge-to-Edge Split Hero */}
+      <section className="w-full border-b border-[#E4DDD2] bg-gradient-to-br from-[#F3EEE6] via-[#F8F5EF] to-[#EFE8DE]">
+        <div className="grid w-full items-stretch lg:grid-cols-12">
+          <div className="flex flex-col justify-center px-4 py-12 sm:px-6 sm:py-16 lg:col-span-6 lg:py-20 lg:pl-12 lg:pr-12 xl:pl-16 xl:pr-14">
+            <h1 className="font-editorial text-4xl font-semibold leading-[1.1] tracking-tight text-[#181715] sm:text-5xl xl:text-[3.6rem]">
+              {heroTitle}
+            </h1>
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#4E4A44] sm:text-lg">
+              {heroSubtitle}
+            </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link
-                  to="/posts"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-6 py-3 text-sm font-medium text-white hover:bg-[#9E181D] transition-colors"
-                >
-                  Explore Stories
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  to="/gallery?tab=video"
-                  className="inline-flex items-center gap-2 rounded-full border border-[#D8D1C6] bg-white px-5 py-3 text-sm font-medium text-[#181715] hover:border-[#181715] transition-colors"
-                >
-                  <Film className="h-4 w-4 text-[#C42026]" />
-                  Watch Videos
-                </Link>
-                <Link
-                  to="/page/members"
-                  className="inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-medium text-[#4A4640] hover:text-[#C42026] transition-colors"
-                >
-                  Membership →
-                </Link>
-              </div>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                to="/posts"
+                className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-6 py-3 text-sm font-medium text-white hover:bg-[#9E181D] transition-colors"
+              >
+                Explore Stories
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/gallery?tab=video"
+                className="inline-flex items-center gap-2 rounded-full border border-[#D4CCC0] bg-white px-5 py-3 text-sm font-medium text-[#181715] hover:border-[#181715] transition-colors"
+              >
+                <Film className="h-4 w-4 text-[#C42026]" />
+                Watch Videos
+              </Link>
+              <Link
+                to="/page/members"
+                className="inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-medium text-[#4A4640] hover:text-[#C42026] transition-colors"
+              >
+                Membership →
+              </Link>
+            </div>
 
-              {site && (
-                <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-[#E6E1D9] pt-6 text-sm text-[#5E5952]">
-                  <div>
-                    <span className="font-semibold text-[#181715] tabular-nums">{site.stats.posts}</span> Stories
-                  </div>
-                  <div>
-                    <span className="font-semibold text-[#181715] tabular-nums">{site.stats.images}</span> Photos
-                  </div>
-                  <div>
-                    <span className="font-semibold text-[#181715] tabular-nums">{site.stats.videos}</span> Videos
-                  </div>
-                  <div className="tabular-nums">2017 – 2026</div>
+            {site && (
+              <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-[#DFD8CD] pt-6 text-sm text-[#5E5952]">
+                <div>
+                  <span className="font-semibold text-[#181715] tabular-nums">{site.stats.posts}</span> Stories
                 </div>
-              )}
-            </div>
+                <div>
+                  <span className="font-semibold text-[#181715] tabular-nums">{site.stats.images}</span> Photos
+                </div>
+                <div>
+                  <span className="font-semibold text-[#181715] tabular-nums">{site.stats.videos}</span> Videos
+                </div>
+                <div className="tabular-nums">2017 – 2026</div>
+              </div>
+            )}
+          </div>
 
-            {/* Featured Spotlight */}
-            <div className="lg:col-span-6">
-              {loading ? (
-                <div className="aspect-[16/11] w-full animate-pulse rounded-2xl bg-[#EBE6DE]" />
-              ) : featured ? (
-                <Link
-                  to={postPath(featured)}
-                  className="group relative block overflow-hidden rounded-2xl bg-[#141312] aspect-[16/11]"
-                >
-                  {featured.cover_image ? (
-                    <img
-                      src={featured.cover_image}
-                      alt={featured.title}
-                      className="h-full w-full object-cover opacity-90 transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                    />
-                  ) : (
-                    <div className="h-full w-full bg-[#1F1D1B]" />
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#100F0E] via-[#100F0E]/75 to-[#100F0E]/15" />
-                  <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 text-white">
-                    <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#E3DDD3]">
-                      <span className="rounded-full bg-[#C42026] px-2.5 py-0.5 font-medium text-white">
-                        Featured
-                      </span>
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Calendar className="h-3.5 w-3.5" />
-                        {formatDate(featured.published_at)}
-                      </span>
-                    </div>
-                    <h2 className="mt-3 font-editorial text-2xl font-semibold leading-snug text-white sm:text-3xl group-hover:text-[#F6D5D6] transition-colors">
-                      {featured.title}
-                    </h2>
-                    <p className="mt-2 text-sm text-[#D6D0C6] line-clamp-2">{featured.excerpt}</p>
+          {/* Full-Bleed Featured Spotlight */}
+          <div className="px-4 pb-10 sm:px-6 lg:col-span-6 lg:p-0">
+            {loading ? (
+              <div className="aspect-[16/11] w-full animate-pulse rounded-2xl bg-[#E5DFD5] lg:aspect-auto lg:h-full lg:min-h-[480px] lg:rounded-none" />
+            ) : featured ? (
+              <Link
+                to={postPath(featured)}
+                className="group relative block overflow-hidden rounded-2xl bg-[#141312] aspect-[16/11] lg:aspect-auto lg:h-full lg:min-h-[480px] lg:rounded-none"
+              >
+                {featured.cover_image ? (
+                  <img
+                    src={featured.cover_image}
+                    alt={featured.title}
+                    className="h-full w-full object-cover opacity-90 transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  />
+                ) : (
+                  <div className="h-full w-full bg-[#1F1D1B]" />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#100F0E] via-[#100F0E]/75 to-[#100F0E]/15" />
+                <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 lg:p-10 xl:p-12 text-white">
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#E3DDD3]">
+                    <span className="rounded-full bg-[#C42026] px-2.5 py-0.5 font-medium text-white">
+                      Featured
+                    </span>
+                    <span className="inline-flex items-center gap-1 tabular-nums">
+                      <Calendar className="h-3.5 w-3.5" />
+                      {formatDate(featured.published_at)}
+                    </span>
                   </div>
-                </Link>
-              ) : null}
-            </div>
+                  <h2 className="mt-3 font-editorial text-2xl font-semibold leading-snug text-white sm:text-3xl xl:text-[2rem] group-hover:text-[#F6D5D6] transition-colors">
+                    {featured.title}
+                  </h2>
+                  <p className="mt-2.5 max-w-xl text-sm text-[#D6D0C6] line-clamp-2">{featured.excerpt}</p>
+                </div>
+              </Link>
+            ) : null}
           </div>
         </div>
       </section>
