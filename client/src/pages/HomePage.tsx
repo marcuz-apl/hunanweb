@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Film, Play } from 'lucide-react';
+import { ArrowRight, Film, Pause, Play } from 'lucide-react';
 import { api, formatDate, type HomeData, type MediaItem, type SiteData } from '../lib/api';
 import { PostCard } from '../components/PostCard';
 import { VideoModal } from '../components/VideoModal';
@@ -9,10 +9,53 @@ interface HomePageProps {
   site: SiteData | null;
 }
 
+const HERO_SLIDES = [
+  {
+    src: '/media/images/2018/06/mmexport15298880315531476788854.jpg',
+    caption: 'Summer Gathering in Calgary',
+    position: 'object-center',
+  },
+  {
+    src: '/media/images/2018/05/mmexport1525734461201455545776.jpg',
+    caption: 'Cultural Showcase & Community Leaders',
+    position: 'object-top',
+  },
+  {
+    src: '/media/images/2018/07/mmexport15306898128481370789788.jpg',
+    caption: 'Canada Day Fireworks · Oliver & Osoyoos, BC',
+    position: 'object-center',
+  },
+  {
+    src: '/media/images/2019/08/img_5489-2.jpg',
+    caption: 'Western Canada Summer BBQ',
+    position: 'object-center',
+  },
+  {
+    src: '/media/images/2019/08/img_5078.jpg',
+    caption: 'Family Camping & Fellowship',
+    position: 'object-center',
+  },
+  {
+    src: '/media/images/2018/08/mmexport15352434578191720446509.jpg',
+    caption: 'Community Sports & Friendship',
+    position: 'object-center',
+  },
+];
+
 export function HomePage({ site }: HomePageProps) {
   const [data, setData] = useState<HomeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeVideo, setActiveVideo] = useState<MediaItem | null>(null);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(() => {
+      setSlideIdx((i) => (i + 1) % HERO_SLIDES.length);
+    }, 6200);
+    return () => clearInterval(timer);
+  }, [paused]);
 
   useEffect(() => {
     let active = true;
@@ -43,57 +86,113 @@ export function HomePage({ site }: HomePageProps) {
 
   return (
     <div>
-      {/* Full-Width Community Hero (No Posts) */}
-      <section className="w-full border-b border-[#E4DDD2] bg-gradient-to-br from-[#F3EEE6] via-[#F9F6F0] to-[#EDE5D9]">
-        <div className="w-full px-4 py-14 sm:px-6 sm:py-18 lg:px-12 lg:py-22 xl:px-16">
-          <div className="max-w-5xl">
-            <h1 className="font-editorial text-4xl font-semibold leading-[1.08] tracking-tight text-[#181715] sm:text-5xl lg:text-[3.75rem]">
-              {heroTitle}
-            </h1>
-            <p className="mt-5 max-w-3xl text-base leading-relaxed text-[#4E4A44] sm:text-lg lg:text-xl">
-              {heroSubtitle}
-            </p>
+      {/* Full-Width Center-Aligned Cinematic Slideshow Hero */}
+      <section className="relative flex min-h-[540px] lg:min-h-[620px] w-full items-center justify-center overflow-hidden bg-[#141312] text-center text-white">
+        {/* Animated Ken Burns Photo Reel Background */}
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          {HERO_SLIDES.map((slide, idx) => {
+            const isActive = idx === slideIdx;
+            const kbClass = idx % 2 === 0 ? 'hero-kb-a' : 'hero-kb-b';
+            return (
+              <div
+                key={slide.src}
+                className={`absolute inset-0 transition-opacity duration-[1400ms] ease-in-out ${
+                  isActive ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                <img
+                  src={slide.src}
+                  alt=""
+                  className={`h-full w-full object-cover ${slide.position} ${isActive && !paused ? kbClass : ''}`}
+                />
+              </div>
+            );
+          })}
+          {/* Atmospheric dark scrim for crisp centered readability */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#12100E]/72 via-[#12100E]/54 to-[#12100E]/82" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(18,16,14,0.28)_0%,rgba(18,16,14,0.68)_100%)]" />
+        </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                to="/posts"
-                className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-6 py-3 text-sm font-medium text-white hover:bg-[#9E181D] transition-colors"
-              >
-                Explore Stories
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/gallery?tab=video"
-                className="inline-flex items-center gap-2 rounded-full border border-[#D4CCC0] bg-white px-5 py-3 text-sm font-medium text-[#181715] hover:border-[#181715] transition-colors"
-              >
-                <Film className="h-4 w-4 text-[#C42026]" />
-                Watch Videos
-              </Link>
-              <Link
-                to="/page/members"
-                className="inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-medium text-[#4A4640] hover:text-[#C42026] transition-colors"
-              >
-                Membership →
-              </Link>
-            </div>
+        {/* Centered Editorial Content */}
+        <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-4 py-20 sm:px-6 lg:py-28">
+          <h1 className="font-editorial text-4xl font-semibold leading-[1.08] tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-[3.85rem]">
+            {heroTitle}
+          </h1>
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#ECE6DD] sm:text-lg lg:text-xl">
+            {heroSubtitle}
+          </p>
+
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+            <Link
+              to="/posts"
+              className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-7 py-3 text-sm font-medium text-white shadow-lg shadow-black/25 hover:bg-[#A6191F] transition-colors"
+            >
+              Explore Stories
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/gallery?tab=video"
+              className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/12 px-6 py-3 text-sm font-medium text-white backdrop-blur-md hover:bg-white/22 transition-colors"
+            >
+              <Film className="h-4 w-4" />
+              Watch Videos
+            </Link>
+            <Link
+              to="/page/members"
+              className="inline-flex items-center gap-1.5 rounded-full px-4 py-3 text-sm font-medium text-[#F2ECE3] hover:text-white transition-colors"
+            >
+              Membership →
+            </Link>
           </div>
 
           {site && (
-            <div className="mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-[#DFD8CD] pt-6 text-sm text-[#5E5952]">
-              <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
-                <div>
-                  <span className="font-semibold text-[#181715] tabular-nums">{site.stats.posts}</span> Stories
-                </div>
-                <div>
-                  <span className="font-semibold text-[#181715] tabular-nums">{site.stats.images}</span> Photos
-                </div>
-                <div>
-                  <span className="font-semibold text-[#181715] tabular-nums">{site.stats.videos}</span> Videos
-                </div>
+            <div className="mt-12 inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-full border border-white/15 bg-black/30 px-6 py-2.5 text-xs sm:text-sm text-[#E5DFD6] backdrop-blur-md">
+              <div>
+                <span className="font-semibold text-white tabular-nums">{site.stats.posts}</span> Stories
               </div>
-              <div className="tabular-nums text-[#6B655D]">Calgary &amp; Western Canada · 2017 – 2026</div>
+              <span className="hidden sm:inline text-white/30">·</span>
+              <div>
+                <span className="font-semibold text-white tabular-nums">{site.stats.images}</span> Photos
+              </div>
+              <span className="hidden sm:inline text-white/30">·</span>
+              <div>
+                <span className="font-semibold text-white tabular-nums">{site.stats.videos}</span> Videos
+              </div>
+              <span className="hidden sm:inline text-white/30">·</span>
+              <div className="tabular-nums text-[#D4CEC4]">2017 – 2026</div>
             </div>
           )}
+        </div>
+
+        {/* Bottom Slide Controls & Subtle Caption */}
+        <div className="absolute inset-x-0 bottom-5 z-10 flex items-center justify-between px-4 sm:px-8 lg:px-14">
+          <div className="hidden sm:block text-xs text-white/70 truncate max-w-[240px]">
+            {HERO_SLIDES[slideIdx].caption}
+          </div>
+
+          <div className="mx-auto sm:mx-0 flex items-center gap-2">
+            {HERO_SLIDES.map((s, idx) => (
+              <button
+                key={s.src}
+                type="button"
+                onClick={() => setSlideIdx(idx)}
+                aria-label={`Show slide ${idx + 1}: ${s.caption}`}
+                className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                  idx === slideIdx ? 'w-8 bg-white' : 'w-2 bg-white/40 hover:bg-white/70'
+                }`}
+              />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setPaused((p) => !p)}
+            aria-label={paused ? 'Play background slideshow' : 'Pause background slideshow'}
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/30 px-3 py-1.5 text-xs text-white/85 backdrop-blur-sm hover:bg-black/50 transition-colors cursor-pointer"
+          >
+            {paused ? <Play className="h-3 w-3 fill-current" /> : <Pause className="h-3 w-3" />}
+            {paused ? 'Play' : 'Pause'}
+          </button>
         </div>
       </section>
 
