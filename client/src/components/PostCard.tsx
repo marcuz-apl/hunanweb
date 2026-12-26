@@ -1,0 +1,134 @@
+import { Link } from 'react-router-dom';
+import { Calendar, Clock } from 'lucide-react';
+import { formatDate, postPath, type PostSummary } from '../lib/api';
+
+interface PostCardProps {
+  post: PostSummary;
+  variant?: 'standard' | 'lead' | 'compact';
+}
+
+export function PostCard({ post, variant = 'standard' }: PostCardProps) {
+  const primaryCat = post.categories.find((c) => c.slug !== 'uncategorized') || post.categories[0];
+
+  if (variant === 'compact') {
+    return (
+      <Link
+        to={postPath(post)}
+        className="group flex items-start gap-4 border-b border-[#EBE6DE] py-4 last:border-b-0 transition-colors"
+      >
+        {post.cover_image && (
+          <div className="h-18 w-24 shrink-0 overflow-hidden rounded-lg bg-[#EFEBE4]">
+            <img
+              src={post.cover_image}
+              alt={post.title}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="text-xs text-[#7B746B] tabular-nums">{formatDate(post.published_at)}</div>
+          <h4 className="mt-1 font-editorial text-base font-semibold leading-snug text-[#181715] group-hover:text-[#C42026] transition-colors line-clamp-2">
+            {post.title}
+          </h4>
+        </div>
+      </Link>
+    );
+  }
+
+  if (variant === 'lead') {
+    return (
+      <Link
+        to={postPath(post)}
+        className="group grid overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white md:grid-cols-12 transition-colors hover:border-[#D4CCC0]"
+      >
+        <div className="md:col-span-7 overflow-hidden bg-[#EFEBE4] aspect-[16/10] md:aspect-auto md:h-[360px]">
+          {post.cover_image ? (
+            <img
+              src={post.cover_image}
+              alt={post.title}
+              loading="lazy"
+              className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-[#F3EFE9] font-editorial text-4xl text-[#C42026]/25">
+              湘
+            </div>
+          )}
+        </div>
+        <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-5">
+          <div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B655D]">
+              {primaryCat && (
+                <span className="rounded-full bg-[#C42026]/10 px-2.5 py-0.5 font-medium text-[#B41E24]">
+                  {primaryCat.name}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <Calendar className="h-3.5 w-3.5" />
+                {formatDate(post.published_at)}
+              </span>
+            </div>
+            <h3 className="mt-3 font-editorial text-2xl font-semibold leading-snug text-[#181715] group-hover:text-[#C42026] transition-colors">
+              {post.title}
+            </h3>
+            <p className="mt-3 text-sm leading-relaxed text-[#5E5952] line-clamp-4">{post.excerpt}</p>
+          </div>
+          <div className="mt-6 flex items-center justify-between border-t border-[#F0ECE5] pt-4 text-xs font-medium text-[#6B655D]">
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Clock className="h-3.5 w-3.5" />
+              {post.reading_minutes} min read
+            </span>
+            <span className="text-[#C42026] group-hover:translate-x-0.5 transition-transform">Read story →</span>
+          </div>
+        </div>
+      </Link>
+    );
+  }
+
+  return (
+    <Link
+      to={postPath(post)}
+      className="group flex flex-col overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white transition-colors hover:border-[#D2C9BC]"
+    >
+      <div className="aspect-[16/10] w-full overflow-hidden bg-[#EFEBE4]">
+        {post.cover_image ? (
+          <img
+            src={post.cover_image}
+            alt={post.title}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#F5F1EB] to-[#EAE4DA] font-editorial text-4xl font-semibold text-[#C42026]/20">
+            湘
+          </div>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col justify-between p-5">
+        <div>
+          <div className="flex items-center justify-between gap-2 text-xs text-[#6B655D]">
+            {primaryCat ? (
+              <span className="rounded-full bg-[#FAF6F0] px-2.5 py-0.5 font-medium text-[#B41E24] ring-1 ring-[#EFE6DB]">
+                {primaryCat.name}
+              </span>
+            ) : (
+              <span />
+            )}
+            <span className="tabular-nums">{formatDate(post.published_at)}</span>
+          </div>
+          <h3 className="mt-3 font-editorial text-lg font-semibold leading-snug text-[#181715] group-hover:text-[#C42026] transition-colors line-clamp-2">
+            {post.title}
+          </h3>
+          {post.excerpt && (
+            <p className="mt-2 text-sm leading-relaxed text-[#5E5952] line-clamp-3">{post.excerpt}</p>
+          )}
+        </div>
+        <div className="mt-4 flex items-center justify-between pt-3 text-xs text-[#7B746B]">
+          <span className="tabular-nums">{post.reading_minutes} min read</span>
+          <span className="font-medium text-[#181715] group-hover:text-[#C42026] transition-colors">Read →</span>
+        </div>
+      </div>
+    </Link>
+  );
+}

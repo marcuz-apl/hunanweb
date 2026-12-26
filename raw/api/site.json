@@ -1,0 +1,50 @@
+{
+  "ID": 122808716,
+  "name": "Western Canada Hunan Association",
+  "description": "",
+  "URL": "https://hunanweb.wordpress.com",
+  "jetpack": false,
+  "jetpack_connection": false,
+  "subscribers_count": 12,
+  "lang": false,
+  "icon": {
+    "img": "https://hunanweb.wordpress.com/wp-content/uploads/2017/08/cropped-sun_red_white-2.png?w=96",
+    "ico": "https://hunanweb.wordpress.com/wp-content/uploads/2017/08/cropped-sun_red_white-2.png?w=96"
+  },
+  "logo": {
+    "id": "448",
+    "sizes": [],
+    "url": "https://hunanweb.wordpress.com/wp-content/uploads/2017/08/sun_red_white.png"
+  },
+  "visible": null,
+  "is_private": false,
+  "is_coming_soon": false,
+  "is_following": false,
+  "organization_id": 0,
+  "meta": {
+    "links": {
+      "self": "https://public-api.wordpress.com/rest/v1.1/sites/122808716",
+      "help": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/help",
+      "posts": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/posts/",
+      "comments": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/comments/",
+      "xmlrpc": "https://hunanweb.wordpress.com/xmlrpc.php"
+    }
+  },
+  "launch_status": false,
+  "site_migration": {
+    "is_complete": false,
+    "in_progress": false
+  },
+  "is_fse_active": false,
+  "is_fse_eligible": false,
+  "is_core_site_editor_enabled": false,
+  "is_wpcom_atomic": false,
+  "is_wpcom_staging_site": false,
+  "is_deleted": false,
+  "is_a4a_client": false,
+  "is_a4a_dev_site": false,
+  "is_garden": false,
+  "garden_name": null,
+  "is_wpcom_flex": false,
+  "big_sky_enabled": false
+}

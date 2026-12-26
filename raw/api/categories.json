@@ -1,0 +1,66 @@
+[
+  {
+    "ID": 924,
+    "name": "Events",
+    "slug": "events",
+    "description": "",
+    "post_count": 15,
+    "feed_url": "https://hunanweb.wordpress.com/category/events/feed/",
+    "parent": 0,
+    "meta": {
+      "links": {
+        "self": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/categories/slug:events",
+        "help": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/categories/slug:events/help",
+        "site": "https://public-api.wordpress.com/rest/v1.1/sites/122808716"
+      }
+    }
+  },
+  {
+    "ID": 600,
+    "name": "Sharing",
+    "slug": "sharing",
+    "description": "",
+    "post_count": 0,
+    "feed_url": "https://hunanweb.wordpress.com/category/sharing/feed/",
+    "parent": 0,
+    "meta": {
+      "links": {
+        "self": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/categories/slug:sharing",
+        "help": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/categories/slug:sharing/help",
+        "site": "https://public-api.wordpress.com/rest/v1.1/sites/122808716"
+      }
+    }
+  },
+  {
+    "ID": 943,
+    "name": "Training",
+    "slug": "training",
+    "description": "",
+    "post_count": 50,
+    "feed_url": "https://hunanweb.wordpress.com/category/training/feed/",
+    "parent": 0,
+    "meta": {
+      "links": {
+        "self": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/categories/slug:training",
+        "help": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/categories/slug:training/help",
+        "site": "https://public-api.wordpress.com/rest/v1.1/sites/122808716"
+      }
+    }
+  },
+  {
+    "ID": 1,
+    "name": "Uncategorized",
+    "slug": "uncategorized",
+    "description": "",
+    "post_count": 57,
+    "feed_url": "https://hunanweb.wordpress.com/category/uncategorized/feed/",
+    "parent": 0,
+    "meta": {
+      "links": {
+        "self": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/categories/slug:uncategorized",
+        "help": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/categories/slug:uncategorized/help",
+        "site": "https://public-api.wordpress.com/rest/v1.1/sites/122808716"
+      }
+    }
+  }
+]

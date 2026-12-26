@@ -1,0 +1,35 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openDatabase } from './db.js';
+import { seedDatabase } from './seed.js';
+import { createApp } from './app.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..', '..');
+const dbPath = process.env.DB_PATH || path.join(rootDir, 'data', 'hunanweb.db');
+const rawDir = path.join(rootDir, 'raw', 'api');
+const mediaDir = path.join(rootDir, 'media');
+const clientDistDir = path.join(rootDir, 'client', 'dist');
+const port = Number(process.env.PORT || 3000);
+const host = process.env.HOST || '127.0.0.1';
+
+if (!fs.existsSync(dbPath)) {
+  console.log('Database not found — running initial seed...');
+  seedDatabase({ dbPath, rawDir, mediaDir });
+}
+
+const db = openDatabase(dbPath);
+const app = createApp({ db, mediaDir, clientDistDir });
+
+const server = app.listen(port, host, () => {
+  console.log(`Western Canada Hunan Association portal running at http://${host}:${port}`);
+  console.log(`Admin Panel: http://${host}:${port}/admin`);
+});
+
+process.on('SIGINT', () => {
+  server.close(() => {
+    db.close();
+    process.exit(0);
+  });
+});

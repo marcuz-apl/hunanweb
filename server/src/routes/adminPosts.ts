@@ -1,0 +1,319 @@
+import { Router } from 'express';
+import type { DatabaseSync } from 'node:sqlite';
+import {
+  ensureUniqueSlug,
+  estimateReadingMinutes,
+  extractFirstImage,
+  makeExcerpt,
+  stripHtml,
+} from '../db.js';
+import { sanitizeRichHtml } from '../sanitize.js';
+
+interface AdminPostPayload {
+  type?: 'post' | 'page';
+  title?: string;
+  slug?: string;
+  excerpt?: string;
+  content_html?: string;
+  status?: 'published' | 'draft' | 'archived';
+  featured_image?: string;
+  author_name?: string;
+  published_at?: string;
+  is_featured?: boolean;
+  category_ids?: number[];
+  tag_ids?: number[];
+}
+
+function getPostWithTaxonomies(db: DatabaseSync, id: number) {
+  const post = db.prepare('SELECT * FROM posts WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+  if (!post) return null;
+  const categories = db
+    .prepare(
+      `SELECT c.id, c.name, c.slug
+       FROM post_categories pc JOIN categories c ON c.id = pc.category_id
+       WHERE pc.post_id = ? ORDER BY c.name ASC`
+    )
+    .all(id);
+  const tags = db
+    .prepare(
+      `SELECT t.id, t.name, t.slug
+       FROM post_tags pt JOIN tags t ON t.id = pt.tag_id
+       WHERE pt.post_id = ? ORDER BY t.name ASC`
+    )
+    .all(id);
+  return {
+    ...post,
+    is_featured: Boolean(post.is_featured),
+    categories,
+    tags,
+  };
+}
+
+export function createAdminPostsRouter(db: DatabaseSync): Router {
+  const router = Router();
+
+  router.get('/', (req, res) => {
+    const type = String(req.query.type || 'post') === 'page' ? 'page' : 'post';
+    const status = String(req.query.status || '').trim();
+    const category = String(req.query.category || '').trim();
+    const q = String(req.query.q || '').trim();
+    const page = Math.max(1, Number(req.query.page || 1) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit || 25) || 25));
+    const offset = (page - 1) * limit;
+
+    const where: string[] = ['p.type = ?'];
+    const params: Array<string | number> = [type];
+
+    if (status && ['published', 'draft', 'archived'].includes(status)) {
+      where.push('p.status = ?');
+      params.push(status);
+    }
+    if (category) {
+      where.push(
+        'EXISTS (SELECT 1 FROM post_categories pc JOIN categories c ON c.id = pc.category_id WHERE pc.post_id = p.id AND c.slug = ?)'
+      );
+      params.push(category);
+    }
+    if (q) {
+      const like = `%${q}%`;
+      where.push('(p.title LIKE ? OR p.slug LIKE ? OR p.plain_text LIKE ?)');
+      params.push(like, like, like);
+    }
+
+    const whereSql = where.join(' AND ');
+    const total = Number(
+      (db.prepare(`SELECT COUNT(*) AS c FROM posts p WHERE ${whereSql}`).get(...params) as { c: number }).c
+    );
+
+    const rows = db
+      .prepare(
+        `SELECT p.id, p.type, p.slug, p.title, p.status, p.cover_image, p.featured_image,
+                p.author_name, p.published_at, p.updated_at, p.is_featured, p.reading_minutes
+         FROM posts p
+         WHERE ${whereSql}
+         ORDER BY p.published_at DESC, p.id DESC
+         LIMIT ? OFFSET ?`
+      )
+      .all(...params, limit, offset) as Array<Record<string, unknown>>;
+
+    const items = rows.map((r) => {
+      const cats = db
+        .prepare(
+          `SELECT c.id, c.name, c.slug FROM post_categories pc JOIN categories c ON c.id = pc.category_id WHERE pc.post_id = ?`
+        )
+        .all(Number(r.id));
+      return { ...r, is_featured: Boolean(r.is_featured), categories: cats };
+    });
+
+    res.json({ items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
+  });
+
+  router.get('/:id', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid ID' });
+      return;
+    }
+    const post = getPostWithTaxonomies(db, id);
+    if (!post) {
+      res.status(404).json({ error: 'Not found' });
+      return;
+    }
+    res.json({ post });
+  });
+
+  router.post('/', (req, res) => {
+    const body = (req.body || {}) as AdminPostPayload;
+    const type: 'post' | 'page' = body.type === 'page' ? 'page' : 'post';
+    const title = String(body.title || '').trim();
+    if (!title) {
+      res.status(400).json({ error: 'Title is required' });
+      return;
+    }
+
+    const status = ['published', 'draft', 'archived'].includes(String(body.status))
+      ? (body.status as 'published' | 'draft' | 'archived')
+      : 'draft';
+    const slug = ensureUniqueSlug(db, type, body.slug || title);
+    const contentHtml = sanitizeRichHtml(String(body.content_html || ''));
+    const plainText = stripHtml(contentHtml);
+    const excerpt = String(body.excerpt || '').trim() || makeExcerpt(plainText, 180);
+    const featuredImage = String(body.featured_image || '').trim();
+    const coverImage = featuredImage || extractFirstImage(contentHtml);
+    const readingMinutes = estimateReadingMinutes(plainText);
+    const now = new Date().toISOString();
+    const publishedAt = String(body.published_at || '').trim() || now;
+    const authorName = String(body.author_name || '').trim() || 'Western Canada Hunan Association';
+    const isFeatured = body.is_featured ? 1 : 0;
+
+    let newId = 0;
+    db.exec('BEGIN;');
+    try {
+      if (isFeatured && type === 'post') {
+        db.prepare("UPDATE posts SET is_featured = 0 WHERE type = 'post'").run();
+      }
+      const result = db
+        .prepare(
+          `INSERT INTO posts (
+            type, slug, title, excerpt, content_html, plain_text, status,
+            featured_image, cover_image, author_name, published_at, updated_at,
+            original_url, is_featured, reading_minutes
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?)`
+        )
+        .run(
+          type,
+          slug,
+          title,
+          excerpt,
+          contentHtml,
+          plainText,
+          status,
+          featuredImage,
+          coverImage,
+          authorName,
+          publishedAt,
+          now,
+          isFeatured,
+          readingMinutes
+        );
+      newId = Number(result.lastInsertRowid);
+
+      const linkCat = db.prepare('INSERT OR IGNORE INTO post_categories (post_id, category_id) VALUES (?, ?)');
+      for (const cid of body.category_ids || []) {
+        if (Number.isInteger(Number(cid))) linkCat.run(newId, Number(cid));
+      }
+      const linkTag = db.prepare('INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES (?, ?)');
+      for (const tid of body.tag_ids || []) {
+        if (Number.isInteger(Number(tid))) linkTag.run(newId, Number(tid));
+      }
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
+
+    res.status(201).json({ post: getPostWithTaxonomies(db, newId) });
+  });
+
+  router.put('/:id', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid ID' });
+      return;
+    }
+    const existing = db.prepare('SELECT * FROM posts WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Not found' });
+      return;
+    }
+
+    const body = (req.body || {}) as AdminPostPayload;
+    const type: 'post' | 'page' = existing.type === 'page' ? 'page' : 'post';
+    const title = body.title !== undefined ? String(body.title).trim() : String(existing.title);
+    if (!title) {
+      res.status(400).json({ error: 'Title is required' });
+      return;
+    }
+
+    const status =
+      body.status && ['published', 'draft', 'archived'].includes(body.status)
+        ? body.status
+        : String(existing.status);
+    const slug =
+      body.slug !== undefined
+        ? ensureUniqueSlug(db, type, body.slug || title, id)
+        : String(existing.slug);
+    const contentHtml =
+      body.content_html !== undefined
+        ? sanitizeRichHtml(String(body.content_html))
+        : String(existing.content_html);
+    const plainText = stripHtml(contentHtml);
+    const excerpt =
+      body.excerpt !== undefined
+        ? String(body.excerpt).trim() || makeExcerpt(plainText, 180)
+        : String(existing.excerpt);
+    const featuredImage =
+      body.featured_image !== undefined
+        ? String(body.featured_image).trim()
+        : String(existing.featured_image);
+    const coverImage = featuredImage || extractFirstImage(contentHtml);
+    const readingMinutes = estimateReadingMinutes(plainText);
+    const publishedAt =
+      body.published_at !== undefined && String(body.published_at).trim()
+        ? String(body.published_at).trim()
+        : String(existing.published_at);
+    const authorName =
+      body.author_name !== undefined && String(body.author_name).trim()
+        ? String(body.author_name).trim()
+        : String(existing.author_name);
+    const isFeatured =
+      body.is_featured !== undefined ? (body.is_featured ? 1 : 0) : Number(existing.is_featured);
+    const now = new Date().toISOString();
+
+    db.exec('BEGIN;');
+    try {
+      if (isFeatured && type === 'post' && !existing.is_featured) {
+        db.prepare("UPDATE posts SET is_featured = 0 WHERE type = 'post' AND id != ?").run(id);
+      }
+      db.prepare(
+        `UPDATE posts SET
+          slug = ?, title = ?, excerpt = ?, content_html = ?, plain_text = ?,
+          status = ?, featured_image = ?, cover_image = ?, author_name = ?,
+          published_at = ?, updated_at = ?, is_featured = ?, reading_minutes = ?
+         WHERE id = ?`
+      ).run(
+        slug,
+        title,
+        excerpt,
+        contentHtml,
+        plainText,
+        status,
+        featuredImage,
+        coverImage,
+        authorName,
+        publishedAt,
+        now,
+        isFeatured,
+        readingMinutes,
+        id
+      );
+
+      if (Array.isArray(body.category_ids)) {
+        db.prepare('DELETE FROM post_categories WHERE post_id = ?').run(id);
+        const linkCat = db.prepare('INSERT OR IGNORE INTO post_categories (post_id, category_id) VALUES (?, ?)');
+        for (const cid of body.category_ids) {
+          if (Number.isInteger(Number(cid))) linkCat.run(id, Number(cid));
+        }
+      }
+      if (Array.isArray(body.tag_ids)) {
+        db.prepare('DELETE FROM post_tags WHERE post_id = ?').run(id);
+        const linkTag = db.prepare('INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES (?, ?)');
+        for (const tid of body.tag_ids) {
+          if (Number.isInteger(Number(tid))) linkTag.run(id, Number(tid));
+        }
+      }
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
+
+    res.json({ post: getPostWithTaxonomies(db, id) });
+  });
+
+  router.delete('/:id', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid ID' });
+      return;
+    }
+    const info = db.prepare('DELETE FROM posts WHERE id = ?').run(id);
+    if (info.changes === 0) {
+      res.status(404).json({ error: 'Not found' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  return router;
+}

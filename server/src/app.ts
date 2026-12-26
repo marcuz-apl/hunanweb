@@ -1,0 +1,62 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import cookieParser from 'cookie-parser';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import type { DatabaseSync } from 'node:sqlite';
+import { requireAuth } from './auth.js';
+import { createPublicRouter } from './routes/public.js';
+import { createAuthRouter } from './routes/auth.js';
+import { createAdminPostsRouter } from './routes/adminPosts.js';
+import { createAdminMediaRouter } from './routes/adminMedia.js';
+import { createAdminTaxonomiesRouter } from './routes/adminTaxonomies.js';
+import { createAdminSettingsRouter } from './routes/adminSettings.js';
+
+export interface AppOptions {
+  db: DatabaseSync;
+  mediaDir: string;
+  clientDistDir?: string;
+}
+
+export function createApp({ db, mediaDir, clientDistDir }: AppOptions): express.Express {
+  const app = express();
+
+  app.use(express.json({ limit: '10mb' }));
+  app.use(cookieParser());
+
+  // Serve local media with Range support for smooth video seeking
+  app.use(
+    '/media',
+    express.static(path.resolve(mediaDir), {
+      acceptRanges: true,
+      maxAge: '7d',
+      fallthrough: false,
+    })
+  );
+
+  // API routes
+  app.use('/api/public', createPublicRouter(db));
+  app.use('/api/auth', createAuthRouter(db));
+
+  const authGuard = requireAuth(db);
+  app.use('/api/admin/posts', authGuard, createAdminPostsRouter(db));
+  app.use('/api/admin/media', authGuard, createAdminMediaRouter(db, mediaDir));
+  app.use('/api/admin', authGuard, createAdminTaxonomiesRouter(db));
+  app.use('/api/admin', authGuard, createAdminSettingsRouter(db));
+
+  // Built React SPA static files + fallback
+  if (clientDistDir && fs.existsSync(clientDistDir)) {
+    app.use(express.static(clientDistDir, { maxAge: '1d' }));
+    app.get(/^(?!\/api\/|\/media\/).*/, (_req, res) => {
+      res.sendFile(path.join(clientDistDir, 'index.html'));
+    });
+  }
+
+  // Error handler
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const message = err instanceof Error ? err.message : 'Internal server error';
+    const status = (err as { status?: number })?.status || 500;
+    res.status(status).json({ error: message });
+  });
+
+  return app;
+}

@@ -1,0 +1,90 @@
+import crypto from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import type { NextFunction, Request, Response } from 'express';
+
+export const SESSION_COOKIE_NAME = 'hunan_session';
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export interface AuthUser {
+  id: number;
+  username: string;
+  display_name: string;
+  role: string;
+}
+
+export interface AuthedRequest extends Request {
+  user?: AuthUser;
+}
+
+export function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
+export function verifyPassword(password: string, stored: string): boolean {
+  const parts = stored.split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const [, salt, expectedHex] = parts;
+  const derived = crypto.scryptSync(password, salt, 64);
+  const expected = Buffer.from(expectedHex, 'hex');
+  if (derived.length !== expected.length) return false;
+  return crypto.timingSafeEqual(derived, expected);
+}
+
+function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+export function createSession(db: DatabaseSync, userId: number): { token: string; expiresAt: string } {
+  const token = crypto.randomBytes(32).toString('hex');
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
+  db.prepare(
+    'INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)'
+  ).run(hashToken(token), userId, expiresAt, now.toISOString());
+  return { token, expiresAt };
+}
+
+export function getSessionUser(db: DatabaseSync, token: string | undefined): AuthUser | null {
+  if (!token) return null;
+  const tokenHash = hashToken(token);
+  const row = db
+    .prepare(
+      `SELECT u.id, u.username, u.display_name, u.role, s.expires_at
+       FROM sessions s
+       JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = ?`
+    )
+    .get(tokenHash) as (AuthUser & { expires_at: string }) | undefined;
+
+  if (!row) return null;
+  if (new Date(row.expires_at).getTime() <= Date.now()) {
+    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+    return null;
+  }
+  return {
+    id: Number(row.id),
+    username: row.username,
+    display_name: row.display_name,
+    role: row.role,
+  };
+}
+
+export function deleteSession(db: DatabaseSync, token: string | undefined): void {
+  if (!token) return;
+  db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+}
+
+export function requireAuth(db: DatabaseSync) {
+  return (req: AuthedRequest, res: Response, next: NextFunction): void => {
+    const token = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+    const user = getSessionUser(db, token);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+    req.user = user;
+    next();
+  };
+}

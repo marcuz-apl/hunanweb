@@ -1,0 +1,123 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Calendar } from 'lucide-react';
+import { api, formatDate, type PostDetail } from '../lib/api';
+import { Lightbox, type LightboxImage } from '../components/Lightbox';
+
+export function StaticPage() {
+  const { slug } = useParams();
+  const [page, setPage] = useState<PostDetail | null>(null);
+  const [pages, setPages] = useState<Array<{ id: number; slug: string; title: string }>>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [lightboxImages, setLightboxImages] = useState<LightboxImage[]>([]);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const proseRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!slug) return;
+    let active = true;
+    setLoading(true);
+    setError('');
+    window.scrollTo({ top: 0 });
+    api
+      .getPage(slug)
+      .then((res) => {
+        if (!active) return;
+        setPage(res.page);
+        setPages(res.pages);
+      })
+      .catch((err: Error) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  useEffect(() => {
+    const root = proseRef.current;
+    if (!root || !page) return;
+    const imgs = Array.from(root.querySelectorAll('img'));
+    setLightboxImages(imgs.map((img) => ({ src: img.getAttribute('src') || '', caption: img.getAttribute('alt') || '' })));
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'IMG') {
+        const idx = imgs.indexOf(target as HTMLImageElement);
+        if (idx !== -1) {
+          e.preventDefault();
+          setLightboxIdx(idx);
+        }
+      }
+    };
+    root.addEventListener('click', onClick);
+    return () => root.removeEventListener('click', onClick);
+  }, [page]);
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="grid gap-10 lg:grid-cols-12">
+        {/* Sidebar Association Page Switcher */}
+        <aside className="lg:col-span-3">
+          <div className="sticky top-24 rounded-2xl border border-[#E6E1D9] bg-white p-4">
+            <h2 className="px-3 pb-2 font-sans text-xs font-semibold uppercase tracking-wider text-[#7B746B]">
+              Association
+            </h2>
+            <nav className="space-y-1">
+              {pages.map((pg) => {
+                const active = pg.slug.toLowerCase() === (slug || '').toLowerCase();
+                return (
+                  <Link
+                    key={pg.id}
+                    to={`/page/${encodeURIComponent(pg.slug)}`}
+                    className={`block rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                      active
+                        ? 'bg-[#C42026]/10 text-[#C42026]'
+                        : 'text-[#3A3733] hover:bg-[#FAF8F5] hover:text-[#181715]'
+                    }`}
+                  >
+                    {pg.title}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </aside>
+
+        {/* Page Content */}
+        <div className="lg:col-span-9">
+          {loading ? (
+            <div className="h-96 animate-pulse rounded-2xl bg-[#EFEBE4]" />
+          ) : error || !page ? (
+            <div className="rounded-2xl border border-[#E6E1D9] bg-white p-12 text-center">
+              <h1 className="font-editorial text-2xl font-semibold text-[#181715]">Page not found</h1>
+              <p className="mt-2 text-sm text-[#5E5952]">{error}</p>
+            </div>
+          ) : (
+            <article className="rounded-2xl border border-[#E6E1D9] bg-white p-6 sm:p-10">
+              <header className="border-b border-[#EFEBE4] pb-6">
+                <h1 className="font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
+                  {page.title}
+                </h1>
+                <div className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#6B655D] tabular-nums">
+                  <Calendar className="h-3.5 w-3.5" />
+                  Updated {formatDate(page.updated_at || page.published_at)}
+                </div>
+              </header>
+              <div
+                ref={proseRef}
+                className="article-prose prose prose-stone mt-8 max-w-none"
+                dangerouslySetInnerHTML={{ __html: page.content_html }}
+              />
+            </article>
+          )}
+        </div>
+      </div>
+
+      <Lightbox images={lightboxImages} index={lightboxIdx} onChangeIndex={setLightboxIdx} />
+    </div>
+  );
+}

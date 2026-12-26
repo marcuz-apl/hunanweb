@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { api, type AuthUser } from '../lib/api';
+import { AdminLayout } from './AdminLayout';
+import { LoginPage } from './LoginPage';
+import { DashboardPage } from './DashboardPage';
+import { PostsListPage } from './PostsListPage';
+import { PostEditorPage } from './PostEditorPage';
+import { MediaLibraryPage } from './MediaLibraryPage';
+import { TaxonomiesPage } from './TaxonomiesPage';
+import { SettingsPage } from './SettingsPage';
+
+export default function AdminRoutes() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    api
+      .me()
+      .then((res) => setUser(res.user))
+      .catch(() => setUser(null))
+      .finally(() => setChecking(false));
+  }, []);
+
+  if (checking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F6F5F2] text-sm text-[#5E5952]">
+        Verifying session...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Routes>
+        <Route path="login" element={<LoginPage onSuccess={setUser} />} />
+        <Route path="*" element={<Navigate to="/admin/login" replace />} />
+      </Routes>
+    );
+  }
+
+  const handleLogout = async () => {
+    await api.logout().catch(() => {});
+    setUser(null);
+  };
+
+  return (
+    <Routes>
+      <Route path="login" element={<Navigate to="/admin" replace />} />
+      <Route element={<AdminLayout user={user} onLogout={handleLogout} />}>
+        <Route index element={<DashboardPage />} />
+        <Route path="posts" element={<PostsListPage type="post" />} />
+        <Route path="posts/new" element={<PostEditorPage type="post" />} />
+        <Route path="posts/:id/edit" element={<PostEditorPage type="post" />} />
+        <Route path="pages" element={<PostsListPage type="page" />} />
+        <Route path="pages/new" element={<PostEditorPage type="page" />} />
+        <Route path="pages/:id/edit" element={<PostEditorPage type="page" />} />
+        <Route path="media" element={<MediaLibraryPage />} />
+        <Route path="taxonomies" element={<TaxonomiesPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to="/admin" replace />} />
+      </Route>
+    </Routes>
+  );
+}

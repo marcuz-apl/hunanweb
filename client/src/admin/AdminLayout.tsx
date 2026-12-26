@@ -1,0 +1,153 @@
+import { useState } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import {
+  ExternalLink,
+  FileText,
+  FolderOpen,
+  Image as ImageIcon,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  Tags,
+  X,
+} from 'lucide-react';
+import type { AuthUser } from '../lib/api';
+
+interface AdminLayoutProps {
+  user: AuthUser;
+  onLogout: () => void;
+}
+
+const navItems = [
+  { to: '/admin', end: true, label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/admin/posts', end: false, label: 'Posts', icon: FileText },
+  { to: '/admin/pages', end: false, label: 'Pages', icon: FolderOpen },
+  { to: '/admin/media', end: false, label: 'Media Library', icon: ImageIcon },
+  { to: '/admin/taxonomies', end: false, label: 'Categories & Tags', icon: Tags },
+  { to: '/admin/settings', end: false, label: 'Site Settings', icon: Settings },
+];
+
+export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+      isActive
+        ? 'bg-[#C42026] text-white'
+        : 'text-[#3F3B36] hover:bg-[#EFECE6] hover:text-[#181715]'
+    }`;
+
+  return (
+    <div className="flex min-h-screen bg-[#F6F5F2] text-[#181715]">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-[#E5E0D8] bg-white">
+        <div className="flex h-16 items-center gap-3 border-b border-[#EFEBE4] px-5">
+          <img
+            src="/media/images/2017/08/sun_red_white.png"
+            alt="Logo"
+            className="h-8 w-8 rounded-full ring-1 ring-[#E5E0D8]"
+          />
+          <div className="min-w-0">
+            <div className="text-sm font-semibold leading-tight text-[#181715] truncate">HunanWeb CMS</div>
+            <div className="text-[11px] text-[#7B746B] truncate">{user.display_name}</div>
+          </div>
+        </div>
+
+        <nav className="flex-1 space-y-1 p-3">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>
+                <Icon className="h-4 w-4 shrink-0" />
+                {item.label}
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-[#EFEBE4] p-3 space-y-1">
+          <Link
+            to="/"
+            target="_blank"
+            className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#4A4640] hover:bg-[#F6F5F2] hover:text-[#181715]"
+          >
+            <span>View Live Site</span>
+            <ExternalLink className="h-4 w-4" />
+          </Link>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#7B746B] hover:bg-red-50 hover:text-[#C42026] transition-colors cursor-pointer"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile Drawer */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="fixed inset-0 bg-black/40" onClick={() => setSidebarOpen(false)} />
+          <div className="relative flex w-64 flex-col bg-white shadow-xl">
+            <div className="flex h-16 items-center justify-between border-b border-[#EFEBE4] px-4">
+              <span className="font-semibold text-sm">HunanWeb CMS</span>
+              <button type="button" onClick={() => setSidebarOpen(false)} className="p-1.5 cursor-pointer">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <nav className="flex-1 space-y-1 p-3">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    onClick={() => setSidebarOpen(false)}
+                    className={linkClass}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {item.label}
+                  </NavLink>
+                );
+              })}
+            </nav>
+            <div className="border-t border-[#EFEBE4] p-3">
+              <button
+                type="button"
+                onClick={onLogout}
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-[#C42026] cursor-pointer"
+              >
+                <LogOut className="h-4 w-4" /> Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 items-center justify-between border-b border-[#E5E0D8] bg-white px-4 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="rounded-lg p-2 text-[#2E2B28] hover:bg-[#F6F5F2] cursor-pointer"
+            aria-label="Open admin menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <span className="text-sm font-semibold">HunanWeb Admin</span>
+          <Link to="/" className="text-xs font-medium text-[#C42026]">
+            Live Site ↗
+          </Link>
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

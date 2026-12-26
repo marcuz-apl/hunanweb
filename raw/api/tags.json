@@ -1,0 +1,47 @@
+[
+  {
+    "ID": 8862,
+    "name": "tax",
+    "slug": "tax",
+    "description": "",
+    "post_count": 2,
+    "feed_url": "https://hunanweb.wordpress.com/tag/tax/feed/",
+    "meta": {
+      "links": {
+        "self": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/tags/slug:tax",
+        "help": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/tags/slug:tax/help",
+        "site": "https://public-api.wordpress.com/rest/v1.1/sites/122808716"
+      }
+    }
+  },
+  {
+    "ID": 412,
+    "name": "Video",
+    "slug": "video",
+    "description": "",
+    "post_count": 1,
+    "feed_url": "https://hunanweb.wordpress.com/tag/video/feed/",
+    "meta": {
+      "links": {
+        "self": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/tags/slug:video",
+        "help": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/tags/slug:video/help",
+        "site": "https://public-api.wordpress.com/rest/v1.1/sites/122808716"
+      }
+    }
+  },
+  {
+    "ID": 465168,
+    "name": "Webinar",
+    "slug": "webinar",
+    "description": "",
+    "post_count": 1,
+    "feed_url": "https://hunanweb.wordpress.com/tag/webinar/feed/",
+    "meta": {
+      "links": {
+        "self": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/tags/slug:webinar",
+        "help": "https://public-api.wordpress.com/rest/v1.1/sites/122808716/tags/slug:webinar/help",
+        "site": "https://public-api.wordpress.com/rest/v1.1/sites/122808716"
+      }
+    }
+  }
+]
