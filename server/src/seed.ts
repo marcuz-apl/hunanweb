@@ -458,8 +458,8 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
       site_tagline: 'Connecting Hunanese families, culture, learning, and community across Western Canada since 2017.',
       hero_title: 'Western Canada Hunan Association',
       hero_subtitle: '加西湖南同乡会 — Community stories, cultural celebrations, professional seminars, and shared memories in Calgary & Western Canada.',
-      logo_path: '/media/images/2017/08/sun_red_white.png',
-      favicon_path: '/media/images/2017/08/cropped-sun_red_white-2.png',
+      logo_path: '/sun_red_white.png',
+      favicon_path: '/cropped-sun_red_white-2.png',
       footer_text: 'Western Canada Hunan Association (加西湖南同乡会) · Digital Community Archive & Portal',
       contact_email: '',
     };

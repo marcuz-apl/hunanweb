@@ -44,7 +44,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
       <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-[#E5E0D8] bg-white">
         <div className="flex flex-col gap-1.5 border-b border-[#EFEBE4] px-4 py-3.5">
           <img
-            src="/media/images/2017/08/sun_red_white.png"
+            src="/sun_red_white.png"
             alt="Western Canada Hunan Association"
             className="h-11 w-auto self-start rounded-md object-contain ring-1 ring-black/10"
           />

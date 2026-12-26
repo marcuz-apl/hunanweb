@@ -17,6 +17,7 @@ COPY client/package.json client/package-lock.json ./client/
 RUN npm --prefix client ci --no-audit --no-fund
 COPY client/index.html client/tsconfig.json client/vite.config.ts ./client/
 COPY client/src ./client/src
+COPY public ./public
 RUN npm --prefix client run build
 
 # --- Runtime Image ---
@@ -33,8 +34,9 @@ COPY --from=builder /app/server/node_modules ./server/node_modules
 COPY --from=builder /app/server/dist ./server/dist
 COPY --from=builder /app/client/dist ./client/dist
 
-# Ensure mount points exist for SQLite database and local media volumes
+# Ensure mount points exist and declare volumes for SQLite database and mapped media folder
 RUN mkdir -p /app/data /app/media/images /app/media/video /app/raw/api
+VOLUME ["/app/data", "/app/media"]
 
 EXPOSE 4060
 
