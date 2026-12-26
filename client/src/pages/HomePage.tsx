@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Calendar, Film, Play } from 'lucide-react';
-import { api, formatDate, postPath, type HomeData, type MediaItem, type SiteData } from '../lib/api';
+import { ArrowRight, Film, Play } from 'lucide-react';
+import { api, formatDate, type HomeData, type MediaItem, type SiteData } from '../lib/api';
 import { PostCard } from '../components/PostCard';
 import { VideoModal } from '../components/VideoModal';
 
@@ -34,20 +34,23 @@ export function HomePage({ site }: HomePageProps) {
     site?.settings.hero_subtitle ||
     '加西湖南同乡会 — Community stories, cultural celebrations, professional seminars, and shared memories in Calgary & Western Canada.';
 
-  const featured = data?.featured || null;
-  const leadPost = data?.recent?.[0] || null;
-  const gridPosts = (data?.recent || []).slice(1, 7);
+  const allStories = [
+    ...(data?.featured ? [data.featured] : []),
+    ...(data?.recent || []).filter((p) => p.id !== data?.featured?.id),
+  ];
+  const leadPost = allStories[0] || null;
+  const gridPosts = allStories.slice(1, 7);
 
   return (
     <div>
-      {/* Full-Bleed Edge-to-Edge Split Hero */}
-      <section className="w-full border-b border-[#E4DDD2] bg-gradient-to-br from-[#F3EEE6] via-[#F8F5EF] to-[#EFE8DE]">
-        <div className="grid w-full items-stretch lg:grid-cols-12">
-          <div className="flex flex-col justify-center px-4 py-12 sm:px-6 sm:py-16 lg:col-span-6 lg:py-20 lg:pl-12 lg:pr-12 xl:pl-16 xl:pr-14">
-            <h1 className="font-editorial text-4xl font-semibold leading-[1.1] tracking-tight text-[#181715] sm:text-5xl xl:text-[3.6rem]">
+      {/* Full-Width Community Hero (No Posts) */}
+      <section className="w-full border-b border-[#E4DDD2] bg-gradient-to-br from-[#F3EEE6] via-[#F9F6F0] to-[#EDE5D9]">
+        <div className="w-full px-4 py-14 sm:px-6 sm:py-18 lg:px-12 lg:py-22 xl:px-16">
+          <div className="max-w-5xl">
+            <h1 className="font-editorial text-4xl font-semibold leading-[1.08] tracking-tight text-[#181715] sm:text-5xl lg:text-[3.75rem]">
               {heroTitle}
             </h1>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#4E4A44] sm:text-lg">
+            <p className="mt-5 max-w-3xl text-base leading-relaxed text-[#4E4A44] sm:text-lg lg:text-xl">
               {heroSubtitle}
             </p>
 
@@ -73,9 +76,11 @@ export function HomePage({ site }: HomePageProps) {
                 Membership →
               </Link>
             </div>
+          </div>
 
-            {site && (
-              <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-[#DFD8CD] pt-6 text-sm text-[#5E5952]">
+          {site && (
+            <div className="mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-[#DFD8CD] pt-6 text-sm text-[#5E5952]">
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
                 <div>
                   <span className="font-semibold text-[#181715] tabular-nums">{site.stats.posts}</span> Stories
                 </div>
@@ -85,48 +90,10 @@ export function HomePage({ site }: HomePageProps) {
                 <div>
                   <span className="font-semibold text-[#181715] tabular-nums">{site.stats.videos}</span> Videos
                 </div>
-                <div className="tabular-nums">2017 – 2026</div>
               </div>
-            )}
-          </div>
-
-          {/* Full-Bleed Featured Spotlight */}
-          <div className="px-4 pb-10 sm:px-6 lg:col-span-6 lg:p-0">
-            {loading ? (
-              <div className="aspect-[16/11] w-full animate-pulse rounded-2xl bg-[#E5DFD5] lg:aspect-auto lg:h-[480px] xl:h-[520px] lg:rounded-none" />
-            ) : featured ? (
-              <Link
-                to={postPath(featured)}
-                className="group relative block overflow-hidden rounded-2xl bg-[#141312] aspect-[16/11] lg:aspect-auto lg:h-[480px] xl:h-[520px] lg:rounded-none"
-              >
-                {featured.cover_image ? (
-                  <img
-                    src={featured.cover_image}
-                    alt={featured.title}
-                    className="h-full w-full object-cover object-top opacity-90 transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                  />
-                ) : (
-                  <div className="h-full w-full bg-[#1F1D1B]" />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#100F0E] via-[#100F0E]/75 to-[#100F0E]/15" />
-                <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 lg:p-10 xl:p-12 text-white">
-                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#E3DDD3]">
-                    <span className="rounded-full bg-[#C42026] px-2.5 py-0.5 font-medium text-white">
-                      Featured
-                    </span>
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      <Calendar className="h-3.5 w-3.5" />
-                      {formatDate(featured.published_at)}
-                    </span>
-                  </div>
-                  <h2 className="mt-3 font-editorial text-2xl font-semibold leading-snug text-white sm:text-3xl xl:text-[2rem] group-hover:text-[#F6D5D6] transition-colors">
-                    {featured.title}
-                  </h2>
-                  <p className="mt-2.5 max-w-xl text-sm text-[#D6D0C6] line-clamp-2">{featured.excerpt}</p>
-                </div>
-              </Link>
-            ) : null}
-          </div>
+              <div className="tabular-nums text-[#6B655D]">Calgary &amp; Western Canada · 2017 – 2026</div>
+            </div>
+          )}
         </div>
       </section>
 
