@@ -21,8 +21,8 @@ const HERO_SLIDES = [
     position: 'object-top',
   },
   {
-    src: '/media/images/2018/07/mmexport15306898128481370789788.jpg',
-    caption: 'Canada Day Fireworks · Oliver & Osoyoos, BC',
+    src: '/media/images/2023/07/b-event-01.jpg',
+    caption: 'Summer BBQ & Community Gathering · Calgary',
     position: 'object-center',
   },
   {
@@ -86,8 +86,8 @@ export function HomePage({ site }: HomePageProps) {
 
   return (
     <div>
-      {/* Full-Width Center-Aligned Cinematic Slideshow Hero */}
-      <section className="relative flex min-h-[540px] lg:min-h-[620px] w-full items-center justify-center overflow-hidden bg-[#141312] text-center text-white">
+      {/* Full-Width Center-Aligned Bright Joyful Slideshow Hero */}
+      <section className="relative flex min-h-[540px] lg:min-h-[620px] w-full items-center justify-center overflow-hidden bg-[#2A221D] text-center text-white">
         {/* Animated Ken Burns Photo Reel Background */}
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
           {HERO_SLIDES.map((slide, idx) => {
@@ -103,63 +103,62 @@ export function HomePage({ site }: HomePageProps) {
                 <img
                   src={slide.src}
                   alt=""
-                  className={`h-full w-full object-cover ${slide.position} ${isActive && !paused ? kbClass : ''}`}
+                  className={`h-full w-full object-cover brightness-[1.06] saturate-[1.08] ${slide.position} ${isActive && !paused ? kbClass : ''}`}
                 />
               </div>
             );
           })}
-          {/* Atmospheric dark scrim for crisp centered readability */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#12100E]/72 via-[#12100E]/54 to-[#12100E]/82" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(18,16,14,0.28)_0%,rgba(18,16,14,0.68)_100%)]" />
+          {/* Light warm translucent veil preserving bright sunshine while keeping text crisp */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#2A1D17]/32 via-[#241A15]/24 to-[#1F1612]/50" />
         </div>
 
         {/* Centered Editorial Content */}
         <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-4 py-20 sm:px-6 lg:py-28">
-          <h1 className="font-editorial text-4xl font-semibold leading-[1.08] tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-[3.85rem]">
+          <h1 className="font-editorial text-4xl font-semibold leading-[1.08] tracking-tight text-white [text-shadow:0_2px_20px_rgba(20,14,10,0.5)] sm:text-5xl lg:text-[3.85rem]">
             {heroTitle}
           </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#ECE6DD] sm:text-lg lg:text-xl">
+          <p className="mx-auto mt-5 max-w-2xl text-base font-medium leading-relaxed text-white/95 [text-shadow:0_1px_14px_rgba(20,14,10,0.55)] sm:text-lg lg:text-xl">
             {heroSubtitle}
           </p>
 
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
             <Link
               to="/posts"
-              className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-7 py-3 text-sm font-medium text-white shadow-lg shadow-black/25 hover:bg-[#A6191F] transition-colors"
+              className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-7 py-3 text-sm font-medium text-white shadow-lg shadow-black/20 hover:bg-[#A6191F] transition-colors"
             >
               Explore Stories
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               to="/gallery?tab=video"
-              className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/12 px-6 py-3 text-sm font-medium text-white backdrop-blur-md hover:bg-white/22 transition-colors"
+              className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/20 px-6 py-3 text-sm font-medium text-white backdrop-blur-md hover:bg-white/30 transition-colors"
             >
               <Film className="h-4 w-4" />
               Watch Videos
             </Link>
             <Link
               to="/page/members"
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-3 text-sm font-medium text-[#F2ECE3] hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full bg-black/15 px-5 py-3 text-sm font-medium text-white backdrop-blur-xs hover:bg-black/28 transition-colors"
             >
               Membership →
             </Link>
           </div>
 
           {site && (
-            <div className="mt-12 inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-full border border-white/15 bg-black/30 px-6 py-2.5 text-xs sm:text-sm text-[#E5DFD6] backdrop-blur-md">
+            <div className="mt-12 inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-full border border-white/25 bg-black/22 px-6 py-2.5 text-xs sm:text-sm text-white backdrop-blur-md">
               <div>
                 <span className="font-semibold text-white tabular-nums">{site.stats.posts}</span> Stories
               </div>
-              <span className="hidden sm:inline text-white/30">·</span>
+              <span className="hidden sm:inline text-white/40">·</span>
               <div>
                 <span className="font-semibold text-white tabular-nums">{site.stats.images}</span> Photos
               </div>
-              <span className="hidden sm:inline text-white/30">·</span>
+              <span className="hidden sm:inline text-white/40">·</span>
               <div>
                 <span className="font-semibold text-white tabular-nums">{site.stats.videos}</span> Videos
               </div>
-              <span className="hidden sm:inline text-white/30">·</span>
-              <div className="tabular-nums text-[#D4CEC4]">2017 – 2026</div>
+              <span className="hidden sm:inline text-white/40">·</span>
+              <div className="tabular-nums text-white/90">2017 – 2026</div>
             </div>
           )}
         </div>
