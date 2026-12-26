@@ -25,8 +25,8 @@ npm start
 ```
 
 Open:
-- **Public Website:** `http://127.0.0.1:3000/`
-- **Admin Panel:** `http://127.0.0.1:3000/admin` (default credentials: `admin` / `hunan2026!` — change immediately in **Admin → Site Settings** or override with `ADMIN_PASSWORD` before seeding)
+- **Public Website:** `http://127.0.0.1:4060/`
+- **Admin Panel:** `http://127.0.0.1:4060/admin` (default credentials: `admin` / `hunan2026!` — change immediately in **Admin → Site Settings** or override with `ADMIN_PASSWORD` before seeding)
 
 ## Development & Testing
 

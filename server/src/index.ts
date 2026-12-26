@@ -11,7 +11,7 @@ const dbPath = process.env.DB_PATH || path.join(rootDir, 'data', 'hunanweb.db');
 const rawDir = path.join(rootDir, 'raw', 'api');
 const mediaDir = path.join(rootDir, 'media');
 const clientDistDir = path.join(rootDir, 'client', 'dist');
-const port = Number(process.env.PORT || 3000);
+const port = Number(process.env.PORT || 4060);
 const host = process.env.HOST || '127.0.0.1';
 
 if (!fs.existsSync(dbPath)) {
