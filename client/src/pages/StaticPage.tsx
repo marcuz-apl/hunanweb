@@ -58,7 +58,7 @@ export function StaticPage() {
   }, [page]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-12 sm:px-6 lg:px-12 xl:px-16">
       <div className="grid gap-10 lg:grid-cols-12">
         {/* Sidebar Association Page Switcher */}
         <aside className="lg:col-span-3">

@@ -56,7 +56,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
     <div>
       {/* Gallery Header */}
       <section className={tab === 'video' ? 'bg-[#141312] text-white' : 'border-b border-[#E6E1D9] bg-[#FAF8F5]'}>
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="w-full px-4 py-12 sm:px-6 lg:px-12 xl:px-16">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div>
               <h1 className={`font-editorial text-4xl font-semibold ${tab === 'video' ? 'text-white' : 'text-[#181715]'}`}>
@@ -136,9 +136,9 @@ export function GalleryPage({ site }: GalleryPageProps) {
 
       {/* Main Content */}
       <section className={tab === 'video' ? 'bg-[#141312] pb-16 text-white' : 'py-12'}>
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-16">
           {loading ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {[1, 2, 3, 4, 5, 6].map((i) => (
                 <div
                   key={i}
@@ -151,7 +151,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
               No {tab === 'video' ? 'videos' : 'photos'} found for this filter.
             </div>
           ) : tab === 'video' ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {data.items.map((v) => (
                 <div
                   key={v.id}
@@ -200,7 +200,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
               ))}
             </div>
           ) : (
-            <div className="columns-2 gap-4 space-y-4 sm:columns-3 lg:columns-4">
+            <div className="columns-2 gap-4 space-y-4 sm:columns-3 lg:columns-4 xl:columns-5">
               {photoItems.map((img, idx) => (
                 <button
                   key={img.id}
