@@ -104,12 +104,14 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
           <button
             type="button"
             onClick={onOpenSearch}
-            className="inline-flex items-center gap-2 rounded-full border border-[#DFD9D0] bg-white px-3.5 py-1.5 text-sm text-[#5E5952] hover:border-[#C42026]/40 hover:text-[#181715] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-between gap-3 rounded-full border border-[#DFD9D0] bg-white px-4 py-2 text-sm text-[#5E5952] sm:w-52 md:w-60 xl:w-68 hover:border-[#C42026]/40 hover:text-[#181715] transition-colors cursor-pointer"
             aria-label="Search archive"
           >
-            <Search className="h-4 w-4 text-[#8A8379]" />
-            <span className="hidden sm:inline">Search</span>
-            <kbd className="hidden md:inline-flex items-center rounded border border-[#E6E1D9] bg-[#FAF8F5] px-1.5 py-0.5 text-[11px] font-medium text-[#7B746B]">
+            <span className="inline-flex items-center gap-2 truncate">
+              <Search className="h-4 w-4 shrink-0 text-[#8A8379]" />
+              <span className="hidden sm:inline truncate">Search stories, events...</span>
+            </span>
+            <kbd className="hidden md:inline-flex shrink-0 items-center rounded border border-[#E6E1D9] bg-[#FAF8F5] px-1.5 py-0.5 text-[11px] font-medium text-[#7B746B]">
               ⌘K
             </kbd>
           </button>
