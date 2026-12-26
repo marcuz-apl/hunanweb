@@ -93,17 +93,17 @@ export function HomePage({ site }: HomePageProps) {
           {/* Full-Bleed Featured Spotlight */}
           <div className="px-4 pb-10 sm:px-6 lg:col-span-6 lg:p-0">
             {loading ? (
-              <div className="aspect-[16/11] w-full animate-pulse rounded-2xl bg-[#E5DFD5] lg:aspect-auto lg:h-full lg:min-h-[480px] lg:rounded-none" />
+              <div className="aspect-[16/11] w-full animate-pulse rounded-2xl bg-[#E5DFD5] lg:aspect-auto lg:h-[480px] xl:h-[520px] lg:rounded-none" />
             ) : featured ? (
               <Link
                 to={postPath(featured)}
-                className="group relative block overflow-hidden rounded-2xl bg-[#141312] aspect-[16/11] lg:aspect-auto lg:h-full lg:min-h-[480px] lg:rounded-none"
+                className="group relative block overflow-hidden rounded-2xl bg-[#141312] aspect-[16/11] lg:aspect-auto lg:h-[480px] xl:h-[520px] lg:rounded-none"
               >
                 {featured.cover_image ? (
                   <img
                     src={featured.cover_image}
                     alt={featured.title}
-                    className="h-full w-full object-cover opacity-90 transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                    className="h-full w-full object-cover object-top opacity-90 transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                   />
                 ) : (
                   <div className="h-full w-full bg-[#1F1D1B]" />
