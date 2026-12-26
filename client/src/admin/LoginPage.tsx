@@ -31,13 +31,12 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
     <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF8F5] px-4 py-12">
       <div className="w-full max-w-sm rounded-2xl border border-[#E6E1D9] bg-white p-8 shadow-sm">
         <div className="flex flex-col items-center text-center">
-          <h1 className="font-editorial text-2xl font-semibold text-[#181715]">Admin Sign In</h1>
           <img
             src="/media/images/2017/08/sun_red_white.png"
             alt="Western Canada Hunan Association"
-            className="mt-3 h-12 w-auto rounded-md object-contain ring-1 ring-black/10"
+            className="h-14 w-auto rounded-lg object-contain ring-1 ring-black/10"
           />
-          <p className="mt-2 text-xs text-[#6B655D]">Western Canada Hunan Association CMS</p>
+          <h1 className="mt-4 font-editorial text-2xl font-semibold text-[#181715]">Admin Sign In</h1>
         </div>
 
         <form onSubmit={onSubmit} className="mt-7 space-y-4">

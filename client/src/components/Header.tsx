@@ -44,14 +44,11 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-[#E6E1D9]/90 bg-[#FAF8F5]/88 backdrop-blur-md">
       <div className="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
-        <Link to="/" className="flex flex-col items-start gap-1 shrink-0 group">
-          <div className="font-editorial text-sm sm:text-base font-semibold leading-none tracking-tight text-[#181715] whitespace-nowrap group-hover:text-[#C42026] transition-colors">
-            {siteName}
-          </div>
+        <Link to="/" className="flex items-center shrink-0 group">
           <img
             src={logoPath}
             alt={`${siteName} ${siteNameZh}`}
-            className="h-9 sm:h-10 w-auto rounded-[5px] object-contain ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
+            className="h-11 sm:h-13 w-auto rounded-md object-contain ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
           />
         </Link>
 

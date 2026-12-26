@@ -18,14 +18,11 @@ export function Footer({ site }: FooterProps) {
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
-            <div className="flex flex-col items-start gap-2">
-              <div className="font-editorial text-lg font-semibold text-[#181715]">{siteName}</div>
-              <img
-                src={logoPath}
-                alt={`${siteName} ${siteNameZh}`}
-                className="h-11 w-auto rounded-md object-contain ring-1 ring-black/10"
-              />
-            </div>
+            <img
+              src={logoPath}
+              alt={`${siteName} ${siteNameZh}`}
+              className="h-13 w-auto rounded-lg object-contain ring-1 ring-black/10"
+            />
             <p className="mt-4 max-w-md text-sm leading-relaxed text-[#5E5952]">
               {site?.settings.site_tagline ||
                 'Connecting Hunanese families, culture, learning, and community across Western Canada since 2017.'}

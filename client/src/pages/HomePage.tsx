@@ -45,17 +45,15 @@ export function HomePage({ site }: HomePageProps) {
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-6">
-              <h1 className="font-editorial text-4xl font-semibold leading-[1.12] tracking-tight text-[#181715] sm:text-5xl lg:text-[3.35rem]">
-                {heroTitle}
-              </h1>
-              <div className="mt-4">
+              <h1 className="m-0">
+                <span className="sr-only">{heroTitle}</span>
                 <img
                   src={site?.settings.logo_path || '/media/images/2017/08/sun_red_white.png'}
-                  alt="加西湖南同乡会 Western Canada Hunan Association Banner"
-                  className="h-14 sm:h-16 w-auto rounded-lg object-contain ring-1 ring-black/10"
+                  alt={`${heroTitle} — 加西湖南同乡会`}
+                  className="h-20 sm:h-24 lg:h-28 w-auto max-w-full rounded-xl object-contain ring-1 ring-black/10"
                 />
-              </div>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-[#524E48] sm:text-lg">
+              </h1>
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-[#524E48] sm:text-lg">
                 {heroSubtitle}
               </p>
 
