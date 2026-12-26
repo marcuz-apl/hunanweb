@@ -20,7 +20,7 @@ content/
 # Legacy offline archiver files
 archive_wordpress.py
 archive_manifest.json
-index.html
+/index.html
 
 # OS & temporary files
 *.log
