@@ -32,14 +32,44 @@ interface CouncilPortalViewProps {
   onAccessChanged: () => void;
 }
 
+function driveFileUrl(relPath: string): string {
+  return '/media/docs/drive/' + relPath.split('/').map((s) => encodeURIComponent(s)).join('/');
+}
+
 const REGISTRATION_DOCS = [
-  { title: 'Certificate of Incorporation', date: '2017-11-24', href: '/media/docs/council/11_HAWC_Certificate_of_Incorporation_2017.11.24.pdf' },
-  { title: 'Notice of Address', date: '2017-11-24', href: '/media/docs/council/12_HAWC_Notice_of_Address_2017.11.24.pdf' },
-  { title: 'Application Form', date: '2017-11-24', href: '/media/docs/council/13_HAWC_Application_Form_2017.11.24.pdf' },
-  { title: 'NAICS Alberta Reservation Report', date: '2017-11-24', href: '/media/docs/council/14_HAWC_NAICS_Alberta_Reservation_Report_2017.11.24.pdf' },
-  { title: 'Association Bylaws', date: '2017-11-24', href: '/media/docs/council/15_HAWC_Bylaws_2017.11.24.pdf' },
-  { title: 'Corporate Non-Profit Search', date: '2018-03-09', href: '/media/docs/council/16_HAWC_Corporation_Non-profit_Search_2018.03.09.pdf' },
+  {
+    title: 'Certificate of Incorporation',
+    date: '2017-11-24',
+    href: driveFileUrl('1_Reg-n-Annual-Return/1_Registration_Nov2017/11_HAWC_Certificate of Incorporation_2017.11.24.pdf'),
+  },
+  {
+    title: 'Notice of Address',
+    date: '2017-11-24',
+    href: driveFileUrl('1_Reg-n-Annual-Return/1_Registration_Nov2017/12_HAWC_Notice of Address_2017.11.24.pdf'),
+  },
+  {
+    title: 'Application Form',
+    date: '2017-11-24',
+    href: driveFileUrl('1_Reg-n-Annual-Return/1_Registration_Nov2017/13_HAWC_Application Form_2017.11.24.pdf'),
+  },
+  {
+    title: 'NAICS Alberta Reservation Report',
+    date: '2017-11-24',
+    href: driveFileUrl('1_Reg-n-Annual-Return/1_Registration_Nov2017/14_HAWC_NAICS Alberta Reservation Report_2017.11.24.pdf'),
+  },
+  {
+    title: 'Association Bylaws',
+    date: '2017-11-24',
+    href: driveFileUrl('1_Reg-n-Annual-Return/1_Registration_Nov2017/15_HAWC_Bylaws_2017.11.24.pdf'),
+  },
+  {
+    title: 'Corporate Non-Profit Search',
+    date: '2018-03-09',
+    href: driveFileUrl('1_Reg-n-Annual-Return/1_Registration_Nov2017/16_HAWC_Corporation Non-profit Search_2018.03.09.pdf'),
+  },
 ];
+
+const TEAM_ROSTER_URL = driveFileUrl('0_Admin/HAWC Team Roster & Schedule 2020-2025.xlsx');
 
 const ANNUAL_RETURNS: Array<{
   year: string;
@@ -48,10 +78,27 @@ const ANNUAL_RETURNS: Array<{
   href?: string;
   localFolder?: string;
 }> = [
-  { year: '2018', label: 'Society Annual Return — 30 Nov 2018', href: '/media/docs/council/HAWC_Society_Annual_Return_2018.11.30.pdf' },
-  { year: '2019', label: 'Society Annual Return — 30 Nov 2019', href: '/media/docs/council/HAWC_Society_Annual_Return_2019.11.30.pdf' },
-  { year: '2020', label: 'Society Annual Return — 30 Nov 2020', href: '/media/docs/council/HAWC_Society_Annual_Return_2020.11.30.pdf' },
-  { year: '2021', label: 'Society Annual Return — 30 Nov 2021', note: 'Mailed & emailed to Service Alberta (2022-01-03)', href: '/media/docs/council/HAWC_Society_Annual_Return_2021.11.30.pdf' },
+  {
+    year: '2018',
+    label: 'Society Annual Return — 30 Nov 2018',
+    href: driveFileUrl('1_Reg-n-Annual-Return/3_Society_Annual_Return_Filed/HAWC_Society_Annual_Return_2018.11.30.pdf'),
+  },
+  {
+    year: '2019',
+    label: 'Society Annual Return — 30 Nov 2019',
+    href: driveFileUrl('1_Reg-n-Annual-Return/3_Society_Annual_Return_Filed/HAWC_Society_Annual_Return_2019.11.30.pdf'),
+  },
+  {
+    year: '2020',
+    label: 'Society Annual Return — 30 Nov 2020',
+    href: driveFileUrl('1_Reg-n-Annual-Return/3_Society_Annual_Return_Filed/HAWC_Society_Annual_Return_2020.11.30.pdf'),
+  },
+  {
+    year: '2021',
+    label: 'Society Annual Return — 30 Nov 2021',
+    note: 'Mailed & emailed to Service Alberta (2022-01-03)',
+    href: driveFileUrl('1_Reg-n-Annual-Return/3_Society_Annual_Return_Filed/HAWC_Society_Annual_Return_2021.11.30.pdf'),
+  },
   {
     year: '2022',
     label: 'Society Annual Return — Resubmission (3 May 2022)',
@@ -334,11 +381,11 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
               : 'Council members: please keep your details updated in the Team Roster and Annual Schedule workbook.'}
           </p>
           <a
-            href="/media/docs/council/HAWCTeamRosterSchedule2020-2025.xlsx"
+            href={TEAM_ROSTER_URL}
             className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
-            HAWCTeamRosterSchedule2020-2025.xlsx
+            HAWC Team Roster &amp; Schedule 2020-2025.xlsx
           </a>
         </section>
 

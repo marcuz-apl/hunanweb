@@ -26,10 +26,10 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hunanweb-assoc-'));
     const dbPath = path.join(tmpDir, 'assoc.db');
     tmpMediaDir = path.join(tmpDir, 'media');
-    fs.mkdirSync(path.join(tmpMediaDir, 'docs', 'council'), { recursive: true });
-    fs.writeFileSync(path.join(tmpMediaDir, 'docs', 'council', 'secret.pdf'), 'PDF-TEST');
     fs.mkdirSync(path.join(tmpMediaDir, 'docs', 'drive', '0_Admin'), { recursive: true });
     fs.writeFileSync(path.join(tmpMediaDir, 'docs', 'drive', '0_Admin', 'roster.xlsx'), 'XLSX-TEST');
+    fs.mkdirSync(path.join(tmpMediaDir, 'docs', 'drive', '1_Reg-n-Annual-Return'), { recursive: true });
+    fs.writeFileSync(path.join(tmpMediaDir, 'docs', 'drive', '1_Reg-n-Annual-Return', 'secret.pdf'), 'PDF-TEST');
 
     seedDatabase({ dbPath, rawDir, mediaDir: realMediaDir, adminPassword: 'admin-test-password' });
     db = openDatabase(dbPath);
@@ -136,15 +136,15 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.ok(csvText.includes('Wei Zhang'));
   });
 
-  it('gates Council Portal page and /media/docs/council/* behind Admin-managed email pool + optional passcode', async () => {
-    // 1. Unauthenticated caller gets locked page (no content_html leaked) and 401 on council PDF
+  it('gates Council Portal page and /media/docs/* behind Admin-managed email pool + optional passcode', async () => {
+    // 1. Unauthenticated caller gets locked page (no content_html leaked) and 401 on protected docs
     const lockedPage = await fetch(`${baseUrl}/api/public/pages/council`);
     assert.equal(lockedPage.status, 200);
     const lockedJson = (await lockedPage.json()) as { page: { locked: boolean; content_html: string } };
     assert.equal(lockedJson.page.locked, true);
     assert.equal(lockedJson.page.content_html, '');
 
-    const lockedPdf = await fetch(`${baseUrl}/media/docs/council/secret.pdf`);
+    const lockedPdf = await fetch(`${baseUrl}/media/docs/drive/1_Reg-n-Annual-Return/secret.pdf`);
     assert.equal(lockedPdf.status, 401);
     const lockedDriveFiles = await fetch(`${baseUrl}/api/public/council-portal/files`);
     assert.equal(lockedDriveFiles.status, 401);
@@ -184,7 +184,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal(unlockedJson.page.locked, false);
     assert.ok(unlockedJson.page.content_html.includes('Secret Council Content'));
 
-    const unlockedPdf = await fetch(`${baseUrl}/media/docs/council/secret.pdf`, {
+    const unlockedPdf = await fetch(`${baseUrl}/media/docs/drive/1_Reg-n-Annual-Return/secret.pdf`, {
       headers: { Cookie: councilCookie },
     });
     assert.equal(unlockedPdf.status, 200);
@@ -220,7 +220,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     };
     assert.equal(adminAccessJson.docsSource, 'both');
     assert.equal(adminAccessJson.driveAccount, 'HunanAsso@gmail.com');
-    assert.equal(adminAccessJson.localFileCount, 1);
+    assert.equal(adminAccessJson.localFileCount, 2);
 
     const switchDriveRes = await fetch(`${baseUrl}/api/admin/council-access/docs-settings`, {
       method: 'PUT',
@@ -254,13 +254,13 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     });
     assert.equal(revokeRes.status, 200);
 
-    const revokedPdf = await fetch(`${baseUrl}/media/docs/council/secret.pdf`, {
+    const revokedPdf = await fetch(`${baseUrl}/media/docs/drive/1_Reg-n-Annual-Return/secret.pdf`, {
       headers: { Cookie: councilCookie },
     });
     assert.equal(revokedPdf.status, 401);
 
     // 6. Logged-in Admin always has access automatically
-    const adminPdf = await fetch(`${baseUrl}/media/docs/council/secret.pdf`, {
+    const adminPdf = await fetch(`${baseUrl}/media/docs/drive/1_Reg-n-Annual-Return/secret.pdf`, {
       headers: { Cookie: adminCookie },
     });
     assert.equal(adminPdf.status, 200);
