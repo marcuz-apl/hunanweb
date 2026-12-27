@@ -12,8 +12,7 @@ export function Footer({ site }: FooterProps) {
   const siteName = site?.settings.site_name || 'Western Canada Hunan Association';
   const siteNameZh = site?.settings.site_name_zh || '加西湖南同乡会';
   const currentYear = new Date().getFullYear();
-  const bilingualTitle =
-    lang === 'zh' ? `${siteNameZh} (${siteName})` : `${siteName} (${siteNameZh})`;
+  const displayTitle = lang === 'zh' ? siteNameZh : siteName;
 
   return (
     <footer className="mt-16 border-t border-[#E5DDD2] bg-[#F2ECE2]/85">
@@ -23,17 +22,17 @@ export function Footer({ site }: FooterProps) {
           {lang === 'zh' ? '数字社区门户与档案' : 'Digital Community Portal & Archive'}
         </div>
 
-        {/* Center: Emblem + Dynamic Copyright + Bilingual Association Title */}
+        {/* Center: Emblem + Dynamic Copyright + Association Title */}
         <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-self-center">
           <img
             src="/hawc_icon.png?v=2"
-            alt={`${siteName} ${siteNameZh}`}
+            alt={displayTitle}
             className="h-7 w-7 shrink-0 rounded-md object-cover ring-1 ring-black/10"
           />
           <div className="text-xs sm:text-sm text-[#4A453E] leading-snug">
             <span className="font-semibold text-[#181715] tabular-nums">© 2017–{currentYear}</span>
             <span className="mx-2 text-[#C2B9AC]">·</span>
-            <span>{bilingualTitle}</span>
+            <span>{displayTitle}</span>
           </div>
         </div>
 
