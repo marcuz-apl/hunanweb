@@ -240,24 +240,25 @@ export function HomePage({ site }: HomePageProps) {
         )}
       </section>
 
-      {/* Community Pillars: Clean Editorial Index */}
+      {/* Community Pillars: Events & Training */}
       {!loading && data && (
         <section className="border-y border-[#E6E1D9] bg-white">
-          <div className="mx-auto w-full max-w-[1680px] px-4 py-14 sm:px-8 lg:px-12 xl:px-16">
+          <div className="mx-auto w-full max-w-[1680px] px-4 py-16 sm:px-8 lg:px-12 xl:px-16">
             <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
               <div>
-                <div className="flex items-baseline justify-between border-b-2 border-[#181715] pb-3.5">
+                <div className="flex items-baseline justify-between border-b-2 border-[#181715] pb-3">
                   <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
                     {t.home.communityEvents}
                   </h2>
                   <Link
                     to="/category/events"
-                    className="inline-flex items-center gap-1 text-sm font-medium text-[#C42026] hover:text-[#9E181D] transition-colors"
+                    className="text-sm font-medium text-[#C42026] hover:underline"
                   >
                     {t.home.browseEvents}
                   </Link>
                 </div>
-                <div className="mt-3">
+                <p className="mt-3 text-sm text-[#5E5952]">{t.home.eventsDesc}</p>
+                <div className="mt-4">
                   {data.events.map((p) => (
                     <PostCard key={p.id} post={p} variant="compact" />
                   ))}
@@ -265,18 +266,19 @@ export function HomePage({ site }: HomePageProps) {
               </div>
 
               <div>
-                <div className="flex items-baseline justify-between border-b-2 border-[#181715] pb-3.5">
+                <div className="flex items-baseline justify-between border-b-2 border-[#181715] pb-3">
                   <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
                     {t.home.trainingWebinars}
                   </h2>
                   <Link
                     to="/category/training"
-                    className="inline-flex items-center gap-1 text-sm font-medium text-[#C42026] hover:text-[#9E181D] transition-colors"
+                    className="text-sm font-medium text-[#C42026] hover:underline"
                   >
                     {t.home.browseTraining}
                   </Link>
                 </div>
-                <div className="mt-3">
+                <p className="mt-3 text-sm text-[#5E5952]">{t.home.trainingDesc}</p>
+                <div className="mt-4">
                   {data.training.map((p) => (
                     <PostCard key={p.id} post={p} variant="compact" />
                   ))}
