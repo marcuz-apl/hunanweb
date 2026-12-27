@@ -65,6 +65,23 @@ describe('SQLite3 archive seeder', () => {
           .all();
         assert.equal(badMedia.length, 0, `Found leftover remote media URLs in posts: ${JSON.stringify(badMedia)}`);
 
+        // Zero leftover WordPress / Jetpack / Swiper classes across all posts
+        const wpClasses = db
+          .prepare(
+            "SELECT id FROM posts WHERE content_html LIKE '%wp-block-%' OR content_html LIKE '%tiled-gallery%' OR content_html LIKE '%swiper-%' OR content_html LIKE '%aligncenter%'"
+          )
+          .all();
+        assert.equal(wpClasses.length, 0, `Found leftover WordPress classes in posts: ${JSON.stringify(wpClasses)}`);
+
+        // Legacy galleries & slideshows converted cleanly to native hawc-gallery without losing images
+        const p2242 = db.prepare('SELECT content_html FROM posts WHERE id = 2242').get() as { content_html: string };
+        assert.ok(p2242.content_html.includes('class="hawc-gallery"'));
+        assert.ok((p2242.content_html.match(/<img\b/g) || []).length >= 8);
+
+        const p2003 = db.prepare('SELECT content_html FROM posts WHERE id = 2003').get() as { content_html: string };
+        assert.ok(p2003.content_html.includes('class="hawc-gallery"'));
+        assert.ok((p2003.content_html.match(/<img\b/g) || []).length >= 3);
+
         // Logo setting points to ./public banner (/hawc_banner.png)
         const logo = db.prepare("SELECT value FROM site_settings WHERE key = 'logo_path'").get() as { value: string };
         assert.equal(logo.value, '/hawc_banner.png');

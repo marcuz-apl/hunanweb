@@ -55,11 +55,16 @@
   }
 }
 
-/* Editorial article prose refinements */
+/* HAWC Native Editorial Prose & Media Design System */
 .article-prose {
   font-size: 1.0625rem;
   line-height: 1.85;
-  color: #242220;
+  color: #262320;
+}
+
+.article-prose p {
+  margin-top: 1.15em;
+  margin-bottom: 1.15em;
 }
 
 .article-prose h1,
@@ -68,8 +73,22 @@
 .article-prose h4 {
   font-family: var(--font-serif);
   color: #181715;
-  margin-top: 2em;
+  margin-top: 1.9em;
   margin-bottom: 0.65em;
+}
+
+.article-prose blockquote {
+  border-left: 3px solid var(--color-crimson);
+  background: #FAF6F0;
+  border-radius: 0 12px 12px 0;
+  padding: 1rem 1.35rem;
+  color: #3F3B36;
+  font-style: normal;
+}
+
+.article-prose hr {
+  border-color: #EAE3D9;
+  margin: 2.25rem 0;
 }
 
 .article-prose a {
@@ -85,50 +104,66 @@
 }
 
 .article-prose img {
-  border-radius: 10px;
+  border-radius: 12px;
   margin: 1.5rem auto;
   max-height: 760px;
   width: auto;
   max-width: 100%;
   object-fit: contain;
   cursor: zoom-in;
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  border: 1px solid rgba(24, 23, 21, 0.06);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
 }
 .article-prose img:hover {
-  transform: scale(1.008);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(24, 23, 21, 0.08);
 }
 
-.article-prose figure {
-  margin: 1.75rem 0;
+/* Native Standalone Figure */
+.article-prose figure,
+.article-prose .hawc-figure {
+  margin: 1.85rem 0;
   text-align: center;
+}
+
+.article-prose .hawc-figure img {
+  margin: 0 auto;
+  display: block;
 }
 
 .article-prose figcaption {
   font-size: 0.875rem;
   color: #6B655D;
-  margin-top: 0.5rem;
+  margin-top: 0.6rem;
+  line-height: 1.5;
+}
+
+/* Native Video & Embedded Media */
+.article-prose .hawc-video,
+.article-prose .hawc-embed {
+  margin: 2rem 0;
 }
 
 .article-prose video {
   width: 100%;
-  max-height: 580px;
-  border-radius: 12px;
+  max-height: 600px;
+  border-radius: 14px;
   background: #141312;
-  margin: 1.5rem 0;
+  margin: 0;
+  box-shadow: 0 6px 20px rgba(24, 23, 21, 0.08);
 }
 
 .article-prose iframe {
   width: 100%;
   aspect-ratio: 16 / 9;
   height: auto;
-  border-radius: 12px;
-  border: 0;
-  margin: 1.5rem 0;
+  border-radius: 14px;
+  border: 1px solid #E6E1D9;
+  margin: 0;
 }
 
-.article-prose .wp-block-gallery,
-.article-prose .gallery,
-.article-prose .tiled-gallery__gallery {
+/* Native Natural Uncropped Photo Masonry (zero forced grid boxes) */
+.article-prose .hawc-gallery {
   display: block;
   columns: 1;
   column-gap: 1.25rem;
@@ -136,43 +171,25 @@
 }
 
 @media (min-width: 640px) {
-  .article-prose .wp-block-gallery,
-  .article-prose .gallery,
-  .article-prose .tiled-gallery__gallery {
+  .article-prose .hawc-gallery {
     columns: 2;
   }
 }
 
 @media (min-width: 1024px) {
-  .article-prose .wp-block-gallery:has(> :nth-child(3)),
-  .article-prose .gallery:has(> :nth-child(3)),
-  .article-prose .tiled-gallery__gallery {
+  .article-prose .hawc-gallery:has(> :nth-child(3)) {
     columns: 3;
   }
 }
 
-.article-prose .tiled-gallery__row,
-.article-prose .tiled-gallery__col {
-  display: contents;
-}
-
-.article-prose .gallery > br {
-  display: none;
-}
-
-.article-prose .wp-block-gallery > figure,
-.article-prose .gallery > figure,
-.article-prose .gallery > .gallery-item,
-.article-prose .tiled-gallery__item {
+.article-prose .hawc-gallery > .hawc-figure {
   break-inside: avoid;
   page-break-inside: avoid;
   margin: 0 0 1.25rem 0;
   display: block;
 }
 
-.article-prose .wp-block-gallery img,
-.article-prose .gallery img,
-.article-prose .tiled-gallery__item img {
+.article-prose .hawc-gallery > .hawc-figure img {
   margin: 0;
   width: 100%;
   height: auto;

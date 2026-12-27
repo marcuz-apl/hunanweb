@@ -1,8 +1,9 @@
 import sanitizeHtml from 'sanitize-html';
+import { normalizeArticleHtml } from './normalizeHtml.js';
 
 export function sanitizeRichHtml(dirty: string): string {
   if (!dirty) return '';
-  return sanitizeHtml(dirty, {
+  const sanitized = sanitizeHtml(dirty, {
     allowedTags: [
       'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
       'p', 'br', 'hr', 'div', 'span', 'section', 'article',
@@ -58,4 +59,5 @@ export function sanitizeRichHtml(dirty: string): string {
       },
     },
   });
+  return normalizeArticleHtml(sanitized);
 }

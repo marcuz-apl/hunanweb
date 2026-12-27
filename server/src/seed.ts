@@ -200,7 +200,7 @@ function rewriteContentHtml(
       const vp = vpMap.get(guid);
       if (!vp) return _match;
       const posterAttr = vp.posterUrl ? ` poster="${vp.posterUrl}"` : '';
-      return `<figure class="video-figure"><video controls preload="metadata" playsinline${posterAttr}><source src="${vp.videoUrl}" type="video/mp4"></video></figure>`;
+      return `<figure class="hawc-video"><video controls preload="metadata" playsinline${posterAttr}><source src="${vp.videoUrl}" type="video/mp4"></video></figure>`;
     }
   );
 
