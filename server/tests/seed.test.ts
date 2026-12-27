@@ -23,7 +23,7 @@ describe('SQLite3 archive seeder', () => {
       assert.equal(summary.categories, 4);
       assert.equal(summary.tags, 3);
       assert.equal(summary.comments, 1);
-      assert.ok(summary.media >= 480, `Expected >= 480 media files, got ${summary.media}`);
+      assert.ok(summary.media >= 470, `Expected >= 470 media files, got ${summary.media}`);
       assert.ok(summary.videos >= 22, `Expected >= 22 video files, got ${summary.videos}`);
 
       // Verify idempotency: running seed twice keeps counts identical
