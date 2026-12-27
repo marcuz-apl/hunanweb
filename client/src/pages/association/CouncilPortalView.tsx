@@ -409,23 +409,14 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {showLocal && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => jumpToLocalFolder('4_Events & Expenses')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
-                >
-                  <HardDrive className="h-4 w-4 text-[#C42026]" />
-                  4_Events &amp; Expenses
-                </button>
-                <button
-                  type="button"
-                  onClick={() => jumpToLocalFolder('')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-white px-4 py-2 text-sm font-medium text-[#4A4640] hover:border-[#181715] transition-colors cursor-pointer"
-                >
-                  {zh ? '浏览本地目录 ↓' : 'Browse Local Archive ↓'}
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => jumpToLocalFolder('')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
+              >
+                <HardDrive className="h-4 w-4 text-[#C42026]" />
+                {zh ? '浏览本地目录 ↓' : 'Browse Local Archive ↓'}
+              </button>
             )}
             {showDrive && (
               <a
