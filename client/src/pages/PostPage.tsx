@@ -94,16 +94,16 @@ export function PostPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16">
+      <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-8 lg:px-12">
         <div className="h-8 w-3/4 animate-pulse rounded-lg bg-[#EBE6DE]" />
-        <div className="mt-6 h-80 animate-pulse rounded-2xl bg-[#EFEBE4]" />
+        <div className="mt-6 h-96 animate-pulse rounded-2xl bg-[#EFEBE4]" />
       </div>
     );
   }
 
   if (error || !post) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 text-center">
+      <div className="mx-auto max-w-[1200px] px-4 py-20 text-center sm:px-8 lg:px-12">
         <h1 className="font-editorial text-3xl font-semibold text-[#181715]">{t.post.notFoundTitle}</h1>
         <p className="mt-2 text-sm text-[#5E5952]">{error || t.post.notFoundDesc}</p>
         <Link
@@ -127,7 +127,7 @@ export function PostPage() {
         style={{ width: `${progress}%` }}
       />
 
-      <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:py-16">
+      <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-8 lg:px-12 lg:py-14">
         <Link
           to="/posts"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[#6B655D] hover:text-[#C42026] transition-colors"
@@ -136,7 +136,8 @@ export function PostPage() {
           {t.post.backToStories}
         </Link>
 
-        <header className="mt-6 border-b border-[#E6E1D9] pb-8">
+        <article className="mt-5 rounded-2xl border border-[#E6E1D9] bg-white p-6 sm:p-10 lg:p-12">
+          <header className="border-b border-[#EFEBE4] pb-7">
           <div className="flex flex-wrap items-center gap-2">
             {post.categories.map((cat) => (
               <Link
@@ -190,7 +191,7 @@ export function PostPage() {
         </header>
 
         {showFeaturedBanner && (
-          <figure className="mt-8 overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white">
+          <figure className="mt-8 overflow-hidden rounded-2xl border border-[#E6E1D9] bg-[#FAF8F5]">
             <img
               src={post.featured_image}
               alt={post.title}
@@ -198,7 +199,7 @@ export function PostPage() {
                 setLightboxImages([{ src: post.featured_image, caption: post.title }]);
                 setLightboxIdx(0);
               }}
-              className="max-h-[540px] w-full cursor-zoom-in object-cover"
+              className="max-h-[620px] w-full cursor-zoom-in object-contain"
             />
           </figure>
         )}
@@ -208,6 +209,7 @@ export function PostPage() {
           className="article-prose prose prose-stone mt-8 max-w-none"
           dangerouslySetInnerHTML={{ __html: post.content_html }}
         />
+        </article>
 
         {/* Archived Comments */}
         {comments.length > 0 && (
@@ -268,7 +270,7 @@ export function PostPage() {
             )}
           </nav>
         )}
-      </article>
+      </div>
 
       <Lightbox images={lightboxImages} index={lightboxIdx} onChangeIndex={setLightboxIdx} />
     </>
