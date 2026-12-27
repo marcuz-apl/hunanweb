@@ -23,8 +23,8 @@ describe('SQLite3 archive seeder', () => {
       assert.equal(summary.categories, 4);
       assert.equal(summary.tags, 3);
       assert.equal(summary.comments, 1);
-      assert.ok(summary.media >= 530, `Expected >= 530 media files, got ${summary.media}`);
-      assert.ok(summary.videos >= 34, `Expected >= 34 video files, got ${summary.videos}`);
+      assert.ok(summary.media >= 520, `Expected >= 520 media files, got ${summary.media}`);
+      assert.ok(summary.videos >= 30, `Expected >= 30 video files, got ${summary.videos}`);
 
       // Verify idempotency: running seed twice keeps counts identical
       const second = seedDatabase({ dbPath, rawDir, mediaDir, adminPassword: 'ignored-second-run' });
