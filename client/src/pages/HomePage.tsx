@@ -172,7 +172,7 @@ export function HomePage({ site }: HomePageProps) {
                 <span className="font-semibold text-white tabular-nums">{site.stats.videos}</span> {t.hero.videos}
               </div>
               <span className="hidden sm:inline text-white/40">·</span>
-              <div className="tabular-nums text-white/90">2017 – 2026</div>
+              <div className="tabular-nums text-white/90">2017 – {new Date().getFullYear()}</div>
             </div>
           )}
         </div>
