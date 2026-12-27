@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Calendar, Clock } from 'lucide-react';
+import { ArrowRight, Calendar, Clock } from 'lucide-react';
 import { postPath, type PostSummary } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 
@@ -8,32 +8,34 @@ interface PostCardProps {
   variant?: 'standard' | 'lead' | 'compact';
 }
 
+function formatMonthYear(iso: string | undefined, lang: 'en' | 'zh'): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 7);
+  if (lang === 'zh') {
+    return `${d.getFullYear()}年${String(d.getMonth() + 1).padStart(2, '0')}月`;
+  }
+  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: 'short' }).format(d);
+}
+
 export function PostCard({ post, variant = 'standard' }: PostCardProps) {
-  const { t, catLabel, fmtDate } = useI18n();
+  const { lang, t, catLabel, fmtDate } = useI18n();
   const primaryCat = post.categories.find((c) => c.slug !== 'uncategorized') || post.categories[0];
 
   if (variant === 'compact') {
     return (
       <Link
         to={postPath(post)}
-        className="group flex items-start gap-5 border-b border-[#EBE6DE] py-5 last:border-b-0 transition-colors"
+        title={post.title}
+        className="group -mx-3 flex items-center gap-5 rounded-xl border-b border-[#EFEAE2] px-3 py-4.5 last:border-b-0 hover:bg-[#FAF7F2] transition-colors"
       >
-        {post.cover_image && (
-          <div className="h-18 w-24 shrink-0 overflow-hidden rounded-lg bg-[#EFEBE4]">
-            <img
-              src={post.cover_image}
-              alt={post.title}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-          </div>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="text-xs text-[#7B746B] tabular-nums">{fmtDate(post.published_at)}</div>
-          <h4 className="mt-1 font-editorial text-base font-semibold leading-snug text-[#181715] group-hover:text-[#C42026] transition-colors line-clamp-2">
-            {post.title}
-          </h4>
-        </div>
+        <span className="w-20 shrink-0 text-xs font-semibold uppercase tracking-wider text-[#8C8479] group-hover:text-[#C42026] transition-colors tabular-nums">
+          {formatMonthYear(post.published_at, lang)}
+        </span>
+        <h4 className="min-w-0 flex-1 font-editorial text-[17px] font-medium leading-snug text-[#181715] group-hover:text-[#C42026] transition-colors line-clamp-1">
+          {post.title}
+        </h4>
+        <ArrowRight className="h-4 w-4 shrink-0 text-[#B8B0A4] group-hover:translate-x-1 group-hover:text-[#C42026] transition-all" />
       </Link>
     );
   }
