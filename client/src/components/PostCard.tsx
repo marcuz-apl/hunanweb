@@ -16,23 +16,26 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
     return (
       <Link
         to={postPath(post)}
-        className="group flex items-start gap-5 border-b border-[#EBE6DE] py-5 last:border-b-0 transition-colors"
+        className="group flex items-center gap-5 border-b border-[#EBE6DE] py-5 last:border-b-0 transition-colors"
       >
         {post.cover_image && (
-          <div className="h-18 w-24 shrink-0 overflow-hidden rounded-lg bg-[#EFEBE4]">
+          <div className="flex h-28 w-36 sm:h-32 sm:w-40 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E7E0D5] bg-[#F5F0E8] p-2">
             <img
               src={post.cover_image}
               alt={post.title}
               loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              className="max-h-full max-w-full rounded-md object-contain shadow-xs transition-transform duration-300 group-hover:scale-[1.03]"
             />
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <div className="text-xs text-[#7B746B] tabular-nums">{fmtDate(post.published_at)}</div>
-          <h4 className="mt-1 font-editorial text-base font-semibold leading-snug text-[#181715] group-hover:text-[#C42026] transition-colors line-clamp-2">
+          <div className="text-xs font-medium text-[#7B746B] tabular-nums">{fmtDate(post.published_at)}</div>
+          <h4 className="mt-1.5 font-editorial text-lg font-semibold leading-snug text-[#181715] group-hover:text-[#C42026] transition-colors line-clamp-2">
             {post.title}
           </h4>
+          <div className="mt-2.5 text-xs font-medium text-[#8A8277] group-hover:text-[#C42026] transition-colors">
+            {t.card.read}
+          </div>
         </div>
       </Link>
     );
