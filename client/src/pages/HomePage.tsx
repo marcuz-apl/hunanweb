@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, Film, Pause, Play } from 'lucide-react';
 import { api, type HomeData, type MediaItem, type SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -52,11 +52,21 @@ const HERO_SLIDES = [
 
 export function HomePage({ site }: HomePageProps) {
   const { lang, t, fmtDate } = useI18n();
+  const location = useLocation();
   const [data, setData] = useState<HomeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeVideo, setActiveVideo] = useState<MediaItem | null>(null);
   const [slideIdx, setSlideIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (location.hash === '#contact') {
+      const timer = setTimeout(() => {
+        document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+      return () => clearTimeout(timer);
+    }
+  }, [location.hash, loading]);
 
   useEffect(() => {
     if (paused) return;

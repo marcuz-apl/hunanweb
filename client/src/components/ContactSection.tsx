@@ -41,7 +41,7 @@ export function ContactSection() {
   };
 
   return (
-    <section id="contact" className="mx-auto w-full max-w-[1680px] px-4 pt-16 sm:px-8 lg:px-12 xl:px-16">
+    <section id="contact" className="scroll-mt-24 mx-auto w-full max-w-[1680px] px-4 pt-16 sm:px-8 lg:px-12 xl:px-16">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="font-editorial text-3xl font-semibold text-[#181715]">

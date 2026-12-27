@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, Menu, Search, X } from 'lucide-react';
 import type { SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -15,6 +15,21 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
   const [orgOpen, setOrgOpen] = useState(false);
   const orgRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleContactClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setMenuOpen(false);
+    setOrgOpen(false);
+    if (location.pathname === '/') {
+      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (location.hash !== '#contact') {
+        navigate('/#contact', { replace: true });
+      }
+    } else {
+      navigate('/#contact');
+    }
+  };
 
   useEffect(() => {
     setMenuOpen(false);
@@ -38,7 +53,7 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
   const isAssocActive = location.pathname.startsWith('/page/');
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `px-3 py-2 text-[15px] xl:text-base font-medium rounded-full whitespace-nowrap transition-colors ${
+    `px-2.5 xl:px-3 py-2 text-[15px] xl:text-base font-medium rounded-full whitespace-nowrap transition-colors ${
       isActive
         ? 'text-[#C42026] bg-[#C42026]/8'
         : 'text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5'
@@ -72,13 +87,24 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
           <NavLink to="/gallery" className={navClass}>
             {t.nav.gallery}
           </NavLink>
+          <a
+            href="/#contact"
+            onClick={handleContactClick}
+            className={`px-2.5 xl:px-3 py-2 text-[15px] xl:text-base font-medium rounded-full whitespace-nowrap transition-colors ${
+              location.pathname === '/' && location.hash === '#contact'
+                ? 'text-[#C42026] bg-[#C42026]/8'
+                : 'text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5'
+            }`}
+          >
+            {t.nav.contact}
+          </a>
 
           {assocPages.length > 0 && (
             <div ref={orgRef} className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setOrgOpen((v) => !v)}
-                className={`inline-flex items-center gap-1 whitespace-nowrap px-3 py-2 text-[15px] xl:text-base font-medium rounded-full transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 whitespace-nowrap px-2.5 xl:px-3 py-2 text-[15px] xl:text-base font-medium rounded-full transition-colors cursor-pointer ${
                   isAssocActive
                     ? 'text-[#C42026] bg-[#C42026]/8'
                     : 'text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5'
@@ -169,19 +195,32 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
               { to: '/category/events', label: t.nav.events },
               { to: '/category/training', label: t.nav.training },
               { to: '/gallery', label: t.nav.photoVideoGallery },
+              { to: '/#contact', label: t.nav.contact, isContact: true },
               ...assocPages.map((pg) => ({
                 to: `/page/${encodeURIComponent(pg.slug)}`,
                 label: pageLabel(pg.slug, pg.title),
+                isContact: false,
               })),
-            ].map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#2E2B28] hover:bg-white hover:text-[#C42026]"
-              >
-                {item.label}
-              </Link>
-            ))}
+            ].map((item) =>
+              'isContact' in item && item.isContact ? (
+                <a
+                  key={item.to}
+                  href="/#contact"
+                  onClick={handleContactClick}
+                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#2E2B28] hover:bg-white hover:text-[#C42026]"
+                >
+                  {item.label}
+                </a>
+              ) : (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#2E2B28] hover:bg-white hover:text-[#C42026]"
+                >
+                  {item.label}
+                </Link>
+              )
+            )}
           </div>
         </div>
       )}
