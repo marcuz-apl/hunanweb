@@ -38,7 +38,7 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
   const isAssocActive = location.pathname.startsWith('/page/');
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `px-2.5 py-2 text-sm font-medium rounded-full whitespace-nowrap transition-colors ${
+    `px-3 py-2 text-[15px] xl:text-base font-medium rounded-full whitespace-nowrap transition-colors ${
       isActive
         ? 'text-[#C42026] bg-[#C42026]/8'
         : 'text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5'
@@ -78,14 +78,14 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
               <button
                 type="button"
                 onClick={() => setOrgOpen((v) => !v)}
-                className={`inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-2 text-sm font-medium rounded-full transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 whitespace-nowrap px-3 py-2 text-[15px] xl:text-base font-medium rounded-full transition-colors cursor-pointer ${
                   isAssocActive
                     ? 'text-[#C42026] bg-[#C42026]/8'
                     : 'text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5'
                 }`}
               >
                 {t.nav.association}
-                <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${orgOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${orgOpen ? 'rotate-180' : ''}`} />
               </button>
               {orgOpen && (
                 <div className="absolute right-0 mt-2 w-52 rounded-xl border border-[#E6E1D9] bg-white py-1.5 shadow-lg shadow-black/5">
