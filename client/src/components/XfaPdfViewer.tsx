@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, FileText, Loader2, ZoomIn, ZoomOut } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
 import './xfaLayer.css';
@@ -44,7 +44,8 @@ function XfaPageCard({
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const viewport = entry.page.getViewport({ scale });
+  const viewport = useMemo(() => entry.page.getViewport({ scale }), [entry, scale]);
+  const xfaViewport = useMemo(() => viewport.clone({ dontFlip: true }), [viewport]);
 
   useEffect(() => {
     if (entry.xfaHtml) {
@@ -55,7 +56,7 @@ function XfaPageCard({
       host.appendChild(layerDiv);
 
       pdfjsLib.XfaLayer.render({
-        viewport,
+        viewport: xfaViewport,
         div: layerDiv,
         xfaHtml: entry.xfaHtml,
         annotationStorage,
@@ -96,7 +97,7 @@ function XfaPageCard({
     return () => {
       renderTask.cancel();
     };
-  }, [entry, scale, annotationStorage, viewport]);
+  }, [entry, scale, annotationStorage, viewport, xfaViewport]);
 
   return (
     <div
