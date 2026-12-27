@@ -238,9 +238,16 @@ export const api = {
       driveUrl: string;
       driveAccount: string;
     }>('/api/public/council-portal/files'),
-  getGallery: (params: { kind: 'video' | 'image'; year?: string; page?: number; limit?: number }) => {
+  getGallery: (params: {
+    kind: 'video' | 'image';
+    year?: string;
+    scope?: 'all' | 'quoted' | 'unquoted';
+    page?: number;
+    limit?: number;
+  }) => {
     const qs = new URLSearchParams({ kind: params.kind });
     if (params.year) qs.set('year', params.year);
+    if (params.scope && params.scope !== 'all') qs.set('scope', params.scope);
     if (params.page) qs.set('page', String(params.page));
     if (params.limit) qs.set('limit', String(params.limit));
     return request<Paginated<MediaItem>>(`/api/public/gallery?${qs.toString()}`);

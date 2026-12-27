@@ -15,6 +15,9 @@ export function GalleryPage({ site }: GalleryPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') === 'image' ? 'image' : 'video';
   const year = searchParams.get('year') || '';
+  const rawScope = searchParams.get('scope');
+  const scope: 'all' | 'quoted' | 'unquoted' =
+    rawScope === 'quoted' || rawScope === 'unquoted' ? rawScope : 'all';
   const page = Math.max(1, Number(searchParams.get('page') || 1) || 1);
 
   const [data, setData] = useState<Paginated<MediaItem> | null>(null);
@@ -29,6 +32,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
       .getGallery({
         kind: tab,
         year: year || undefined,
+        scope,
         page,
         limit: tab === 'video' ? 24 : 36,
       })
@@ -41,7 +45,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
     return () => {
       active = false;
     };
-  }, [tab, year, page]);
+  }, [tab, year, scope, page]);
 
   const setParams = (updates: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams);
@@ -97,33 +101,58 @@ export function GalleryPage({ site }: GalleryPageProps) {
             </div>
           </div>
 
-          {/* Year Filter */}
-          <div className="mt-6 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setParams({ year: null, page: null })}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                !year
-                  ? 'bg-[#C42026] text-white'
-                  : 'border border-[#DDD3C5] bg-white/90 text-[#4A4640] hover:border-[#181715] hover:text-[#181715]'
-              }`}
-            >
-              {t.gallery.allYears}
-            </button>
-            {(site?.years || []).map((y) => (
+          {/* Year & Quote Scope Filters */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap gap-2">
               <button
-                key={y.year}
                 type="button"
-                onClick={() => setParams({ year: y.year, page: null })}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer tabular-nums ${
-                  year === y.year
+                onClick={() => setParams({ year: null, page: null })}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  !year
                     ? 'bg-[#C42026] text-white'
                     : 'border border-[#DDD3C5] bg-white/90 text-[#4A4640] hover:border-[#181715] hover:text-[#181715]'
                 }`}
               >
-                {y.year}
+                {t.gallery.allYears}
               </button>
-            ))}
+              {(site?.years || []).map((y) => (
+                <button
+                  key={y.year}
+                  type="button"
+                  onClick={() => setParams({ year: y.year, page: null })}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer tabular-nums ${
+                    year === y.year
+                      ? 'bg-[#C42026] text-white'
+                      : 'border border-[#DDD3C5] bg-white/90 text-[#4A4640] hover:border-[#181715] hover:text-[#181715]'
+                  }`}
+                >
+                  {y.year}
+                </button>
+              ))}
+            </div>
+
+            <div className="inline-flex items-center gap-1 rounded-full border border-[#DDD3C5] bg-white/80 p-1">
+              {(
+                [
+                  { id: 'all', label: t.gallery.scopeAll },
+                  { id: 'quoted', label: t.gallery.scopeQuoted },
+                  { id: 'unquoted', label: t.gallery.scopeUnquoted },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setParams({ scope: opt.id === 'all' ? null : opt.id, page: null })}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    scope === opt.id
+                      ? 'bg-[#181715] text-white'
+                      : 'text-[#5E574E] hover:text-[#181715]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </section>

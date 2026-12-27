@@ -429,6 +429,7 @@ export function createPublicRouter(db: DatabaseSync): Router {
   router.get('/gallery', (req, res) => {
     const kind = String(req.query.kind || 'video') === 'image' ? 'image' : 'video';
     const year = String(req.query.year || '').trim();
+    const scope = String(req.query.scope || 'all').trim();
     const page = Math.max(1, Number(req.query.page || 1) || 1);
     const limit = Math.min(60, Math.max(1, Number(req.query.limit || 24) || 24));
     const offset = (page - 1) * limit;
@@ -442,6 +443,16 @@ export function createPublicRouter(db: DatabaseSync): Router {
     } else {
       // Exclude tiny site icon/logo duplicates from community photo wall
       where.push("m.filename NOT LIKE 'cropped-sun_red_white%'");
+    }
+
+    if (scope === 'quoted') {
+      where.push(
+        "EXISTS (SELECT 1 FROM posts p2 WHERE p2.content_html LIKE '%' || m.file_path || '%' OR p2.featured_image = m.file_path OR p2.cover_image = m.file_path)"
+      );
+    } else if (scope === 'unquoted') {
+      where.push(
+        "NOT EXISTS (SELECT 1 FROM posts p2 WHERE p2.content_html LIKE '%' || m.file_path || '%' OR p2.featured_image = m.file_path OR p2.cover_image = m.file_path)"
+      );
     }
 
     if (year && /^\d{4}$/.test(year)) {
