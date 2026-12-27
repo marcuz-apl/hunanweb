@@ -194,7 +194,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
               ))}
             </div>
           ) : (
-            <div className="columns-2 gap-6 space-y-6 sm:columns-3 lg:columns-4">
+            <div className="columns-1 gap-7 space-y-7 sm:columns-2 lg:columns-3">
               {photoItems.map((img, idx) => (
                 <button
                   key={img.id}
