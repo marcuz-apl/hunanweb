@@ -51,10 +51,10 @@ describe('SQLite3 archive seeder', () => {
         assert.equal(p469.published_at, '2017-10-06T13:46:51+00:00');
         assert.ok(p469.title.includes('Bill Smith'));
 
-        // VideoPress embed rewritten to local /media/video/
+        // VideoPress embed rewritten to local /media/video/YYYY/MM/
         const p698 = db.prepare('SELECT content_html FROM posts WHERE id = 698').get() as { content_html: string };
-        assert.ok(p698.content_html.includes('/media/video/c6wcWVvP/'));
-        assert.ok(p698.content_html.includes('/media/video/AhicjqpH/'));
+        assert.ok(p698.content_html.includes('/media/video/2018/03/vid20180224201722.mp4'));
+        assert.ok(p698.content_html.includes('/media/video/2018/03/vid20180224201444.mp4'));
         assert.ok(!p698.content_html.includes('videos.files.wordpress.com'));
 
         // Zero leftover wp-content/uploads or videos.files.wordpress.com across all posts

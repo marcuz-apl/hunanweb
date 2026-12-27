@@ -95,17 +95,40 @@ export function inferMimeType(ext: string): string {
 
 function buildVideoPressLocalMap(
   mediaDir: string,
-  vpJson: Record<string, { title?: string; original?: string; poster?: string }>
+  vpJson: Record<string, { title?: string; original?: string; poster?: string }>,
+  manifestJson?: Record<string, { videoUrl: string; posterUrl?: string; title?: string }>
 ): Map<string, { videoUrl: string; posterUrl: string; title: string }> {
   const result = new Map<string, { videoUrl: string; posterUrl: string; title: string }>();
-  const videoRoot = path.join(mediaDir, 'video');
+  const resolvedMedia = path.resolve(mediaDir);
+
+  // 1. Prefer canonical YYYY/MM manifest (raw/api/video_manifest.json)
+  if (manifestJson) {
+    for (const [guid, entry] of Object.entries(manifestJson)) {
+      if (!entry?.videoUrl) continue;
+      const relVid = entry.videoUrl.replace(/^\/media\//, '');
+      if (!fs.existsSync(path.join(resolvedMedia, relVid))) continue;
+      let posterUrl = entry.posterUrl || '';
+      if (posterUrl) {
+        const relPoster = posterUrl.replace(/^\/media\//, '');
+        if (!fs.existsSync(path.join(resolvedMedia, relPoster))) posterUrl = '';
+      }
+      result.set(guid, {
+        videoUrl: entry.videoUrl,
+        posterUrl,
+        title: entry.title || vpJson[guid]?.title || guid,
+      });
+    }
+  }
+
+  // 2. Fallback: scan any remaining legacy GUID subfolders under media/video/
+  const videoRoot = path.join(resolvedMedia, 'video');
   if (!fs.existsSync(videoRoot)) return result;
 
   for (const guid of fs.readdirSync(videoRoot)) {
+    if (/^\d{4}$/.test(guid) || result.has(guid)) continue;
     const dir = path.join(videoRoot, guid);
     if (!fs.statSync(dir).isDirectory()) continue;
     const files = fs.readdirSync(dir);
-    // Prefer .mp4 over .mov for native browser playback
     const mp4 = files.find((f) => f.toLowerCase().endsWith('.mp4'));
     const mov = files.find((f) => f.toLowerCase().endsWith('.mov'));
     const poster = files.find((f) => /\.(jpe?g|png|webp)$/i.test(f));
@@ -340,17 +363,19 @@ export function syncMediaFromDisk(
     walk(imagesRoot, []);
   }
 
-  // 2. Walk media/video/
+  // 2. Walk media/video/ (supports both YYYY/MM/<stem>.mp4 + <stem>.poster.jpg and legacy GUID folders)
   const videoRoot = path.join(mediaDir, 'video');
   if (fs.existsSync(videoRoot)) {
     const walkVideo = (dir: string, relParts: string[]) => {
       const entries = fs.readdirSync(dir, { withFileTypes: true });
-      // Find poster in the same VideoPress guid folder if present
-      const posterFile = entries.find((e) => e.isFile() && /\.(jpe?g|png|webp)$/i.test(e.name));
-      const posterUrl = posterFile
-        ? '/media/video/' + [...relParts, posterFile.name].map((s) => encodeURIComponent(s)).join('/')
+      const fileNames = new Set(entries.filter((e) => e.isFile()).map((e) => e.name));
+      const legacyGuid = relParts.length === 1 && !/^\d{4}$/.test(relParts[0]) ? relParts[0] : '';
+      const legacyPosterFile = legacyGuid
+        ? entries.find((e) => e.isFile() && /\.(jpe?g|png|webp)$/i.test(e.name))
+        : undefined;
+      const legacyPosterUrl = legacyPosterFile
+        ? '/media/video/' + [...relParts, legacyPosterFile.name].map((s) => encodeURIComponent(s)).join('/')
         : '';
-      const guid = relParts.length === 1 ? relParts[0] : '';
 
       for (const entry of entries) {
         const fullPath = path.join(dir, entry.name);
@@ -359,12 +384,28 @@ export function syncMediaFromDisk(
         } else if (entry.isFile() && !entry.name.endsWith('.part')) {
           const ext = path.extname(entry.name);
           const kind = inferMediaKind(ext);
-          // Skip registering VideoPress poster thumbnails as separate gallery images if inside a GUID video folder
-          if (guid && kind === 'image') continue;
+          // Skip video poster thumbnails (*.poster.* or images inside media/video/) from Photo Gallery
+          if (kind === 'image') continue;
           const stat = fs.statSync(fullPath);
           const relUrl = '/media/video/' + [...relParts, entry.name].map((s) => encodeURIComponent(s)).join('/');
           const mime = inferMimeType(ext);
-          const title = (guid && vpTitles?.get(guid)) || path.basename(entry.name, ext).replace(/[-_]+/g, ' ');
+          const stem = path.basename(entry.name, ext);
+
+          let posterUrl = legacyPosterUrl;
+          if (!posterUrl) {
+            for (const pext of ['.poster.jpg', '.poster.jpeg', '.poster.png', '.poster.webp', '.poster.svg']) {
+              const cand = `${stem}${pext}`;
+              if (fileNames.has(cand)) {
+                posterUrl = '/media/video/' + [...relParts, cand].map((s) => encodeURIComponent(s)).join('/');
+                break;
+              }
+            }
+          }
+
+          const title =
+            vpTitles?.get(relUrl) ||
+            (legacyGuid && vpTitles?.get(legacyGuid)) ||
+            stem.replace(/[-_]+/g, ' ');
           const postId = postMediaLinks?.get(relUrl) ?? null;
           upsertStmt.run(
             relUrl,
@@ -409,11 +450,16 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
     Array<{ ID: number; post?: { ID: number }; author?: { name?: string }; content?: string; date?: string; status?: string }>
   >('comments.json', []);
   const rawVp = readJson<Record<string, { title?: string; original?: string; poster?: string }>>('videopress.json', {});
+  const videoManifest = readJson<Record<string, { videoUrl: string; posterUrl?: string; title?: string }>>(
+    'video_manifest.json',
+    {}
+  );
 
-  const vpMap = buildVideoPressLocalMap(options.mediaDir, rawVp);
+  const vpMap = buildVideoPressLocalMap(options.mediaDir, rawVp, videoManifest);
   const vpTitles = new Map<string, string>();
   for (const [guid, info] of vpMap.entries()) {
     vpTitles.set(guid, info.title);
+    vpTitles.set(info.videoUrl, info.title);
   }
 
   // Build permalink map for internal link rewriting

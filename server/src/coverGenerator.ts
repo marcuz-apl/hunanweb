@@ -335,11 +335,18 @@ export async function generateVideoPosterAsync(
   uploadedAt: string,
   mediaDir: string
 ): Promise<string> {
-  const coversDir = path.join(path.resolve(mediaDir), 'images', 'covers');
-  fs.mkdirSync(coversDir, { recursive: true });
+  // Save poster right beside the uploaded video as <stem>.poster.jpg (matching media/video/YYYY/MM/ convention)
+  const resolvedMedia = path.resolve(mediaDir);
+  const videoDir = path.dirname(path.resolve(absVideoPath));
+  const stem = path.basename(absVideoPath, path.extname(absVideoPath));
+  fs.mkdirSync(videoDir, { recursive: true });
 
-  const jpgName = `vid-${mediaId}.jpg`;
-  const jpgDest = path.join(coversDir, jpgName);
+  const toPublicUrl = (absPath: string) => {
+    const rel = path.relative(resolvedMedia, absPath).replace(/\\/g, '/');
+    return '/media/' + rel.split('/').map((s) => encodeURIComponent(s)).join('/');
+  };
+
+  const jpgDest = path.join(videoDir, `${stem}.poster.jpg`);
   try {
     await execFileAsync(
       'ffmpeg',
@@ -347,14 +354,13 @@ export async function generateVideoPosterAsync(
       { timeout: 6000 }
     );
     if (fs.existsSync(jpgDest) && fs.statSync(jpgDest).size > 2000) {
-      return `/media/images/covers/${jpgName}`;
+      return toPublicUrl(jpgDest);
     }
   } catch {
     // ffmpeg unavailable or video shorter than 1.5s — fall back to editorial SVG cover
   }
 
-  const svgName = `vid-${mediaId}.svg`;
-  const svgDest = path.join(coversDir, svgName);
+  const svgDest = path.join(videoDir, `${stem}.poster.svg`);
   const svg = buildEditorialCoverSvg({
     postId: mediaId,
     title,
@@ -364,5 +370,5 @@ export async function generateVideoPosterAsync(
     categoryLabel: 'VIDEO ARCHIVE',
   });
   fs.writeFileSync(svgDest, svg, 'utf-8');
-  return `/media/images/covers/${svgName}`;
+  return toPublicUrl(svgDest);
 }
