@@ -88,7 +88,24 @@ export interface AuthUser {
   username: string;
   display_name: string;
   role: string;
+  mfa_enabled?: boolean;
 }
+
+export interface AdminAccountSecurity {
+  id: number;
+  username: string;
+  display_name: string;
+  role: string;
+  mfa_enabled: boolean;
+  mfa_enabled_at: string;
+  recovery_codes_remaining: number;
+  active_sessions: number;
+  created_at: string;
+}
+
+export type LoginResponse =
+  | { user: AuthUser; mfaRequired?: false }
+  | { mfaRequired: true; challengeToken: string; username: string; display_name: string };
 
 export interface CouncilRoleEntry {
   role: string;
@@ -284,18 +301,61 @@ export const api = {
       videos: Array<{ id: number; title: string; file_path: string; poster_path: string; post_id: number | null; post_title?: string; post_slug?: string }>;
     }>(`/api/public/search?q=${encodeURIComponent(q)}`),
 
-  // Auth
+  // Auth & Security
   me: () => request<{ user: AuthUser }>('/api/auth/me'),
   login: (username: string, password: string) =>
-    request<{ user: AuthUser }>('/api/auth/login', {
+    request<LoginResponse>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ username, password }),
     }),
+  verifyMfaLogin: (challengeToken: string, code: string) =>
+    request<{ user: AuthUser; usedRecoveryCode?: boolean; remainingRecoveryCodes?: number }>(
+      '/api/auth/mfa/verify-login',
+      {
+        method: 'POST',
+        body: JSON.stringify({ challengeToken, code }),
+      }
+    ),
   logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<{ ok: boolean }>('/api/auth/change-password', {
       method: 'POST',
       body: JSON.stringify({ currentPassword, newPassword }),
+    }),
+  getSecurityOverview: () =>
+    request<{ currentUser: AuthUser; accounts: AdminAccountSecurity[] }>('/api/auth/security'),
+  setupMfa: () =>
+    request<{ secret: string; otpauthUri: string; qrSvg: string }>('/api/auth/mfa/setup', {
+      method: 'POST',
+    }),
+  enableMfa: (code: string) =>
+    request<{ ok: boolean; recoveryCodes: string[]; mfa_enabled_at: string }>('/api/auth/mfa/enable', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    }),
+  disableMfa: (currentPassword: string, code: string) =>
+    request<{ ok: boolean }>('/api/auth/mfa/disable', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, code }),
+    }),
+  regenerateRecoveryCodes: (currentPassword: string) =>
+    request<{ ok: boolean; recoveryCodes: string[] }>('/api/auth/mfa/recovery-codes', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword }),
+    }),
+  revokeOtherSessions: () =>
+    request<{ ok: boolean; revoked: number }>('/api/auth/security/revoke-other-sessions', {
+      method: 'POST',
+    }),
+  resetAdminUserPassword: (userId: number, currentPassword: string, newPassword: string) =>
+    request<{ ok: boolean; username: string }>(`/api/auth/security/users/${userId}/reset-password`, {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }),
+  resetAdminUserMfa: (userId: number, currentPassword: string) =>
+    request<{ ok: boolean; username: string }>(`/api/auth/security/users/${userId}/reset-mfa`, {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword }),
     }),
 
   // Admin

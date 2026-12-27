@@ -9,6 +9,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { openDatabase } from '../src/db.js';
 import { seedDatabase } from '../src/seed.js';
 import { createApp } from '../src/app.js';
+import { generateTotpCode, getCurrentTotpStep } from '../src/totp.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const rawDir = path.join(rootDir, 'raw', 'api');
@@ -202,5 +203,113 @@ describe('Express REST API integration', () => {
     assert.equal(setRes.status, 200);
     const setJson = (await setRes.json()) as { settings: Record<string, string> };
     assert.equal(setJson.settings.site_tagline, 'Updated tagline for 2026');
+  });
+
+  it('seeds both admin and sitemgr accounts and supports full TOTP MFA + recovery codes + peer MFA reset', async () => {
+    // 1. Both admin and sitemgr appear in Security overview
+    const secRes = await fetch(`${baseUrl}/api/auth/security`, { headers: { Cookie: authCookie } });
+    assert.equal(secRes.status, 200);
+    const secData = (await secRes.json()) as {
+      accounts: Array<{ id: number; username: string; role: string; mfa_enabled: boolean }>;
+    };
+    const adminAcc = secData.accounts.find((a) => a.username === 'admin');
+    const siteMgrAcc = secData.accounts.find((a) => a.username === 'sitemgr');
+    assert.ok(adminAcc && adminAcc.role === 'admin');
+    assert.ok(siteMgrAcc && siteMgrAcc.role === 'admin');
+
+    // 2. sitemgr can sign in independently
+    const smLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'sitemgr', password: 'secret-test-password' }),
+    });
+    assert.equal(smLogin.status, 200);
+    const smCookie = (smLogin.headers.get('set-cookie') || '').split(';')[0];
+    assert.ok(smCookie.startsWith('hunan_session='));
+
+    // 3. admin enrolls TOTP MFA
+    const setupRes = await fetch(`${baseUrl}/api/auth/mfa/setup`, {
+      method: 'POST',
+      headers: { Cookie: authCookie },
+    });
+    assert.equal(setupRes.status, 200);
+    const setupData = (await setupRes.json()) as { secret: string; otpauthUri: string; qrSvg: string };
+    assert.ok(setupData.secret.length >= 20);
+    assert.ok(setupData.qrSvg.includes('<svg'));
+
+    // Enable with previous 30s step so current step remains unused for login verification
+    const enableCode = generateTotpCode(setupData.secret, getCurrentTotpStep() - 1);
+    const enableRes = await fetch(`${baseUrl}/api/auth/mfa/enable`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({ code: enableCode }),
+    });
+    assert.equal(enableRes.status, 200);
+    const enableData = (await enableRes.json()) as { ok: boolean; recoveryCodes: string[] };
+    assert.equal(enableData.recoveryCodes.length, 8);
+
+    // 4. Subsequent admin password login returns mfaRequired without issuing a session cookie
+    const step1 = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: 'secret-test-password' }),
+    });
+    assert.equal(step1.status, 200);
+    assert.equal(step1.headers.get('set-cookie'), null);
+    const step1Data = (await step1.json()) as { mfaRequired: boolean; challengeToken: string };
+    assert.equal(step1Data.mfaRequired, true);
+    assert.ok(step1Data.challengeToken);
+
+    // Wrong code rejected
+    const badMfa = await fetch(`${baseUrl}/api/auth/mfa/verify-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ challengeToken: step1Data.challengeToken, code: '000000' }),
+    });
+    assert.equal(badMfa.status, 401);
+
+    // Valid TOTP code completes login and sets session cookie
+    const loginTotp = generateTotpCode(setupData.secret, getCurrentTotpStep());
+    const step2 = await fetch(`${baseUrl}/api/auth/mfa/verify-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ challengeToken: step1Data.challengeToken, code: loginTotp }),
+    });
+    assert.equal(step2.status, 200);
+    assert.ok((step2.headers.get('set-cookie') || '').includes('hunan_session='));
+
+    // 5. Recovery code login succeeds once and decrements remaining count
+    const recStep1 = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: 'secret-test-password' }),
+    });
+    const recChallenge = ((await recStep1.json()) as { challengeToken: string }).challengeToken;
+    const recStep2 = await fetch(`${baseUrl}/api/auth/mfa/verify-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ challengeToken: recChallenge, code: enableData.recoveryCodes[0] }),
+    });
+    assert.equal(recStep2.status, 200);
+    const recData = (await recStep2.json()) as { usedRecoveryCode: boolean; remainingRecoveryCodes: number };
+    assert.equal(recData.usedRecoveryCode, true);
+    assert.equal(recData.remainingRecoveryCodes, 7);
+
+    // 6. Peer admin (sitemgr) can reset admin's MFA for lockout recovery
+    const resetRes = await fetch(`${baseUrl}/api/auth/security/users/${adminAcc.id}/reset-mfa`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: smCookie },
+      body: JSON.stringify({ currentPassword: 'secret-test-password' }),
+    });
+    assert.equal(resetRes.status, 200);
+
+    // admin can now sign in directly without MFA again
+    const afterReset = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: 'secret-test-password' }),
+    });
+    assert.equal(afterReset.status, 200);
+    assert.ok((afterReset.headers.get('set-cookie') || '').includes('hunan_session='));
   });
 });

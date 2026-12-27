@@ -5,6 +5,7 @@ import {
   FileText,
   FolderOpen,
   Image as ImageIcon,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -34,6 +35,7 @@ const navItems = [
   { to: '/admin/media', end: false, label: 'Media Library', icon: ImageIcon },
   { to: '/admin/taxonomies', end: false, label: 'Categories & Tags', icon: Tags },
   { to: '/admin/settings', end: false, label: 'Site Settings', icon: Settings },
+  { to: '/admin/security', end: false, label: 'Security', icon: KeyRound },
 ];
 
 export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
@@ -149,7 +151,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
           </Link>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-[1600px] flex-1 p-5 sm:p-7 lg:px-10 lg:py-8">
           <Outlet />
         </main>
       </div>

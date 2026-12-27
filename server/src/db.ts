@@ -31,6 +31,13 @@ export function initSchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS mfa_challenges (
+      token_hash TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS posts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       type TEXT NOT NULL CHECK(type IN ('post', 'page')) DEFAULT 'post',
@@ -190,7 +197,27 @@ export function initSchema(db: DatabaseSync): void {
     );
   `);
 
+  ensureUsersMfaColumns(db);
   seedDefaultCouncilTerms(db);
+}
+
+function ensureUsersMfaColumns(db: DatabaseSync): void {
+  const cols = new Set(
+    (db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  const migrations: Array<[string, string]> = [
+    ['mfa_enabled', 'ALTER TABLE users ADD COLUMN mfa_enabled INTEGER NOT NULL DEFAULT 0'],
+    ['mfa_secret', "ALTER TABLE users ADD COLUMN mfa_secret TEXT NOT NULL DEFAULT ''"],
+    ['mfa_pending_secret', "ALTER TABLE users ADD COLUMN mfa_pending_secret TEXT NOT NULL DEFAULT ''"],
+    ['mfa_recovery_hashes', "ALTER TABLE users ADD COLUMN mfa_recovery_hashes TEXT NOT NULL DEFAULT '[]'"],
+    ['mfa_last_step', 'ALTER TABLE users ADD COLUMN mfa_last_step INTEGER NOT NULL DEFAULT 0'],
+    ['mfa_enabled_at', "ALTER TABLE users ADD COLUMN mfa_enabled_at TEXT NOT NULL DEFAULT ''"],
+  ];
+  for (const [col, sql] of migrations) {
+    if (!cols.has(col)) {
+      db.exec(sql);
+    }
+  }
 }
 
 export interface CouncilRoleEntry {

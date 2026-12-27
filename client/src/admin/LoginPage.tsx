@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Lock } from 'lucide-react';
+import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
 import { api, type AuthUser } from '../lib/api';
 
 interface LoginPageProps {
@@ -13,15 +13,49 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const onSubmit = async (e: React.FormEvent) => {
+  // Step 2: MFA Challenge state
+  const [mfaChallenge, setMfaChallenge] = useState<{
+    challengeToken: string;
+    username: string;
+    display_name: string;
+  } | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [useRecovery, setUseRecovery] = useState(false);
+
+  const onSubmitCredentials = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
     try {
       const res = await api.login(username.trim(), password);
-      onSuccess(res.user);
+      if ('mfaRequired' in res && res.mfaRequired) {
+        setMfaChallenge({
+          challengeToken: res.challengeToken,
+          username: res.username,
+          display_name: res.display_name,
+        });
+        setMfaCode('');
+        setUseRecovery(false);
+      } else {
+        onSuccess(res.user);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const onSubmitMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaChallenge) return;
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await api.verifyMfaLogin(mfaChallenge.challengeToken, mfaCode.trim());
+      onSuccess(res.user);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Verification failed');
     } finally {
       setSubmitting(false);
     }
@@ -36,56 +70,128 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
             alt="Western Canada Hunan Association"
             className="h-14 w-auto rounded-lg object-contain ring-1 ring-black/10"
           />
-          <h1 className="mt-4 font-editorial text-2xl font-semibold text-[#181715]">Admin Sign In</h1>
+          <h1 className="mt-4 font-editorial text-2xl font-semibold text-[#181715]">
+            {mfaChallenge ? 'Two-Factor Verification' : 'Admin Sign In'}
+          </h1>
+          {mfaChallenge && (
+            <p className="mt-1.5 text-xs text-[#6B655D]">
+              Signing in as <strong className="text-[#181715]">{mfaChallenge.username}</strong> (
+              {mfaChallenge.display_name})
+            </p>
+          )}
         </div>
 
-        <form onSubmit={onSubmit} className="mt-7 space-y-4">
-          {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
-              {error}
+        {!mfaChallenge ? (
+          <form onSubmit={onSubmitCredentials} className="mt-7 space-y-4">
+            {error && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+                {error}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="admin-user" className="block text-xs font-medium text-[#4A4640]">
+                Username
+              </label>
+              <input
+                id="admin-user"
+                type="text"
+                required
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="admin or sitemgr"
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#181715] focus:border-[#C42026] focus:bg-white focus:outline-none"
+              />
             </div>
-          )}
 
-          <div>
-            <label htmlFor="admin-user" className="block text-xs font-medium text-[#4A4640]">
-              Username
-            </label>
-            <input
-              id="admin-user"
-              type="text"
-              required
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#181715] focus:border-[#C42026] focus:bg-white focus:outline-none"
-            />
-          </div>
+            <div>
+              <label htmlFor="admin-pass" className="block text-xs font-medium text-[#4A4640]">
+                Password
+              </label>
+              <input
+                id="admin-pass"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter admin password"
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#181715] focus:border-[#C42026] focus:bg-white focus:outline-none"
+              />
+            </div>
 
-          <div>
-            <label htmlFor="admin-pass" className="block text-xs font-medium text-[#4A4640]">
-              Password
-            </label>
-            <input
-              id="admin-pass"
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter admin password"
-              className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#181715] focus:border-[#C42026] focus:bg-white focus:outline-none"
-            />
-          </div>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#C42026] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              <Lock className="h-4 w-4" />
+              {submitting ? 'Signing in...' : 'Sign In'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={onSubmitMfa} className="mt-7 space-y-4">
+            {error && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+                {error}
+              </div>
+            )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#C42026] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 transition-colors cursor-pointer"
-          >
-            <Lock className="h-4 w-4" />
-            {submitting ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
+            <div>
+              <label htmlFor="mfa-code" className="block text-xs font-medium text-[#4A4640]">
+                {useRecovery ? 'One-Time Recovery Code' : '6-Digit Authenticator Code'}
+              </label>
+              <input
+                id="mfa-code"
+                type="text"
+                inputMode={useRecovery ? 'text' : 'numeric'}
+                autoComplete="one-time-code"
+                autoFocus
+                required
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value)}
+                placeholder={useRecovery ? 'ABCD-EFGH' : '123456'}
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-center font-mono text-lg font-semibold tracking-[0.25em] text-[#181715] focus:border-[#C42026] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#C42026] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              {submitting ? 'Verifying...' : 'Verify & Sign In'}
+            </button>
+
+            <div className="flex items-center justify-between pt-1 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setUseRecovery((v) => !v);
+                  setMfaCode('');
+                  setError('');
+                }}
+                className="text-[#C42026] hover:underline cursor-pointer"
+              >
+                {useRecovery ? 'Use authenticator app code' : 'Use a recovery code'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMfaChallenge(null);
+                  setMfaCode('');
+                  setPassword('');
+                  setError('');
+                }}
+                className="text-[#6B655D] hover:text-[#181715] cursor-pointer"
+              >
+                Back to sign in
+              </button>
+            </div>
+          </form>
+        )}
 
         <div className="mt-6 text-center">
           <Link to="/" className="inline-flex items-center gap-1.5 text-xs text-[#6B655D] hover:text-[#181715]">

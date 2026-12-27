@@ -87,7 +87,7 @@ export function CouncilAccessAdminPage() {
   };
 
   return (
-    <div className="space-y-8 max-w-4xl">
+    <div className="space-y-8">
       <div>
         <h1 className="font-editorial text-3xl font-semibold text-[#181715]">Council Portal Access</h1>
         <p className="mt-1 text-sm text-[#6B655D]">

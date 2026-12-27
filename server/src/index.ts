@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDatabase } from './db.js';
+import { ensureSiteMgrAccount } from './auth.js';
 import { seedDatabase } from './seed.js';
 import { createApp } from './app.js';
 
@@ -20,6 +21,7 @@ if (!fs.existsSync(dbPath)) {
 }
 
 const db = openDatabase(dbPath);
+ensureSiteMgrAccount(db);
 const app = createApp({ db, mediaDir, clientDistDir });
 
 const server = app.listen(port, host, () => {

@@ -1,0 +1,870 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  KeyRound,
+  LogOut,
+  RefreshCw,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Smartphone,
+  UserCog,
+  X,
+} from 'lucide-react';
+import { api, formatDate, type AdminAccountSecurity, type AuthUser } from '../lib/api';
+
+interface SecurityPageProps {
+  user: AuthUser;
+  onUserRefresh: () => void;
+}
+
+export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
+  const [accounts, setAccounts] = useState<AdminAccountSecurity[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Change own password
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwMsg, setPwMsg] = useState('');
+  const [pwErr, setPwErr] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
+
+  // Own MFA setup / enable / disable / recovery
+  const [setupData, setSetupData] = useState<{ secret: string; otpauthUri: string; qrSvg: string } | null>(null);
+  const [setupCode, setSetupCode] = useState('');
+  const [mfaErr, setMfaErr] = useState('');
+  const [mfaMsg, setMfaMsg] = useState('');
+  const [mfaBusy, setMfaBusy] = useState(false);
+  const [copiedSecret, setCopiedSecret] = useState(false);
+
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [copiedCodes, setCopiedCodes] = useState(false);
+
+  const [disableMode, setDisableMode] = useState(false);
+  const [disablePassword, setDisablePassword] = useState('');
+  const [disableCode, setDisableCode] = useState('');
+
+  const [regenMode, setRegenMode] = useState(false);
+  const [regenPassword, setRegenPassword] = useState('');
+
+  // Revoke other sessions
+  const [sessionMsg, setSessionMsg] = useState('');
+
+  // Peer-admin action modal (Reset Password or Reset MFA for another admin account)
+  const [peerModal, setPeerModal] = useState<{
+    action: 'password' | 'mfa';
+    account: AdminAccountSecurity;
+  } | null>(null);
+  const [peerActorPassword, setPeerActorPassword] = useState('');
+  const [peerNewPassword, setPeerNewPassword] = useState('');
+  const [peerErr, setPeerErr] = useState('');
+  const [peerBusy, setPeerBusy] = useState(false);
+  const [accountsMsg, setAccountsMsg] = useState('');
+
+  const loadSecurity = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.getSecurityOverview();
+      setAccounts(res.accounts);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSecurity();
+  }, [loadSecurity]);
+
+  const myAccount = accounts.find((a) => a.id === user.id);
+  const isMfaEnabled = myAccount ? myAccount.mfa_enabled : Boolean(user.mfa_enabled);
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwMsg('');
+    setPwErr('');
+    if (newPassword !== confirmPassword) {
+      setPwErr('New password and confirmation do not match.');
+      return;
+    }
+    setPwSaving(true);
+    try {
+      await api.changePassword(currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPwMsg(`Password updated for "${user.username}".`);
+    } catch (err) {
+      setPwErr(err instanceof Error ? err.message : 'Failed to change password');
+    } finally {
+      setPwSaving(false);
+    }
+  };
+
+  const handleStartMfaSetup = async () => {
+    setMfaErr('');
+    setMfaMsg('');
+    setRecoveryCodes(null);
+    setMfaBusy(true);
+    try {
+      const res = await api.setupMfa();
+      setSetupData(res);
+      setSetupCode('');
+    } catch (err) {
+      setMfaErr(err instanceof Error ? err.message : 'Failed to initialize MFA setup');
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleEnableMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMfaErr('');
+    setMfaMsg('');
+    setMfaBusy(true);
+    try {
+      const res = await api.enableMfa(setupCode.trim());
+      setSetupData(null);
+      setSetupCode('');
+      setRecoveryCodes(res.recoveryCodes);
+      setMfaMsg('Two-factor authentication is now enabled for your account.');
+      await loadSecurity();
+      onUserRefresh();
+    } catch (err) {
+      setMfaErr(err instanceof Error ? err.message : 'Verification failed');
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleDisableMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMfaErr('');
+    setMfaMsg('');
+    setMfaBusy(true);
+    try {
+      await api.disableMfa(disablePassword, disableCode.trim());
+      setDisableMode(false);
+      setDisablePassword('');
+      setDisableCode('');
+      setRecoveryCodes(null);
+      setMfaMsg('Two-factor authentication has been disabled for your account.');
+      await loadSecurity();
+      onUserRefresh();
+    } catch (err) {
+      setMfaErr(err instanceof Error ? err.message : 'Could not disable MFA');
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleRegenRecoveryCodes = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMfaErr('');
+    setMfaMsg('');
+    setMfaBusy(true);
+    try {
+      const res = await api.regenerateRecoveryCodes(regenPassword);
+      setRegenMode(false);
+      setRegenPassword('');
+      setRecoveryCodes(res.recoveryCodes);
+      setMfaMsg('Generated 8 new one-time recovery codes. Previous unused codes are now invalid.');
+      await loadSecurity();
+    } catch (err) {
+      setMfaErr(err instanceof Error ? err.message : 'Could not regenerate recovery codes');
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleRevokeOtherSessions = async () => {
+    setSessionMsg('');
+    try {
+      const res = await api.revokeOtherSessions();
+      setSessionMsg(
+        res.revoked > 0
+          ? `Signed out ${res.revoked} other active session${res.revoked === 1 ? '' : 's'}.`
+          : 'No other active sessions were found.'
+      );
+      await loadSecurity();
+    } catch (err) {
+      setSessionMsg(err instanceof Error ? err.message : 'Failed to revoke sessions');
+    }
+  };
+
+  const handlePeerSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!peerModal) return;
+    setPeerErr('');
+    setAccountsMsg('');
+    setPeerBusy(true);
+    try {
+      if (peerModal.action === 'password') {
+        await api.resetAdminUserPassword(peerModal.account.id, peerActorPassword, peerNewPassword);
+        setAccountsMsg(
+          `Password updated for "${peerModal.account.username}" and its active sessions were signed out.`
+        );
+      } else {
+        await api.resetAdminUserMfa(peerModal.account.id, peerActorPassword);
+        setAccountsMsg(
+          `MFA has been reset for "${peerModal.account.username}" so they can sign in and re-enroll.`
+        );
+      }
+      setPeerModal(null);
+      setPeerActorPassword('');
+      setPeerNewPassword('');
+      await loadSecurity();
+    } catch (err) {
+      setPeerErr(err instanceof Error ? err.message : 'Action failed');
+    } finally {
+      setPeerBusy(false);
+    }
+  };
+
+  const copySecret = () => {
+    if (!setupData) return;
+    navigator.clipboard?.writeText(setupData.secret);
+    setCopiedSecret(true);
+    setTimeout(() => setCopiedSecret(false), 2000);
+  };
+
+  const copyRecoveryCodes = () => {
+    if (!recoveryCodes) return;
+    navigator.clipboard?.writeText(recoveryCodes.join('\n'));
+    setCopiedCodes(true);
+    setTimeout(() => setCopiedCodes(false), 2000);
+  };
+
+  const downloadRecoveryCodes = () => {
+    if (!recoveryCodes) return;
+    const text = [
+      `Western Canada Hunan Association (HAWC) — Admin MFA Recovery Codes`,
+      `Account: ${user.username}`,
+      `Generated: ${new Date().toISOString()}`,
+      '',
+      'Each code can be used ONCE if you lose access to your authenticator app:',
+      '',
+      ...recoveryCodes,
+      '',
+    ].join('\n');
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `hawc-${user.username}-mfa-recovery-codes.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-7">
+      <div>
+        <h1 className="font-editorial text-3xl font-semibold text-[#181715]">Security &amp; MFA</h1>
+        <p className="mt-1 text-sm text-[#6B655D]">
+          Manage passwords, TOTP Authenticator MFA, recovery codes, and active sessions for{' '}
+          <code className="rounded bg-[#EFECE6] px-1.5 py-0.5 text-xs font-semibold text-[#181715]">admin</code> and{' '}
+          <code className="rounded bg-[#EFECE6] px-1.5 py-0.5 text-xs font-semibold text-[#181715]">sitemgr</code>{' '}
+          accounts.
+        </p>
+      </div>
+
+      {/* Admin Role Accounts Overview */}
+      <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
+              <UserCog className="h-5 w-5 text-[#C42026]" />
+              Admin Role Accounts
+            </h2>
+            <p className="mt-1 text-xs text-[#6B655D]">
+              Both accounts hold full Admin privileges and can enroll independent TOTP Authenticator apps.
+            </p>
+          </div>
+          {accountsMsg && (
+            <div className="rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200/70">
+              {accountsMsg}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-5 overflow-x-auto rounded-xl border border-[#ECE6DD]">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-[#FAF8F5] text-xs font-semibold uppercase tracking-wide text-[#6B655D]">
+              <tr>
+                <th className="px-4 py-3">Account</th>
+                <th className="px-4 py-3">Role</th>
+                <th className="px-4 py-3">MFA Status</th>
+                <th className="px-4 py-3">Recovery Codes</th>
+                <th className="px-4 py-3">Sessions</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F0ECE5]">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-6 text-center text-sm text-[#7B746B]">
+                    Loading admin accounts...
+                  </td>
+                </tr>
+              ) : (
+                accounts.map((acc) => {
+                  const isSelf = acc.id === user.id;
+                  return (
+                    <tr key={acc.id} className={isSelf ? 'bg-[#FDFBF8]' : 'bg-white'}>
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-sm font-semibold text-[#181715]">{acc.username}</span>
+                          {isSelf && (
+                            <span className="rounded-full bg-[#181715] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                              You
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-[#6B655D]">{acc.display_name}</div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F1EA] px-2.5 py-1 text-xs font-medium text-[#3A3733] capitalize">
+                          <Shield className="h-3 w-3 text-[#C42026]" />
+                          {acc.role}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {acc.mfa_enabled ? (
+                          <div>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/70">
+                              <ShieldCheck className="h-3.5 w-3.5" />
+                              Enabled
+                            </span>
+                            {acc.mfa_enabled_at && (
+                              <div className="mt-1 text-[11px] text-[#7B746B]">
+                                Since {formatDate(acc.mfa_enabled_at)}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/70">
+                            <ShieldAlert className="h-3.5 w-3.5" />
+                            Not Enrolled
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 text-xs text-[#4A4640] tabular-nums">
+                        {acc.mfa_enabled ? `${acc.recovery_codes_remaining} remaining` : '—'}
+                      </td>
+                      <td className="px-4 py-3.5 text-xs text-[#4A4640] tabular-nums">
+                        {acc.active_sessions} active
+                      </td>
+                      <td className="px-4 py-3.5 text-right">
+                        {isSelf ? (
+                          <span className="text-xs text-[#7B746B]">Managed below</span>
+                        ) : (
+                          <div className="inline-flex flex-wrap justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPeerErr('');
+                                setPeerActorPassword('');
+                                setPeerNewPassword('');
+                                setPeerModal({ action: 'password', account: acc });
+                              }}
+                              className="rounded-lg border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
+                            >
+                              Reset Password
+                            </button>
+                            {acc.mfa_enabled && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPeerErr('');
+                                  setPeerActorPassword('');
+                                  setPeerNewPassword('');
+                                  setPeerModal({ action: 'mfa', account: acc });
+                                }}
+                                className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 transition-colors cursor-pointer"
+                              >
+                                Reset MFA
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Main 2-Column Security Workspace */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Left: Two-Factor Authentication (TOTP MFA) */}
+        <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
+                <Smartphone className="h-5 w-5 text-[#C42026]" />
+                Two-Factor Authentication ({user.username})
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#6B655D]">
+                Protect your sign-in with a 6-digit TOTP code from Google Authenticator, Microsoft Authenticator,
+                Apple Passwords, or 1Password.
+              </p>
+            </div>
+            {isMfaEnabled ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/70">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Active
+              </span>
+            ) : (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/70">
+                <ShieldAlert className="h-3.5 w-3.5" />
+                Off
+              </span>
+            )}
+          </div>
+
+          {mfaErr && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+              {mfaErr}
+            </div>
+          )}
+          {mfaMsg && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
+              {mfaMsg}
+            </div>
+          )}
+
+          {/* One-Time Recovery Codes Display (shown right after enable or regenerate) */}
+          {recoveryCodes && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-amber-950">
+                  Save Your One-Time Recovery Codes (shown once)
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={copyRecoveryCodes}
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-950 hover:bg-amber-100 cursor-pointer"
+                  >
+                    {copiedCodes ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedCodes ? 'Copied' : 'Copy All'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={downloadRecoveryCodes}
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-950 hover:bg-amber-100 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download .txt
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {recoveryCodes.map((code) => (
+                  <div
+                    key={code}
+                    className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-center font-mono text-xs font-semibold tracking-wider text-[#181715]"
+                  >
+                    {code}
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] text-amber-900">
+                Store these codes in a password manager or offline safe. Each code can unlock your account once if you
+                lose your authenticator device.
+              </p>
+            </div>
+          )}
+
+          {/* Not Enabled -> Setup Flow */}
+          {!isMfaEnabled && !setupData && (
+            <div className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-5">
+              <p className="text-sm text-[#4A4640]">
+                MFA is currently disabled for <strong className="text-[#181715]">{user.username}</strong>. Enable an
+                authenticator app to require a 6-digit verification code on every admin sign-in.
+              </p>
+              <button
+                type="button"
+                disabled={mfaBusy}
+                onClick={handleStartMfaSetup}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#C42026] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                {mfaBusy ? 'Generating QR...' : 'Set Up Authenticator App'}
+              </button>
+            </div>
+          )}
+
+          {/* Active QR Enrollment Step */}
+          {!isMfaEnabled && setupData && (
+            <form onSubmit={handleEnableMfa} className="rounded-xl border border-[#E5E0D8] bg-[#FAF8F5] p-5 space-y-4">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                <div
+                  className="shrink-0 self-center rounded-xl border border-[#E5E0D8] bg-white p-2.5 shadow-xs [&>svg]:h-44 [&>svg]:w-44"
+                  dangerouslySetInnerHTML={{ __html: setupData.qrSvg }}
+                />
+                <div className="min-w-0 flex-1 space-y-3">
+                  <div className="text-sm font-semibold text-[#181715]">1. Scan QR Code</div>
+                  <p className="text-xs leading-relaxed text-[#5E5952]">
+                    Open Google Authenticator, Microsoft Authenticator, Apple Passwords, or 1Password and scan this QR
+                    code — or enter the setup key manually:
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 truncate rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 font-mono text-xs font-semibold tracking-wider text-[#181715]">
+                      {setupData.secret}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={copySecret}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3A3733] hover:border-[#181715] cursor-pointer"
+                    >
+                      {copiedSecret ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedSecret ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-[#E6E1D9] pt-4">
+                <label className="block text-xs font-semibold text-[#3A3733]">
+                  2. Enter the 6-digit code from your app to activate MFA
+                </label>
+                <div className="mt-2 flex flex-wrap items-center gap-2.5">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    required
+                    maxLength={8}
+                    value={setupCode}
+                    onChange={(e) => setSetupCode(e.target.value)}
+                    placeholder="123456"
+                    className="w-40 rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-2 text-center font-mono text-base font-semibold tracking-[0.25em] focus:border-[#C42026] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={mfaBusy}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#C42026] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 cursor-pointer"
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    {mfaBusy ? 'Verifying...' : 'Verify & Enable MFA'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSetupData(null);
+                      setSetupCode('');
+                      setMfaErr('');
+                    }}
+                    className="rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-2.5 text-xs font-medium text-[#5E5952] hover:border-[#181715] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+
+          {/* Enabled -> Management Actions */}
+          {isMfaEnabled && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/40 px-4 py-3.5 text-xs text-[#3A3733]">
+                <div>
+                  <div className="font-semibold text-emerald-900">Authenticator App Connected</div>
+                  <div className="mt-0.5 text-[#5E5952]">
+                    {myAccount?.recovery_codes_remaining ?? 0} unused one-time recovery codes remaining.
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDisableMode(false);
+                      setRegenMode((v) => !v);
+                      setMfaErr('');
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Regenerate Codes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegenMode(false);
+                      setDisableMode((v) => !v);
+                      setMfaErr('');
+                    }}
+                    className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                  >
+                    Disable MFA
+                  </button>
+                </div>
+              </div>
+
+              {regenMode && (
+                <form
+                  onSubmit={handleRegenRecoveryCodes}
+                  className="rounded-xl border border-[#E5E0D8] bg-[#FAF8F5] p-4 space-y-3"
+                >
+                  <div className="text-xs font-semibold text-[#181715]">
+                    Confirm your password to generate 8 fresh recovery codes
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <input
+                      type="password"
+                      required
+                      value={regenPassword}
+                      onChange={(e) => setRegenPassword(e.target.value)}
+                      placeholder="Current password"
+                      className="flex-1 min-w-[200px] rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-2 text-sm"
+                    />
+                    <button
+                      type="submit"
+                      disabled={mfaBusy}
+                      className="rounded-xl bg-[#181715] px-4 py-2 text-xs font-medium text-white hover:bg-[#C42026] cursor-pointer"
+                    >
+                      Generate New Codes
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {disableMode && (
+                <form
+                  onSubmit={handleDisableMfa}
+                  className="rounded-xl border border-red-200 bg-red-50/40 p-4 space-y-3"
+                >
+                  <div className="text-xs font-semibold text-red-900">
+                    Disable Two-Factor Authentication for {user.username}
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <input
+                      type="password"
+                      required
+                      value={disablePassword}
+                      onChange={(e) => setDisablePassword(e.target.value)}
+                      placeholder="Current password"
+                      className="rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={disableCode}
+                      onChange={(e) => setDisableCode(e.target.value)}
+                      placeholder="6-digit code or recovery code"
+                      className="rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-2 font-mono text-sm"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={mfaBusy}
+                      className="rounded-xl bg-red-700 px-4 py-2 text-xs font-medium text-white hover:bg-red-800 cursor-pointer"
+                    >
+                      Confirm Disable MFA
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDisableMode(false)}
+                      className="rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-2 text-xs font-medium text-[#5E5952] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Right: Change Password + Active Sessions */}
+        <div className="space-y-6">
+          <form onSubmit={handlePasswordChange} className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-4">
+            <div>
+              <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
+                <KeyRound className="h-5 w-5 text-[#C42026]" />
+                Change Password ({user.username})
+              </h2>
+              <p className="mt-1 text-xs text-[#6B655D]">
+                Update the login password for your currently signed-in account.
+              </p>
+            </div>
+
+            {pwErr && <div className="rounded-xl bg-red-50 px-3.5 py-2 text-sm text-red-700">{pwErr}</div>}
+            {pwMsg && <div className="rounded-xl bg-emerald-50 px-3.5 py-2 text-sm text-emerald-700">{pwMsg}</div>}
+
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">Current Password</label>
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">New Password (min 6 chars)</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Confirm New Password</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-1">
+              <button
+                type="submit"
+                disabled={pwSaving}
+                className="rounded-xl bg-[#181715] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#C42026] disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                {pwSaving ? 'Updating...' : 'Update Password'}
+              </button>
+            </div>
+          </form>
+
+          {/* Active Sessions */}
+          <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
+                  <LogOut className="h-5 w-5 text-[#C42026]" />
+                  Active Sessions
+                </h2>
+                <p className="mt-1 text-xs text-[#6B655D]">
+                  Account <strong className="text-[#181715]">{user.username}</strong> currently has{' '}
+                  <strong className="text-[#181715] tabular-nums">{myAccount?.active_sessions ?? 1}</strong> active
+                  browser session{(myAccount?.active_sessions ?? 1) === 1 ? '' : 's'}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleRevokeOtherSessions}
+                className="rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2 text-xs font-semibold text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
+              >
+                Sign Out Other Devices
+              </button>
+            </div>
+            {sessionMsg && <p className="mt-3 text-xs font-medium text-emerald-700">{sessionMsg}</p>}
+          </section>
+        </div>
+      </div>
+
+      {/* Peer-Admin Action Modal */}
+      {peerModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setPeerModal(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-[#E5E0D8] bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-editorial text-xl font-semibold text-[#181715]">
+                {peerModal.action === 'password'
+                  ? `Reset Password for ${peerModal.account.username}`
+                  : `Reset MFA for ${peerModal.account.username}`}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPeerModal(null)}
+                className="rounded-lg p-1 text-[#7B746B] hover:bg-[#F5F1EA] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-[#5E5952]">
+              {peerModal.action === 'password'
+                ? `Set a new password for "${peerModal.account.username}" (${peerModal.account.display_name}). All active sessions for that account will be signed out immediately.`
+                : `Disable MFA on "${peerModal.account.username}" so they can sign in with their password and re-enroll a new authenticator app.`}
+            </p>
+
+            <form onSubmit={handlePeerSubmit} className="mt-5 space-y-4">
+              {peerErr && (
+                <div className="rounded-xl bg-red-50 px-3.5 py-2 text-xs text-red-700">{peerErr}</div>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">
+                  Your Password ({user.username}) to Confirm
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={peerActorPassword}
+                  onChange={(e) => setPeerActorPassword(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+
+              {peerModal.action === 'password' && (
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4640]">
+                    New Password for {peerModal.account.username} (min 6 chars)
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={peerNewPassword}
+                    onChange={(e) => setPeerNewPassword(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPeerModal(null)}
+                  className="rounded-xl border border-[#DDD7CE] px-4 py-2 text-xs font-medium text-[#5E5952] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={peerBusy}
+                  className="rounded-xl bg-[#C42026] px-4 py-2 text-xs font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 cursor-pointer"
+                >
+                  {peerBusy
+                    ? 'Saving...'
+                    : peerModal.action === 'password'
+                      ? 'Confirm Password Reset'
+                      : 'Confirm MFA Reset'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

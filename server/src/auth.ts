@@ -5,12 +5,14 @@ import type { NextFunction, Request, Response } from 'express';
 export const SESSION_COOKIE_NAME = 'hunan_session';
 export const COUNCIL_COOKIE_NAME = 'hunan_council_session';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const MFA_CHALLENGE_TTL_MS = 5 * 60 * 1000;
 
 export interface AuthUser {
   id: number;
   username: string;
   display_name: string;
   role: string;
+  mfa_enabled: boolean;
 }
 
 export interface AuthedRequest extends Request {
@@ -52,12 +54,12 @@ export function getSessionUser(db: DatabaseSync, token: string | undefined): Aut
   const tokenHash = hashToken(token);
   const row = db
     .prepare(
-      `SELECT u.id, u.username, u.display_name, u.role, s.expires_at
+      `SELECT u.id, u.username, u.display_name, u.role, u.mfa_enabled, s.expires_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ?`
     )
-    .get(tokenHash) as (AuthUser & { expires_at: string }) | undefined;
+    .get(tokenHash) as (Omit<AuthUser, 'mfa_enabled'> & { mfa_enabled: number; expires_at: string }) | undefined;
 
   if (!row) return null;
   if (new Date(row.expires_at).getTime() <= Date.now()) {
@@ -69,12 +71,69 @@ export function getSessionUser(db: DatabaseSync, token: string | undefined): Aut
     username: row.username,
     display_name: row.display_name,
     role: row.role,
+    mfa_enabled: Boolean(row.mfa_enabled),
   };
 }
 
 export function deleteSession(db: DatabaseSync, token: string | undefined): void {
   if (!token) return;
   db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+}
+
+export function revokeOtherSessions(db: DatabaseSync, userId: number, currentToken: string | undefined): number {
+  if (!currentToken) {
+    const info = db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+    return Number(info.changes);
+  }
+  const info = db
+    .prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?')
+    .run(userId, hashToken(currentToken));
+  return Number(info.changes);
+}
+
+export function revokeAllUserSessions(db: DatabaseSync, userId: number): number {
+  const info = db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+  return Number(info.changes);
+}
+
+export function createMfaChallenge(db: DatabaseSync, userId: number): { token: string; expiresAt: string } {
+  // Clean up expired challenges opportunistically
+  db.prepare('DELETE FROM mfa_challenges WHERE expires_at <= ?').run(new Date().toISOString());
+  const token = crypto.randomBytes(32).toString('hex');
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + MFA_CHALLENGE_TTL_MS).toISOString();
+  db.prepare(
+    'INSERT INTO mfa_challenges (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)'
+  ).run(hashToken(token), userId, expiresAt, now.toISOString());
+  return { token, expiresAt };
+}
+
+export function getMfaChallengeUserId(db: DatabaseSync, token: string | undefined): number | null {
+  if (!token) return null;
+  const tokenHash = hashToken(token);
+  const row = db
+    .prepare('SELECT user_id, expires_at FROM mfa_challenges WHERE token_hash = ?')
+    .get(tokenHash) as { user_id: number; expires_at: string } | undefined;
+  if (!row) return null;
+  if (new Date(row.expires_at).getTime() <= Date.now()) {
+    db.prepare('DELETE FROM mfa_challenges WHERE token_hash = ?').run(tokenHash);
+    return null;
+  }
+  return Number(row.user_id);
+}
+
+export function deleteMfaChallenge(db: DatabaseSync, token: string | undefined): void {
+  if (!token) return;
+  db.prepare('DELETE FROM mfa_challenges WHERE token_hash = ?').run(hashToken(token));
+}
+
+export function ensureSiteMgrAccount(db: DatabaseSync, defaultPassword?: string): void {
+  const existing = db.prepare('SELECT id FROM users WHERE username = ?').get('sitemgr');
+  if (existing) return;
+  const pw = defaultPassword || process.env.SITEMGR_PASSWORD || process.env.ADMIN_PASSWORD || 'hunan2026!';
+  db.prepare(
+    'INSERT INTO users (username, display_name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)'
+  ).run('sitemgr', 'Site Manager', hashPassword(pw), 'admin', new Date().toISOString());
 }
 
 export function requireAuth(db: DatabaseSync) {
