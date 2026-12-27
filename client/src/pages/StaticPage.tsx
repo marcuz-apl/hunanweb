@@ -1,33 +1,40 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Calendar } from 'lucide-react';
-import { api, type PostDetail } from '../lib/api';
+import { api, type CouncilPortalStatus, type PostDetail } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { Lightbox, type LightboxImage } from '../components/Lightbox';
+import { WhoWeAreView } from './association/WhoWeAreView';
+import { CouncilView } from './association/CouncilView';
+import { JoinUsView } from './association/JoinUsView';
+import { PartnersView } from './association/PartnersView';
+import { SupportUsView } from './association/SupportUsView';
+import { CouncilPortalView } from './association/CouncilPortalView';
 
 export function StaticPage() {
   const { t, pageLabel, fmtDate } = useI18n();
   const { slug } = useParams();
-  const [page, setPage] = useState<PostDetail | null>(null);
+  const [page, setPage] = useState<(PostDetail & { locked?: boolean }) | null>(null);
   const [pages, setPages] = useState<Array<{ id: number; slug: string; title: string }>>([]);
+  const [councilAccess, setCouncilAccess] = useState<CouncilPortalStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [lightboxImages, setLightboxImages] = useState<LightboxImage[]>([]);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const proseRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  const loadPage = useCallback(() => {
     if (!slug) return;
     let active = true;
     setLoading(true);
     setError('');
-    window.scrollTo({ top: 0 });
     api
       .getPage(slug)
       .then((res) => {
         if (!active) return;
         setPage(res.page);
         setPages(res.pages);
+        setCouncilAccess(res.councilAccess || null);
       })
       .catch((err: Error) => {
         if (active) setError(err.message);
@@ -39,6 +46,11 @@ export function StaticPage() {
       active = false;
     };
   }, [slug]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+    return loadPage();
+  }, [loadPage]);
 
   useEffect(() => {
     const root = proseRef.current;
@@ -59,18 +71,48 @@ export function StaticPage() {
     return () => root.removeEventListener('click', onClick);
   }, [page]);
 
+  const normalizedSlug = (slug || '').toLowerCase();
+
+  const renderSpecialized = () => {
+    if (normalizedSlug === 'about') return <WhoWeAreView />;
+    if (normalizedSlug === 'orgchart') return <CouncilView />;
+    if (normalizedSlug === 'members') return <JoinUsView />;
+    if (normalizedSlug === 'partnership') return <PartnersView />;
+    if (normalizedSlug === 'support') return <SupportUsView />;
+    if (normalizedSlug === 'council') {
+      return (
+        <CouncilPortalView
+          access={
+            councilAccess || {
+              authorized: false,
+              isAdmin: false,
+              email: null,
+              requirePasscode: false,
+            }
+          }
+          onAccessChanged={() => {
+            loadPage();
+          }}
+        />
+      );
+    }
+    return null;
+  };
+
+  const specialized = page ? renderSpecialized() : null;
+
   return (
     <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-8 lg:px-12 xl:px-16">
       <div className="grid gap-10 lg:grid-cols-12">
         {/* Sidebar Association Page Switcher */}
-        <aside className="lg:col-span-3">
-          <div className="sticky top-24 rounded-2xl border border-[#E6E1D9] bg-white p-4">
+        <aside className="lg:col-span-3 xl:col-span-2">
+          <div className="sticky top-26 rounded-2xl border border-[#E6E1D9] bg-white p-4">
             <h2 className="px-3 pb-2 font-sans text-xs font-semibold uppercase tracking-wider text-[#7B746B]">
               {t.page.sidebarTitle}
             </h2>
             <nav className="space-y-1">
               {pages.map((pg) => {
-                const active = pg.slug.toLowerCase() === (slug || '').toLowerCase();
+                const active = pg.slug.toLowerCase() === normalizedSlug;
                 return (
                   <Link
                     key={pg.id}
@@ -90,7 +132,7 @@ export function StaticPage() {
         </aside>
 
         {/* Page Content */}
-        <div className="lg:col-span-9">
+        <div className="lg:col-span-9 xl:col-span-10">
           {loading ? (
             <div className="h-96 animate-pulse rounded-2xl bg-[#EFEBE4]" />
           ) : error || !page ? (
@@ -98,6 +140,8 @@ export function StaticPage() {
               <h1 className="font-editorial text-2xl font-semibold text-[#181715]">{t.page.notFound}</h1>
               <p className="mt-2 text-sm text-[#5E5952]">{error}</p>
             </div>
+          ) : specialized ? (
+            specialized
           ) : (
             <article className="rounded-2xl border border-[#E6E1D9] bg-white p-6 sm:p-10">
               <header className="border-b border-[#EFEBE4] pb-6">

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
+import { hasCouncilAccess } from '../auth.js';
 
 interface PostRow {
   id: number;
@@ -382,7 +383,44 @@ export function createPublicRouter(db: DatabaseSync): Router {
       )
       .all();
 
-    res.json({ page: { ...row, is_featured: Boolean(row.is_featured) }, pages: allPages });
+    if (slug === 'council') {
+      const access = hasCouncilAccess(db, req);
+      const reqRow = db
+        .prepare("SELECT value FROM site_settings WHERE key = 'council_require_passcode'")
+        .get() as { value: string } | undefined;
+      if (!access.authorized) {
+        res.json({
+          page: {
+            ...row,
+            content_html: '',
+            excerpt: '',
+            is_featured: Boolean(row.is_featured),
+            locked: true,
+          },
+          pages: allPages,
+          councilAccess: {
+            authorized: false,
+            isAdmin: false,
+            email: null,
+            requirePasscode: reqRow?.value === 'true',
+          },
+        });
+        return;
+      }
+      res.json({
+        page: { ...row, is_featured: Boolean(row.is_featured), locked: false },
+        pages: allPages,
+        councilAccess: {
+          authorized: true,
+          isAdmin: access.isAdmin,
+          email: access.email,
+          requirePasscode: reqRow?.value === 'true',
+        },
+      });
+      return;
+    }
+
+    res.json({ page: { ...row, is_featured: Boolean(row.is_featured), locked: false }, pages: allPages });
   });
 
   router.get('/gallery', (req, res) => {

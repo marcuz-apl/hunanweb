@@ -90,6 +90,54 @@ export interface AuthUser {
   role: string;
 }
 
+export interface CouncilRoleEntry {
+  role: string;
+  members: string;
+}
+
+export interface CouncilTerm {
+  id: number;
+  title: string;
+  period: string;
+  note: string;
+  roles: CouncilRoleEntry[];
+  is_current: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MemberRegistration {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  wechat_id: string;
+  whatsapp_id: string;
+  hometown: string;
+  address: string;
+  payment_method: string;
+  payment_status: 'pending' | 'paid' | 'volunteer';
+  notes: string;
+  registered_at: string;
+}
+
+export interface CouncilAccessEmail {
+  id: number;
+  email: string;
+  member_name: string;
+  is_active: boolean;
+  last_access_at: string;
+  created_at: string;
+}
+
+export interface CouncilPortalStatus {
+  authorized: boolean;
+  isAdmin: boolean;
+  email: string | null;
+  requirePasscode: boolean;
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     credentials: 'include',
@@ -131,9 +179,25 @@ export const api = {
       next: { id: number; slug: string; title: string; published_at: string; cover_image: string } | null;
     }>(`/api/public/posts/${id}`),
   getPage: (slug: string) =>
-    request<{ page: PostDetail; pages: Array<{ id: number; slug: string; title: string }> }>(
-      `/api/public/pages/${encodeURIComponent(slug)}`
-    ),
+    request<{
+      page: PostDetail & { locked?: boolean };
+      pages: Array<{ id: number; slug: string; title: string }>;
+      councilAccess?: CouncilPortalStatus;
+    }>(`/api/public/pages/${encodeURIComponent(slug)}`),
+  getCouncilTerms: () => request<{ items: CouncilTerm[] }>('/api/public/council-terms'),
+  submitRegistration: (payload: Record<string, string>) =>
+    request<{ ok: boolean; id: number; registered_at: string }>('/api/public/registrations', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getCouncilPortalStatus: () => request<CouncilPortalStatus>('/api/public/council-portal/status'),
+  unlockCouncilPortal: (email: string, passcode?: string) =>
+    request<{ authorized: boolean; email: string; member_name: string }>('/api/public/council-portal/unlock', {
+      method: 'POST',
+      body: JSON.stringify({ email, passcode }),
+    }),
+  lockCouncilPortal: () =>
+    request<{ ok: boolean }>('/api/public/council-portal/lock', { method: 'POST' }),
   getGallery: (params: { kind: 'video' | 'image'; year?: string; page?: number; limit?: number }) => {
     const qs = new URLSearchParams({ kind: params.kind });
     if (params.year) qs.set('year', params.year);
@@ -249,6 +313,76 @@ export const api = {
     request<{ settings: Record<string, string> }>('/api/admin/settings', {
       method: 'PUT',
       body: JSON.stringify({ settings }),
+    }),
+
+  // Admin Council Terms
+  getAdminCouncilTerms: () => request<{ items: CouncilTerm[] }>('/api/admin/council-terms'),
+  createCouncilTerm: (payload: {
+    title: string;
+    period: string;
+    note?: string;
+    is_current?: boolean;
+    sort_order?: number;
+    roles: CouncilRoleEntry[];
+  }) =>
+    request<{ item: CouncilTerm }>('/api/admin/council-terms', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateCouncilTerm: (
+    id: number,
+    payload: Partial<{
+      title: string;
+      period: string;
+      note: string;
+      is_current: boolean;
+      sort_order: number;
+      roles: CouncilRoleEntry[];
+    }>
+  ) =>
+    request<{ item: CouncilTerm }>(`/api/admin/council-terms/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteCouncilTerm: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/council-terms/${id}`, { method: 'DELETE' }),
+
+  // Admin Member Registrations
+  getAdminRegistrations: (params?: { q?: string; status?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set('q', params.q);
+    if (params?.status) qs.set('status', params.status);
+    return request<{ items: MemberRegistration[]; total: number }>(`/api/admin/registrations?${qs.toString()}`);
+  },
+  updateRegistration: (id: number, payload: { payment_status?: 'pending' | 'paid' | 'volunteer'; notes?: string }) =>
+    request<{ item: MemberRegistration }>(`/api/admin/registrations/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteRegistration: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/registrations/${id}`, { method: 'DELETE' }),
+
+  // Admin Council Portal Access
+  getAdminCouncilAccess: () =>
+    request<{ items: CouncilAccessEmail[]; requirePasscode: boolean; hasPasscode: boolean }>(
+      '/api/admin/council-access'
+    ),
+  addCouncilAccessEmail: (payload: { email: string; member_name?: string }) =>
+    request<{ item: CouncilAccessEmail }>('/api/admin/council-access', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateCouncilAccessEmail: (id: number, payload: { member_name?: string; is_active?: boolean }) =>
+    request<{ item: CouncilAccessEmail }>(`/api/admin/council-access/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteCouncilAccessEmail: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/council-access/${id}`, { method: 'DELETE' }),
+  updateCouncilAccessSettings: (payload: { requirePasscode: boolean; passcode?: string }) =>
+    request<{ requirePasscode: boolean; hasPasscode: boolean }>('/api/admin/council-access/settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
     }),
 };
 

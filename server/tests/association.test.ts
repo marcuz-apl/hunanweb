@@ -1,0 +1,205 @@
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import type http from 'node:http';
+import { fileURLToPath } from 'node:url';
+import type { DatabaseSync } from 'node:sqlite';
+import { openDatabase } from '../src/db.js';
+import { seedDatabase } from '../src/seed.js';
+import { createApp } from '../src/app.js';
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const rawDir = path.join(rootDir, 'raw', 'api');
+const realMediaDir = path.join(rootDir, 'media');
+
+describe('Association modules: Council cards, Member Registrations, and Council Portal Access', () => {
+  let tmpDir: string;
+  let tmpMediaDir: string;
+  let db: DatabaseSync;
+  let server: http.Server;
+  let baseUrl: string;
+  let adminCookie = '';
+
+  before(async () => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hunanweb-assoc-'));
+    const dbPath = path.join(tmpDir, 'assoc.db');
+    tmpMediaDir = path.join(tmpDir, 'media');
+    fs.mkdirSync(path.join(tmpMediaDir, 'docs', 'council'), { recursive: true });
+    fs.writeFileSync(path.join(tmpMediaDir, 'docs', 'council', 'secret.pdf'), 'PDF-TEST');
+
+    seedDatabase({ dbPath, rawDir, mediaDir: realMediaDir, adminPassword: 'admin-test-password' });
+    db = openDatabase(dbPath);
+    // Insert council page for testing gating
+    db.prepare(`
+      INSERT OR IGNORE INTO posts (id, type, slug, title, excerpt, content_html, plain_text, status, published_at, updated_at)
+      VALUES (1960, 'page', 'council', 'Council Portal', 'Internal', '<p>Secret Council Content</p>', 'Secret Council Content', 'published', '2021-01-13T00:00:00Z', '2021-01-13T00:00:00Z')
+    `).run();
+
+    const app = createApp({ db, mediaDir: tmpMediaDir });
+    await new Promise<void>((resolve) => {
+      server = app.listen(0, '127.0.0.1', () => resolve());
+    });
+    const addr = server.address();
+    assert.ok(addr && typeof addr !== 'string');
+    baseUrl = `http://127.0.0.1:${addr.port}`;
+
+    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: 'admin-test-password' }),
+    });
+    assert.equal(loginRes.status, 200);
+    adminCookie = (loginRes.headers.get('set-cookie') || '').split(';')[0];
+  });
+
+  after(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('seeds 4 default Council cards and supports Admin CRUD', async () => {
+    const pubRes = await fetch(`${baseUrl}/api/public/council-terms`);
+    assert.equal(pubRes.status, 200);
+    const pubData = (await pubRes.json()) as { items: Array<{ id: number; title: string; roles: unknown[] }> };
+    assert.equal(pubData.items.length, 4);
+    assert.ok(pubData.items[0].roles.length >= 10);
+
+    // Create 5th term
+    const createRes = await fetch(`${baseUrl}/api/admin/council-terms`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        title: 'The 11th Council',
+        period: '2027.1 ~ 2029.1',
+        note: 'Future term',
+        is_current: false,
+        sort_order: 0,
+        roles: [{ role: 'President', members: 'Test Leader' }],
+      }),
+    });
+    assert.equal(createRes.status, 201);
+    const created = ((await createRes.json()) as { item: { id: number } }).item;
+
+    // Update
+    const updRes = await fetch(`${baseUrl}/api/admin/council-terms/${created.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ note: 'Updated note' }),
+    });
+    assert.equal(updRes.status, 200);
+
+    // Delete
+    const delRes = await fetch(`${baseUrl}/api/admin/council-terms/${created.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(delRes.status, 200);
+  });
+
+  it('accepts public Join Us registration, lists in Admin, updates payment status, and exports CSV', async () => {
+    const subRes = await fetch(`${baseUrl}/api/public/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: '张伟 Wei Zhang',
+        email: 'wei@example.com',
+        phone: '403-555-0199',
+        wechat_id: 'weizhang_yyc',
+        hometown: 'Changsha, Hunan',
+        address: 'Calgary, AB',
+        payment_method: 'E-transfer to finance@hunan.ca',
+      }),
+    });
+    assert.equal(subRes.status, 201);
+    const subData = (await subRes.json()) as { id: number };
+
+    const listRes = await fetch(`${baseUrl}/api/admin/registrations`, { headers: { Cookie: adminCookie } });
+    assert.equal(listRes.status, 200);
+    const listData = (await listRes.json()) as { items: Array<{ id: number; name: string; payment_status: string }> };
+    assert.ok(listData.items.some((r) => r.id === subData.id && r.payment_status === 'pending'));
+
+    const patchRes = await fetch(`${baseUrl}/api/admin/registrations/${subData.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ payment_status: 'paid' }),
+    });
+    assert.equal(patchRes.status, 200);
+
+    const csvRes = await fetch(`${baseUrl}/api/admin/registrations/export.csv`, { headers: { Cookie: adminCookie } });
+    assert.equal(csvRes.status, 200);
+    const csvText = await csvRes.text();
+    assert.ok(csvText.includes('Wei Zhang'));
+  });
+
+  it('gates Council Portal page and /media/docs/council/* behind Admin-managed email pool + optional passcode', async () => {
+    // 1. Unauthenticated caller gets locked page (no content_html leaked) and 401 on council PDF
+    const lockedPage = await fetch(`${baseUrl}/api/public/pages/council`);
+    assert.equal(lockedPage.status, 200);
+    const lockedJson = (await lockedPage.json()) as { page: { locked: boolean; content_html: string } };
+    assert.equal(lockedJson.page.locked, true);
+    assert.equal(lockedJson.page.content_html, '');
+
+    const lockedPdf = await fetch(`${baseUrl}/media/docs/council/secret.pdf`);
+    assert.equal(lockedPdf.status, 401);
+
+    // 2. Unlisted email rejected
+    const badUnlock = await fetch(`${baseUrl}/api/public/council-portal/unlock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'stranger@example.com' }),
+    });
+    assert.equal(badUnlock.status, 403);
+
+    // 3. Admin adds council email to allowlist
+    const addEmail = await fetch(`${baseUrl}/api/admin/council-access`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ email: 'member@hunan.ca', member_name: 'Rena Hu' }),
+    });
+    assert.equal(addEmail.status, 201);
+    const added = ((await addEmail.json()) as { item: { id: number } }).item;
+
+    // 4. Council member unlocks with email alone (when requirePasscode=false)
+    const unlockRes = await fetch(`${baseUrl}/api/public/council-portal/unlock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'member@hunan.ca' }),
+    });
+    assert.equal(unlockRes.status, 200);
+    const councilCookie = (unlockRes.headers.get('set-cookie') || '').split(';')[0];
+
+    const unlockedPage = await fetch(`${baseUrl}/api/public/pages/council`, {
+      headers: { Cookie: councilCookie },
+    });
+    const unlockedJson = (await unlockedPage.json()) as { page: { locked: boolean; content_html: string } };
+    assert.equal(unlockedJson.page.locked, false);
+    assert.ok(unlockedJson.page.content_html.includes('Secret Council Content'));
+
+    const unlockedPdf = await fetch(`${baseUrl}/media/docs/council/secret.pdf`, {
+      headers: { Cookie: councilCookie },
+    });
+    assert.equal(unlockedPdf.status, 200);
+
+    // 5. Admin revokes email -> existing council session immediately loses access!
+    const revokeRes = await fetch(`${baseUrl}/api/admin/council-access/${added.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ is_active: false }),
+    });
+    assert.equal(revokeRes.status, 200);
+
+    const revokedPdf = await fetch(`${baseUrl}/media/docs/council/secret.pdf`, {
+      headers: { Cookie: councilCookie },
+    });
+    assert.equal(revokedPdf.status, 401);
+
+    // 6. Logged-in Admin always has access automatically
+    const adminPdf = await fetch(`${baseUrl}/media/docs/council/secret.pdf`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(adminPdf.status, 200);
+  });
+});

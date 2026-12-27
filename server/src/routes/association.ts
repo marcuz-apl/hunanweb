@@ -1,0 +1,470 @@
+import { Router } from 'express';
+import type { DatabaseSync } from 'node:sqlite';
+import {
+  COUNCIL_COOKIE_NAME,
+  createCouncilSession,
+  deleteCouncilSession,
+  hasCouncilAccess,
+} from '../auth.js';
+import type { CouncilRoleEntry } from '../db.js';
+
+interface CouncilTermRow {
+  id: number;
+  title: string;
+  period: string;
+  note: string;
+  roles_json: string;
+  is_current: number;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+function formatTerm(row: CouncilTermRow) {
+  let roles: CouncilRoleEntry[] = [];
+  try {
+    const parsed = JSON.parse(row.roles_json);
+    if (Array.isArray(parsed)) {
+      roles = parsed
+        .filter((r) => r && typeof r.role === 'string')
+        .map((r) => ({ role: String(r.role).trim(), members: String(r.members || '').trim() }));
+    }
+  } catch {
+    roles = [];
+  }
+  return {
+    id: Number(row.id),
+    title: row.title,
+    period: row.period,
+    note: row.note,
+    roles,
+    is_current: Boolean(row.is_current),
+    sort_order: Number(row.sort_order),
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+function getCouncilSecuritySettings(db: DatabaseSync): { requirePasscode: boolean; passcode: string } {
+  const reqRow = db
+    .prepare("SELECT value FROM site_settings WHERE key = 'council_require_passcode'")
+    .get() as { value: string } | undefined;
+  const passRow = db
+    .prepare("SELECT value FROM site_settings WHERE key = 'council_passcode'")
+    .get() as { value: string } | undefined;
+  return {
+    requirePasscode: reqRow?.value === 'true',
+    passcode: passRow?.value || '',
+  };
+}
+
+function csvCell(val: unknown): string {
+  const str = String(val ?? '');
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function createPublicAssociationRouter(db: DatabaseSync): Router {
+  const router = Router();
+
+  // Public Council term cards
+  router.get('/council-terms', (_req, res) => {
+    const rows = db
+      .prepare('SELECT * FROM council_terms ORDER BY is_current DESC, sort_order ASC, id DESC')
+      .all() as unknown as CouncilTermRow[];
+    res.json({ items: rows.map(formatTerm) });
+  });
+
+  // Public local Join Us registration submission
+  router.post('/registrations', (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    // Basic honeypot trap against automated bots
+    if (String(body.website || '').trim() !== '') {
+      res.status(201).json({ ok: true });
+      return;
+    }
+
+    const name = String(body.name || '').trim();
+    const email = String(body.email || '').trim();
+    const phone = String(body.phone || '').trim();
+    const wechatId = String(body.wechat_id || '').trim();
+    const whatsappId = String(body.whatsapp_id || '').trim();
+    const hometown = String(body.hometown || '').trim();
+    const address = String(body.address || '').trim();
+    const paymentMethod = String(body.payment_method || '').trim();
+    const notes = String(body.notes || '').trim();
+
+    if (!name || name.length > 120) {
+      res.status(400).json({ error: 'Please provide your name.' });
+      return;
+    }
+    if (!email && !phone && !wechatId) {
+      res.status(400).json({ error: 'Please provide at least an email address, phone number, or WeChat ID.' });
+      return;
+    }
+
+    let paymentStatus: 'pending' | 'paid' | 'volunteer' = 'pending';
+    const pmLow = paymentMethod.toLowerCase();
+    if (pmLow.includes('volunteer')) paymentStatus = 'volunteer';
+    else if (pmLow.includes('already paid')) paymentStatus = 'paid';
+
+    const now = new Date().toISOString();
+    const info = db
+      .prepare(
+        `INSERT INTO member_registrations
+         (name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, notes, registered_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(name, email, phone, wechatId, whatsappId, hometown, address, paymentMethod, paymentStatus, notes, now);
+
+    res.status(201).json({
+      ok: true,
+      id: Number(info.lastInsertRowid),
+      registered_at: now,
+    });
+  });
+
+  // Council Portal access status
+  router.get('/council-portal/status', (req, res) => {
+    const access = hasCouncilAccess(db, req);
+    const { requirePasscode } = getCouncilSecuritySettings(db);
+    res.json({
+      authorized: access.authorized,
+      isAdmin: access.isAdmin,
+      email: access.email,
+      requirePasscode,
+    });
+  });
+
+  // Council Portal unlock via Admin-approved email (+ optional passcode)
+  router.post('/council-portal/unlock', (req, res) => {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const passcode = String(req.body?.passcode || '').trim();
+    if (!email) {
+      res.status(400).json({ error: 'Please enter your Council member email address.' });
+      return;
+    }
+
+    const member = db
+      .prepare('SELECT id, email, member_name, is_active FROM council_access_emails WHERE lower(email) = ?')
+      .get(email) as { id: number; email: string; member_name: string; is_active: number } | undefined;
+
+    if (!member || !member.is_active) {
+      res.status(403).json({ error: 'This email is not authorized for Council Portal access.' });
+      return;
+    }
+
+    const sec = getCouncilSecuritySettings(db);
+    if (sec.requirePasscode && sec.passcode && passcode !== sec.passcode) {
+      res.status(403).json({ error: 'Invalid Council passcode.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    db.prepare('UPDATE council_access_emails SET last_access_at = ? WHERE id = ?').run(now, member.id);
+
+    const { token } = createCouncilSession(db, member.email);
+    res.cookie(COUNCIL_COOKIE_NAME, token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    res.json({
+      authorized: true,
+      email: member.email,
+      member_name: member.member_name,
+    });
+  });
+
+  router.post('/council-portal/lock', (req, res) => {
+    const token = req.cookies?.[COUNCIL_COOKIE_NAME] as string | undefined;
+    deleteCouncilSession(db, token);
+    res.clearCookie(COUNCIL_COOKIE_NAME, { path: '/' });
+    res.json({ ok: true });
+  });
+
+  return router;
+}
+
+export function createAdminAssociationRouter(db: DatabaseSync): Router {
+  const router = Router();
+
+  // --- Council Terms CRUD ---
+  router.get('/council-terms', (_req, res) => {
+    const rows = db
+      .prepare('SELECT * FROM council_terms ORDER BY is_current DESC, sort_order ASC, id DESC')
+      .all() as unknown as CouncilTermRow[];
+    res.json({ items: rows.map(formatTerm) });
+  });
+
+  router.post('/council-terms', (req, res) => {
+    const title = String(req.body?.title || '').trim();
+    const period = String(req.body?.period || '').trim();
+    const note = String(req.body?.note || '').trim();
+    const isCurrent = req.body?.is_current ? 1 : 0;
+    const sortOrder = Number(req.body?.sort_order ?? 10) || 10;
+    const rawRoles = Array.isArray(req.body?.roles) ? req.body.roles : [];
+    const roles: CouncilRoleEntry[] = rawRoles
+      .filter((r: unknown) => r && typeof (r as CouncilRoleEntry).role === 'string' && (r as CouncilRoleEntry).role.trim())
+      .map((r: CouncilRoleEntry) => ({ role: r.role.trim(), members: String(r.members || '').trim() }));
+
+    if (!title || !period) {
+      res.status(400).json({ error: 'Title and period are required.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    let newId = 0;
+    db.exec('BEGIN;');
+    try {
+      if (isCurrent) {
+        db.prepare('UPDATE council_terms SET is_current = 0').run();
+      }
+      const info = db
+        .prepare(
+          `INSERT INTO council_terms (title, period, note, roles_json, is_current, sort_order, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(title, period, note, JSON.stringify(roles), isCurrent, sortOrder, now, now);
+      newId = Number(info.lastInsertRowid);
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
+
+    const created = db.prepare('SELECT * FROM council_terms WHERE id = ?').get(newId) as unknown as CouncilTermRow;
+    res.status(201).json({ item: formatTerm(created) });
+  });
+
+  router.put('/council-terms/:id', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid ID' });
+      return;
+    }
+    const existing = db.prepare('SELECT * FROM council_terms WHERE id = ?').get(id) as unknown as CouncilTermRow | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Council term not found' });
+      return;
+    }
+
+    const title = req.body?.title !== undefined ? String(req.body.title).trim() : existing.title;
+    const period = req.body?.period !== undefined ? String(req.body.period).trim() : existing.period;
+    const note = req.body?.note !== undefined ? String(req.body.note).trim() : existing.note;
+    const isCurrent = req.body?.is_current !== undefined ? (req.body.is_current ? 1 : 0) : existing.is_current;
+    const sortOrder = req.body?.sort_order !== undefined ? Number(req.body.sort_order) || 0 : existing.sort_order;
+    let rolesJson = existing.roles_json;
+    if (Array.isArray(req.body?.roles)) {
+      const roles: CouncilRoleEntry[] = req.body.roles
+        .filter((r: unknown) => r && typeof (r as CouncilRoleEntry).role === 'string' && (r as CouncilRoleEntry).role.trim())
+        .map((r: CouncilRoleEntry) => ({ role: r.role.trim(), members: String(r.members || '').trim() }));
+      rolesJson = JSON.stringify(roles);
+    }
+
+    if (!title || !period) {
+      res.status(400).json({ error: 'Title and period are required.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    db.exec('BEGIN;');
+    try {
+      if (isCurrent) {
+        db.prepare('UPDATE council_terms SET is_current = 0 WHERE id != ?').run(id);
+      }
+      db.prepare(
+        `UPDATE council_terms
+         SET title = ?, period = ?, note = ?, roles_json = ?, is_current = ?, sort_order = ?, updated_at = ?
+         WHERE id = ?`
+      ).run(title, period, note, rolesJson, isCurrent, sortOrder, now, id);
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
+
+    const updated = db.prepare('SELECT * FROM council_terms WHERE id = ?').get(id) as unknown as CouncilTermRow;
+    res.json({ item: formatTerm(updated) });
+  });
+
+  router.delete('/council-terms/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const info = db.prepare('DELETE FROM council_terms WHERE id = ?').run(id);
+    if (info.changes === 0) {
+      res.status(404).json({ error: 'Council term not found' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  // --- Member Registrations ---
+  router.get('/registrations', (req, res) => {
+    const q = String(req.query.q || '').trim();
+    const status = String(req.query.status || '').trim();
+    const where: string[] = [];
+    const params: Array<string | number> = [];
+
+    if (status && ['pending', 'paid', 'volunteer'].includes(status)) {
+      where.push('payment_status = ?');
+      params.push(status);
+    }
+    if (q) {
+      const like = `%${q}%`;
+      where.push('(name LIKE ? OR email LIKE ? OR phone LIKE ? OR wechat_id LIKE ? OR hometown LIKE ?)');
+      params.push(like, like, like, like, like);
+    }
+    const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+    const items = db
+      .prepare(`SELECT * FROM member_registrations ${whereSql} ORDER BY registered_at DESC, id DESC`)
+      .all(...params);
+    res.json({ items, total: items.length });
+  });
+
+  router.get('/registrations/export.csv', (_req, res) => {
+    const rows = db
+      .prepare('SELECT * FROM member_registrations ORDER BY registered_at DESC, id DESC')
+      .all() as Array<Record<string, unknown>>;
+    const headers = [
+      'ID', 'Name', 'Email', 'Phone', 'WeChat ID', 'WhatsApp ID',
+      'Hometown', 'Address', 'Payment Method', 'Status', 'Notes', 'Registered At',
+    ];
+    const lines = [
+      headers.join(','),
+      ...rows.map((r) =>
+        [
+          r.id, r.name, r.email, r.phone, r.wechat_id, r.whatsapp_id,
+          r.hometown, r.address, r.payment_method, r.payment_status, r.notes, r.registered_at,
+        ]
+          .map(csvCell)
+          .join(',')
+      ),
+    ];
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="hawc-member-registrations.csv"');
+    res.send('\uFEFF' + lines.join('\r\n'));
+  });
+
+  router.patch('/registrations/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Registration not found' });
+      return;
+    }
+    const status =
+      req.body?.payment_status && ['pending', 'paid', 'volunteer'].includes(String(req.body.payment_status))
+        ? String(req.body.payment_status)
+        : String(existing.payment_status);
+    const notes = req.body?.notes !== undefined ? String(req.body.notes).trim() : String(existing.notes);
+    db.prepare('UPDATE member_registrations SET payment_status = ?, notes = ? WHERE id = ?').run(status, notes, id);
+    res.json({ item: db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(id) });
+  });
+
+  router.delete('/registrations/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const info = db.prepare('DELETE FROM member_registrations WHERE id = ?').run(id);
+    if (info.changes === 0) {
+      res.status(404).json({ error: 'Registration not found' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  // --- Council Portal Access Pool ---
+  router.get('/council-access', (_req, res) => {
+    const items = db
+      .prepare('SELECT * FROM council_access_emails ORDER BY is_active DESC, created_at DESC')
+      .all()
+      .map((r) => ({ ...(r as Record<string, unknown>), is_active: Boolean((r as Record<string, unknown>).is_active) }));
+    const sec = getCouncilSecuritySettings(db);
+    res.json({
+      items,
+      requirePasscode: sec.requirePasscode,
+      hasPasscode: Boolean(sec.passcode),
+    });
+  });
+
+  router.post('/council-access', (req, res) => {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const memberName = String(req.body?.member_name || '').trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    const now = new Date().toISOString();
+    try {
+      const info = db
+        .prepare(
+          'INSERT INTO council_access_emails (email, member_name, is_active, created_at) VALUES (?, ?, 1, ?)'
+        )
+        .run(email, memberName, now);
+      const row = db.prepare('SELECT * FROM council_access_emails WHERE id = ?').get(Number(info.lastInsertRowid)) as Record<string, unknown>;
+      res.status(201).json({ item: { ...row, is_active: Boolean(row.is_active) } });
+    } catch {
+      res.status(409).json({ error: 'This email is already in the Council access pool.' });
+    }
+  });
+
+  router.patch('/council-access/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT * FROM council_access_emails WHERE id = ?').get(id) as
+      | { id: number; email: string; member_name: string; is_active: number }
+      | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Member not found' });
+      return;
+    }
+    const memberName =
+      req.body?.member_name !== undefined ? String(req.body.member_name).trim() : existing.member_name;
+    const isActive =
+      req.body?.is_active !== undefined ? (req.body.is_active ? 1 : 0) : existing.is_active;
+
+    db.prepare('UPDATE council_access_emails SET member_name = ?, is_active = ? WHERE id = ?').run(
+      memberName,
+      isActive,
+      id
+    );
+    if (!isActive) {
+      db.prepare('DELETE FROM council_sessions WHERE lower(email) = lower(?)').run(existing.email);
+    }
+    const row = db.prepare('SELECT * FROM council_access_emails WHERE id = ?').get(id) as Record<string, unknown>;
+    res.json({ item: { ...row, is_active: Boolean(row.is_active) } });
+  });
+
+  router.delete('/council-access/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT email FROM council_access_emails WHERE id = ?').get(id) as
+      | { email: string }
+      | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Member not found' });
+      return;
+    }
+    db.prepare('DELETE FROM council_sessions WHERE lower(email) = lower(?)').run(existing.email);
+    db.prepare('DELETE FROM council_access_emails WHERE id = ?').run(id);
+    res.json({ ok: true });
+  });
+
+  router.put('/council-access/settings', (req, res) => {
+    const requirePasscode = Boolean(req.body?.requirePasscode);
+    const passcode = req.body?.passcode !== undefined ? String(req.body.passcode).trim() : undefined;
+    const upsert = db.prepare(
+      'INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+    );
+    upsert.run('council_require_passcode', requirePasscode ? 'true' : 'false');
+    if (passcode !== undefined && passcode.length > 0) {
+      upsert.run('council_passcode', passcode);
+    }
+    const sec = getCouncilSecuritySettings(db);
+    res.json({ requirePasscode: sec.requirePasscode, hasPasscode: Boolean(sec.passcode) });
+  });
+
+  return router;
+}

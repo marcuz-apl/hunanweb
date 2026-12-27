@@ -9,6 +9,9 @@ import { PostEditorPage } from './PostEditorPage';
 import { MediaLibraryPage } from './MediaLibraryPage';
 import { TaxonomiesPage } from './TaxonomiesPage';
 import { SettingsPage } from './SettingsPage';
+import { CouncilAdminPage } from './CouncilAdminPage';
+import { RegistrationsAdminPage } from './RegistrationsAdminPage';
+import { CouncilAccessAdminPage } from './CouncilAccessAdminPage';
 
 export default function AdminRoutes() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -55,6 +58,9 @@ export default function AdminRoutes() {
         <Route path="pages" element={<PostsListPage type="page" />} />
         <Route path="pages/new" element={<PostEditorPage type="page" />} />
         <Route path="pages/:id/edit" element={<PostEditorPage type="page" />} />
+        <Route path="council" element={<CouncilAdminPage />} />
+        <Route path="registrations" element={<RegistrationsAdminPage />} />
+        <Route path="council-access" element={<CouncilAccessAdminPage />} />
         <Route path="media" element={<MediaLibraryPage />} />
         <Route path="taxonomies" element={<TaxonomiesPage />} />
         <Route path="settings" element={<SettingsPage />} />

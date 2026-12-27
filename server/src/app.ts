@@ -3,13 +3,14 @@ import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import { requireAuth } from './auth.js';
+import { hasCouncilAccess, requireAuth } from './auth.js';
 import { createPublicRouter } from './routes/public.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createAdminPostsRouter } from './routes/adminPosts.js';
 import { createAdminMediaRouter } from './routes/adminMedia.js';
 import { createAdminTaxonomiesRouter } from './routes/adminTaxonomies.js';
 import { createAdminSettingsRouter } from './routes/adminSettings.js';
+import { createAdminAssociationRouter, createPublicAssociationRouter } from './routes/association.js';
 
 export interface AppOptions {
   db: DatabaseSync;
@@ -23,6 +24,16 @@ export function createApp({ db, mediaDir, clientDistDir }: AppOptions): express.
   app.use(express.json({ limit: '10mb' }));
   app.use(cookieParser());
 
+  // Protect internal Council Portal documents behind Council/Admin session auth
+  app.use('/media/docs/council', (req, res, next) => {
+    const access = hasCouncilAccess(db, req);
+    if (!access.authorized) {
+      res.status(401).json({ error: 'Council Portal authorization required to access internal documents' });
+      return;
+    }
+    next();
+  });
+
   // Serve local media with Range support for smooth video seeking
   app.use(
     '/media',
@@ -35,6 +46,7 @@ export function createApp({ db, mediaDir, clientDistDir }: AppOptions): express.
 
   // API routes
   app.use('/api/public', createPublicRouter(db));
+  app.use('/api/public', createPublicAssociationRouter(db));
   app.use('/api/auth', createAuthRouter(db));
 
   const authGuard = requireAuth(db);
@@ -42,6 +54,7 @@ export function createApp({ db, mediaDir, clientDistDir }: AppOptions): express.
   app.use('/api/admin/media', authGuard, createAdminMediaRouter(db, mediaDir));
   app.use('/api/admin', authGuard, createAdminTaxonomiesRouter(db));
   app.use('/api/admin', authGuard, createAdminSettingsRouter(db));
+  app.use('/api/admin', authGuard, createAdminAssociationRouter(db));
 
   // Built React SPA static files + fallback
   if (clientDistDir && fs.existsSync(clientDistDir)) {

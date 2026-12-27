@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { NextFunction, Request, Response } from 'express';
 
 export const SESSION_COOKIE_NAME = 'hunan_session';
+export const COUNCIL_COOKIE_NAME = 'hunan_council_session';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface AuthUser {
@@ -87,4 +88,55 @@ export function requireAuth(db: DatabaseSync) {
     req.user = user;
     next();
   };
+}
+
+export function createCouncilSession(db: DatabaseSync, email: string): { token: string; expiresAt: string } {
+  const token = crypto.randomBytes(32).toString('hex');
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
+  db.prepare(
+    'INSERT INTO council_sessions (token_hash, email, expires_at, created_at) VALUES (?, ?, ?, ?)'
+  ).run(hashToken(token), email.toLowerCase(), expiresAt, now.toISOString());
+  return { token, expiresAt };
+}
+
+export function getCouncilSessionEmail(db: DatabaseSync, token: string | undefined): string | null {
+  if (!token) return null;
+  const tokenHash = hashToken(token);
+  const row = db
+    .prepare('SELECT email, expires_at FROM council_sessions WHERE token_hash = ?')
+    .get(tokenHash) as { email: string; expires_at: string } | undefined;
+  if (!row) return null;
+  if (new Date(row.expires_at).getTime() <= Date.now()) {
+    db.prepare('DELETE FROM council_sessions WHERE token_hash = ?').run(tokenHash);
+    return null;
+  }
+  // Verify the council member's email is STILL active in the admin-managed allowlist!
+  const allowed = db
+    .prepare('SELECT id FROM council_access_emails WHERE lower(email) = lower(?) AND is_active = 1')
+    .get(row.email);
+  if (!allowed) {
+    db.prepare('DELETE FROM council_sessions WHERE token_hash = ?').run(tokenHash);
+    return null;
+  }
+  return row.email;
+}
+
+export function deleteCouncilSession(db: DatabaseSync, token: string | undefined): void {
+  if (!token) return;
+  db.prepare('DELETE FROM council_sessions WHERE token_hash = ?').run(hashToken(token));
+}
+
+export function hasCouncilAccess(db: DatabaseSync, req: Request): { authorized: boolean; isAdmin: boolean; email: string | null } {
+  const adminToken = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+  const adminUser = getSessionUser(db, adminToken);
+  if (adminUser) {
+    return { authorized: true, isAdmin: true, email: adminUser.username };
+  }
+  const councilToken = req.cookies?.[COUNCIL_COOKIE_NAME] as string | undefined;
+  const councilEmail = getCouncilSessionEmail(db, councilToken);
+  if (councilEmail) {
+    return { authorized: true, isAdmin: false, email: councilEmail };
+  }
+  return { authorized: false, isAdmin: false, email: null };
 }

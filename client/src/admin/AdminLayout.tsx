@@ -9,7 +9,10 @@ import {
   LogOut,
   Menu,
   Settings,
+  ShieldCheck,
   Tags,
+  UserPlus,
+  Users,
   X,
 } from 'lucide-react';
 import type { AuthUser } from '../lib/api';
@@ -23,6 +26,9 @@ const navItems = [
   { to: '/admin', end: true, label: 'Dashboard', icon: LayoutDashboard },
   { to: '/admin/posts', end: false, label: 'Posts', icon: FileText },
   { to: '/admin/pages', end: false, label: 'Pages', icon: FolderOpen },
+  { to: '/admin/council', end: false, label: 'Council Cards', icon: Users },
+  { to: '/admin/registrations', end: false, label: 'Registrations', icon: UserPlus },
+  { to: '/admin/council-access', end: false, label: 'Council Access', icon: ShieldCheck },
   { to: '/admin/media', end: false, label: 'Media Library', icon: ImageIcon },
   { to: '/admin/taxonomies', end: false, label: 'Categories & Tags', icon: Tags },
   { to: '/admin/settings', end: false, label: 'Site Settings', icon: Settings },
