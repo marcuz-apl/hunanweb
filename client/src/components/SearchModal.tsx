@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, FileText, Film, Search, X } from 'lucide-react';
-import { api, formatDate, postPath } from '../lib/api';
+import { api, postPath } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 interface SearchModalProps {
   open: boolean;
@@ -16,6 +17,7 @@ interface SearchHit {
 }
 
 export function SearchModal({ open, onClose }: SearchModalProps) {
+  const { t, fmtDate, pageLabel } = useI18n();
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [hits, setHits] = useState<SearchHit[]>([]);
@@ -49,19 +51,19 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
           ...res.posts.map((p) => ({
             kind: 'post' as const,
             title: p.title,
-            subtitle: formatDate(p.published_at),
+            subtitle: fmtDate(p.published_at),
             to: postPath(p),
           })),
           ...res.pages.map((pg) => ({
             kind: 'page' as const,
-            title: pg.title,
-            subtitle: 'Association Page',
+            title: pageLabel(pg.slug, pg.title),
+            subtitle: t.search.pageSubtitle,
             to: `/page/${encodeURIComponent(pg.slug)}`,
           })),
           ...res.videos.map((v) => ({
             kind: 'video' as const,
             title: v.post_title || v.title,
-            subtitle: 'Video Recording',
+            subtitle: t.search.videoSubtitle,
             to: v.post_id && v.post_slug ? `/post/${v.post_id}/${encodeURIComponent(v.post_slug)}` : '/gallery?tab=video',
           })),
         ];
@@ -122,7 +124,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search English or 中文 stories, events, webinars, videos..."
+            placeholder={t.search.placeholder}
             className="w-full bg-transparent text-base text-[#181715] placeholder:text-[#8E877D] focus:outline-none"
           />
           <button
@@ -138,21 +140,21 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
         <div className="max-h-[60vh] overflow-y-auto p-2">
           {!query.trim() && (
             <div className="px-4 py-8 text-center text-sm text-[#7B746B]">
-              Try searching for <button type="button" onClick={() => setQuery('Webinar')} className="font-medium text-[#C42026] hover:underline cursor-pointer">Webinar</button>,{' '}
+              {t.search.tryPrefix}{' '}
+              <button type="button" onClick={() => setQuery('Webinar')} className="font-medium text-[#C42026] hover:underline cursor-pointer">Webinar</button>,{' '}
               <button type="button" onClick={() => setQuery('Python')} className="font-medium text-[#C42026] hover:underline cursor-pointer">Python</button>,{' '}
-              <button type="button" onClick={() => setQuery('元宵')} className="font-medium text-[#C42026] hover:underline cursor-pointer">元宵</button>, or{' '}
+              <button type="button" onClick={() => setQuery('元宵')} className="font-medium text-[#C42026] hover:underline cursor-pointer">元宵</button>{' '}
+              {t.search.or}{' '}
               <button type="button" onClick={() => setQuery('BBQ')} className="font-medium text-[#C42026] hover:underline cursor-pointer">BBQ</button>.
             </div>
           )}
 
           {query.trim() && loading && (
-            <div className="px-4 py-8 text-center text-sm text-[#7B746B]">Searching archive...</div>
+            <div className="px-4 py-8 text-center text-sm text-[#7B746B]">{t.search.searching}</div>
           )}
 
           {query.trim() && !loading && hits.length === 0 && (
-            <div className="px-4 py-8 text-center text-sm text-[#7B746B]">
-              No matches found for &ldquo;{query}&rdquo;.
-            </div>
+            <div className="px-4 py-8 text-center text-sm text-[#7B746B]">{t.search.noMatches(query)}</div>
           )}
 
           {hits.map((hit, idx) => (
@@ -181,13 +183,13 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
 
         {query.trim() && (
           <div className="flex items-center justify-between border-t border-[#EFEBE4] bg-[#FAF8F5] px-4 py-2.5 text-xs text-[#6B655D]">
-            <span>Use ↑ ↓ to navigate, Enter to open</span>
+            <span>{t.search.keyHint}</span>
             <button
               type="button"
               onClick={() => go(`/posts?q=${encodeURIComponent(query.trim())}`)}
               className="font-medium text-[#C42026] hover:underline cursor-pointer"
             >
-              View all results →
+              {t.search.viewAll}
             </button>
           </div>
         )}

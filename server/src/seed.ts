@@ -456,11 +456,14 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
       site_name: site.name || 'Western Canada Hunan Association',
       site_name_zh: '加西湖南同乡会',
       site_tagline: 'Connecting Hunanese families, culture, learning, and community across Western Canada since 2017.',
+      site_tagline_zh: '自 2017 年起服务加西湖南乡亲，凝聚乡情、弘扬湖湘文化、共建温暖社区。',
       hero_title: 'Western Canada Hunan Association',
-      hero_subtitle: '加西湖南同乡会 — Community stories, cultural celebrations, professional seminars, and shared memories in Calgary & Western Canada.',
+      hero_subtitle: 'Community stories, cultural celebrations, professional seminars, and shared memories in Calgary & Western Canada.',
+      hero_subtitle_zh: '凝聚加西湖南乡亲情谊，记录社区活动、专业讲座、文化传承与美好回忆。',
       logo_path: '/hawc_banner.png',
       favicon_path: '/hawc_icon.png',
       footer_text: 'Western Canada Hunan Association (加西湖南同乡会) · Digital Community Archive & Portal',
+      footer_text_zh: '加西湖南同乡会 (Western Canada Hunan Association) · 数字社区门户与档案',
       contact_email: '',
     };
     const upsertSetting = db.prepare('INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)');

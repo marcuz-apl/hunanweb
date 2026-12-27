@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowUpDown, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { api, type Paginated, type PostSummary, type SiteData } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { PostCard } from '../components/PostCard';
 
 interface ArchivePageProps {
@@ -10,6 +11,7 @@ interface ArchivePageProps {
 }
 
 export function ArchivePage({ site, mode }: ArchivePageProps) {
+  const { t, catLabel } = useI18n();
   const params = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -53,20 +55,21 @@ export function ArchivePage({ site, mode }: ArchivePageProps) {
     mode === 'category' ? site?.categories.find((c) => c.slug === params.slug) : undefined;
   const activeTag = mode === 'tag' ? site?.tags.find((t) => t.slug === params.slug) : undefined;
 
-  let heading = 'Community Stories';
-  let subtitle = 'Complete bilingual archive of events, seminars, and stories since 2017.';
+  let heading = t.archive.allHeading;
+  let subtitle = t.archive.allSubtitle;
   if (mode === 'category') {
-    heading = activeCategory?.name || params.slug || 'Category';
-    subtitle = activeCategory?.description || `All stories filed under ${heading}.`;
+    const localized = catLabel(params.slug || '', activeCategory?.name || params.slug || '');
+    heading = localized;
+    subtitle = activeCategory?.description || t.archive.categorySubtitle(localized);
   } else if (mode === 'tag') {
     heading = `#${activeTag?.name || params.slug}`;
-    subtitle = `Stories tagged with ${activeTag?.name || params.slug}.`;
+    subtitle = t.archive.tagSubtitle(activeTag?.name || params.slug || '');
   } else if (mode === 'year') {
-    heading = `${params.year} Archive`;
-    subtitle = `Community stories published in ${params.year}.`;
+    heading = t.archive.yearHeading(params.year || '');
+    subtitle = t.archive.yearSubtitle(params.year || '');
   } else if (q) {
-    heading = `Search: "${q}"`;
-    subtitle = 'Matching community stories across English and Chinese content.';
+    heading = t.archive.searchHeading(q);
+    subtitle = t.archive.searchSubtitle;
   }
 
   const updateParams = (updates: Record<string, string | null>) => {
@@ -99,7 +102,7 @@ export function ArchivePage({ site, mode }: ArchivePageProps) {
                 type="text"
                 value={inputVal}
                 onChange={(e) => setInputVal(e.target.value)}
-                placeholder="Filter stories (English or 中文)..."
+                placeholder={t.archive.filterPlaceholder}
                 className="w-full rounded-full border border-[#DFD9D0] bg-white py-2.5 pr-9 pl-10 text-sm text-[#181715] placeholder:text-[#8E877D] focus:border-[#C42026] focus:outline-none"
               />
               {inputVal && (
@@ -122,7 +125,7 @@ export function ArchivePage({ site, mode }: ArchivePageProps) {
               className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD9D0] bg-white px-4 py-2.5 text-sm font-medium text-[#3A3733] hover:border-[#181715] transition-colors cursor-pointer shrink-0"
             >
               <ArrowUpDown className="h-3.5 w-3.5" />
-              {sort === 'newest' ? 'Newest' : 'Oldest'}
+              {sort === 'newest' ? t.archive.newest : t.archive.oldest}
             </button>
           </form>
         </div>
@@ -137,7 +140,7 @@ export function ArchivePage({ site, mode }: ArchivePageProps) {
                 : 'border border-[#E2DCD2] bg-white text-[#4A4640] hover:border-[#181715]'
             }`}
           >
-            All ({site?.stats.posts ?? 0})
+            {t.archive.all} ({site?.stats.posts ?? 0})
           </Link>
           {(site?.categories || [])
             .filter((c) => (c.post_count || 0) > 0)
@@ -151,7 +154,7 @@ export function ArchivePage({ site, mode }: ArchivePageProps) {
                     : 'border border-[#E2DCD2] bg-white text-[#4A4640] hover:border-[#C42026] hover:text-[#C42026]'
                 }`}
               >
-                {cat.name} ({cat.post_count})
+                {catLabel(cat.slug, cat.name)} ({cat.post_count})
               </Link>
             ))}
           <span className="mx-1 h-4 w-px bg-[#DFD9D0]" />
@@ -180,21 +183,19 @@ export function ArchivePage({ site, mode }: ArchivePageProps) {
         </div>
       ) : !data || data.items.length === 0 ? (
         <div className="mt-16 rounded-2xl border border-[#E6E1D9] bg-white p-12 text-center">
-          <h2 className="font-editorial text-2xl font-semibold text-[#181715]">No stories found</h2>
-          <p className="mt-2 text-sm text-[#5E5952]">
-            Try clearing your search filter or exploring another category or year.
-          </p>
+          <h2 className="font-editorial text-2xl font-semibold text-[#181715]">{t.archive.emptyTitle}</h2>
+          <p className="mt-2 text-sm text-[#5E5952]">{t.archive.emptyDesc}</p>
           <Link
             to="/posts"
             className="mt-5 inline-flex rounded-full bg-[#C42026] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#9E181D]"
           >
-            View all stories
+            {t.archive.viewAll}
           </Link>
         </div>
       ) : (
         <>
           <div className="mt-6 text-xs text-[#6B655D] tabular-nums">
-            Showing {(data.page - 1) * data.limit + 1}–{Math.min(data.page * data.limit, data.total)} of {data.total} stories
+            {t.archive.showing((data.page - 1) * data.limit + 1, Math.min(data.page * data.limit, data.total), data.total)}
           </div>
 
           <div className="mt-6 grid gap-8 lg:gap-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -212,10 +213,10 @@ export function ArchivePage({ site, mode }: ArchivePageProps) {
                 className="inline-flex items-center gap-1 rounded-full border border-[#DFD9D0] bg-white px-4 py-2 text-sm font-medium text-[#181715] disabled:opacity-40 hover:border-[#181715] cursor-pointer disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="h-4 w-4" />
-                Previous
+                {t.archive.previous}
               </button>
               <span className="px-4 text-sm text-[#5E5952] tabular-nums">
-                Page {data.page} of {data.totalPages}
+                {t.archive.pageOf(data.page, data.totalPages)}
               </span>
               <button
                 type="button"
@@ -223,7 +224,7 @@ export function ArchivePage({ site, mode }: ArchivePageProps) {
                 onClick={() => updateParams({ page: String(data.page + 1) })}
                 className="inline-flex items-center gap-1 rounded-full border border-[#DFD9D0] bg-white px-4 py-2 text-sm font-medium text-[#181715] disabled:opacity-40 hover:border-[#181715] cursor-pointer disabled:cursor-not-allowed"
               >
-                Next
+                {t.archive.next}
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>

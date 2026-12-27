@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, Menu, Search, X } from 'lucide-react';
 import type { SiteData } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 interface HeaderProps {
   site: SiteData | null;
@@ -9,6 +10,7 @@ interface HeaderProps {
 }
 
 export function Header({ site, onOpenSearch }: HeaderProps) {
+  const { lang, setLang, t, pageLabel } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const [orgOpen, setOrgOpen] = useState(false);
   const orgRef = useRef<HTMLDivElement>(null);
@@ -55,22 +57,22 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
         {/* Desktop Nav */}
         <nav className="hidden lg:flex items-center gap-1">
           <NavLink to="/" end className={navClass}>
-            Home
+            {t.nav.home}
           </NavLink>
           <NavLink to="/posts" className={navClass}>
-            Stories
+            {t.nav.stories}
           </NavLink>
           <NavLink to="/category/events" className={navClass}>
-            Events
+            {t.nav.events}
           </NavLink>
           <NavLink to="/category/training" className={navClass}>
-            Training
+            {t.nav.training}
           </NavLink>
           <NavLink to="/gallery" className={navClass}>
-            Gallery
+            {t.nav.gallery}
           </NavLink>
           <NavLink to="/page/about" className={navClass}>
-            About
+            {t.nav.about}
           </NavLink>
 
           {orgPages.length > 0 && (
@@ -80,7 +82,7 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
                 onClick={() => setOrgOpen((v) => !v)}
                 className="inline-flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-full text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5 transition-colors cursor-pointer"
               >
-                Organization
+                {t.nav.organization}
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${orgOpen ? 'rotate-180' : ''}`} />
               </button>
               {orgOpen && (
@@ -91,7 +93,7 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
                       to={`/page/${encodeURIComponent(pg.slug)}`}
                       className="block px-4 py-2 text-sm text-[#2E2B28] hover:bg-[#FAF8F5] hover:text-[#C42026] transition-colors"
                     >
-                      {pg.title}
+                      {pageLabel(pg.slug, pg.title)}
                     </Link>
                   ))}
                 </div>
@@ -105,22 +107,50 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
             type="button"
             onClick={onOpenSearch}
             className="inline-flex items-center justify-between gap-3 rounded-full border border-[#DFD9D0] bg-white px-4 py-2 text-sm text-[#5E5952] sm:w-52 md:w-60 xl:w-68 hover:border-[#C42026]/40 hover:text-[#181715] transition-colors cursor-pointer"
-            aria-label="Search archive"
+            aria-label={t.nav.searchAria}
           >
             <span className="inline-flex items-center gap-2 truncate">
               <Search className="h-4 w-4 shrink-0 text-[#8A8379]" />
-              <span className="hidden sm:inline truncate">Search stories, events...</span>
+              <span className="hidden sm:inline truncate">{t.nav.searchPlaceholder}</span>
             </span>
             <kbd className="hidden md:inline-flex shrink-0 items-center rounded border border-[#E6E1D9] bg-[#FAF8F5] px-1.5 py-0.5 text-[11px] font-medium text-[#7B746B]">
               ⌘K
             </kbd>
           </button>
 
+          {/* Bilingual EN / 中文 Toggle */}
+          <div
+            className="inline-flex items-center rounded-full border border-[#DFD9D0] bg-white p-0.5 text-xs font-medium"
+            role="group"
+            aria-label="Language switcher"
+          >
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              aria-pressed={lang === 'en'}
+              className={`rounded-full px-2.5 py-1.5 transition-colors cursor-pointer ${
+                lang === 'en' ? 'bg-[#181715] text-white' : 'text-[#5E5952] hover:text-[#181715]'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('zh')}
+              aria-pressed={lang === 'zh'}
+              className={`rounded-full px-2.5 py-1.5 transition-colors cursor-pointer ${
+                lang === 'zh' ? 'bg-[#C42026] text-white' : 'text-[#5E5952] hover:text-[#181715]'
+              }`}
+            >
+              中文
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
             className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#DFD9D0] bg-white text-[#2E2B28] cursor-pointer"
-            aria-label="Toggle navigation menu"
+            aria-label={t.nav.toggleMenu}
           >
             {menuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
           </button>
@@ -132,13 +162,16 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
         <div className="lg:hidden border-t border-[#E6E1D9] bg-[#FAF8F5] px-4 py-4">
           <div className="flex flex-col gap-1">
             {[
-              { to: '/', label: 'Home' },
-              { to: '/posts', label: 'Stories' },
-              { to: '/category/events', label: 'Events' },
-              { to: '/category/training', label: 'Training' },
-              { to: '/gallery', label: 'Photo & Video Gallery' },
-              { to: '/page/about', label: 'About' },
-              ...orgPages.map((pg) => ({ to: `/page/${encodeURIComponent(pg.slug)}`, label: pg.title })),
+              { to: '/', label: t.nav.home },
+              { to: '/posts', label: t.nav.stories },
+              { to: '/category/events', label: t.nav.events },
+              { to: '/category/training', label: t.nav.training },
+              { to: '/gallery', label: t.nav.photoVideoGallery },
+              { to: '/page/about', label: t.nav.about },
+              ...orgPages.map((pg) => ({
+                to: `/page/${encodeURIComponent(pg.slug)}`,
+                label: pageLabel(pg.slug, pg.title),
+              })),
             ].map((item) => (
               <Link
                 key={item.to}

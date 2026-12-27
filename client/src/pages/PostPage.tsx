@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, Check, ChevronLeft, ChevronRight, Clock, Link2, MessageSquare, User } from 'lucide-react';
-import { api, formatDate, postPath, type CommentItem, type PostDetail } from '../lib/api';
+import { api, postPath, type CommentItem, type PostDetail } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { Lightbox, type LightboxImage } from '../components/Lightbox';
 
 export function PostPage() {
+  const { t, catLabel, fmtDate } = useI18n();
   const { id } = useParams();
   const [post, setPost] = useState<PostDetail | null>(null);
   const [comments, setComments] = useState<CommentItem[]>([]);
@@ -102,14 +104,14 @@ export function PostPage() {
   if (error || !post) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-20 text-center">
-        <h1 className="font-editorial text-3xl font-semibold text-[#181715]">Story not found</h1>
-        <p className="mt-2 text-sm text-[#5E5952]">{error || 'This post may have been moved or unpublished.'}</p>
+        <h1 className="font-editorial text-3xl font-semibold text-[#181715]">{t.post.notFoundTitle}</h1>
+        <p className="mt-2 text-sm text-[#5E5952]">{error || t.post.notFoundDesc}</p>
         <Link
           to="/posts"
           className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#C42026] px-5 py-2.5 text-sm font-medium text-white"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Stories
+          {t.post.backBtn}
         </Link>
       </div>
     );
@@ -131,7 +133,7 @@ export function PostPage() {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[#6B655D] hover:text-[#C42026] transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          All Stories
+          {t.post.backToStories}
         </Link>
 
         <header className="mt-6 border-b border-[#E6E1D9] pb-8">
@@ -142,7 +144,7 @@ export function PostPage() {
                 to={`/category/${encodeURIComponent(cat.slug)}`}
                 className="rounded-full bg-[#C42026]/10 px-3 py-1 text-xs font-medium text-[#B41E24] hover:bg-[#C42026] hover:text-white transition-colors"
               >
-                {cat.name}
+                {catLabel(cat.slug, cat.name)}
               </Link>
             ))}
             {post.tags.map((tag) => (
@@ -164,7 +166,7 @@ export function PostPage() {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <span className="inline-flex items-center gap-1.5 tabular-nums">
                 <Calendar className="h-4 w-4 text-[#8A8379]" />
-                {formatDate(post.published_at)}
+                {fmtDate(post.published_at)}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <User className="h-4 w-4 text-[#8A8379]" />
@@ -172,7 +174,7 @@ export function PostPage() {
               </span>
               <span className="inline-flex items-center gap-1.5 tabular-nums">
                 <Clock className="h-4 w-4 text-[#8A8379]" />
-                {post.reading_minutes} min read
+                {t.card.minRead(post.reading_minutes)}
               </span>
             </div>
 
@@ -182,7 +184,7 @@ export function PostPage() {
               className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD9D0] bg-white px-3.5 py-1.5 text-xs font-medium text-[#3A3733] hover:border-[#181715] transition-colors cursor-pointer"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Link2 className="h-3.5 w-3.5" />}
-              {copied ? 'Link copied' : 'Share link'}
+              {copied ? t.post.linkCopied : t.post.shareLink}
             </button>
           </div>
         </header>
@@ -212,14 +214,14 @@ export function PostPage() {
           <section className="mt-14 border-t border-[#E6E1D9] pt-8">
             <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
               <MessageSquare className="h-5 w-5 text-[#C42026]" />
-              Archived Comments ({comments.length})
+              {t.post.archivedComments(comments.length)}
             </h2>
             <div className="mt-4 space-y-4">
               {comments.map((cm) => (
                 <div key={cm.id} className="rounded-xl border border-[#E6E1D9] bg-white p-5">
                   <div className="flex items-center justify-between text-xs text-[#6B655D]">
                     <span className="font-semibold text-[#181715]">{cm.author_name}</span>
-                    <span className="tabular-nums">{formatDate(cm.created_at)}</span>
+                    <span className="tabular-nums">{fmtDate(cm.created_at)}</span>
                   </div>
                   <div
                     className="prose prose-sm prose-stone mt-2 max-w-none"
@@ -241,7 +243,7 @@ export function PostPage() {
               >
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-[#7B746B]">
                   <ChevronLeft className="h-3.5 w-3.5" />
-                  Older Story · {formatDate(prev.published_at)}
+                  {t.post.olderStory} · {fmtDate(prev.published_at)}
                 </span>
                 <span className="mt-2 font-editorial text-base font-semibold text-[#181715] group-hover:text-[#C42026] line-clamp-2">
                   {prev.title}
@@ -256,7 +258,7 @@ export function PostPage() {
                 className="group flex flex-col justify-between rounded-2xl border border-[#E6E1D9] bg-white p-5 text-right hover:border-[#C42026]/50 transition-colors"
               >
                 <span className="inline-flex items-center justify-end gap-1 text-xs font-medium text-[#7B746B]">
-                  Newer Story · {formatDate(next.published_at)}
+                  {t.post.newerStory} · {fmtDate(next.published_at)}
                   <ChevronRight className="h-3.5 w-3.5" />
                 </span>
                 <span className="mt-2 font-editorial text-base font-semibold text-[#181715] group-hover:text-[#C42026] line-clamp-2">

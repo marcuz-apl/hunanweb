@@ -1,17 +1,25 @@
 import { Link } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import type { SiteData } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 interface FooterProps {
   site: SiteData | null;
 }
 
 export function Footer({ site }: FooterProps) {
+  const { lang, t, pageLabel } = useI18n();
   const siteName = site?.settings.site_name || 'Western Canada Hunan Association';
   const siteNameZh = site?.settings.site_name_zh || '加西湖南同乡会';
   const logoPath = site?.settings.logo_path || '/hawc_banner.png';
+  const tagline =
+    lang === 'zh'
+      ? site?.settings.site_tagline_zh || t.footer.defaultTagline
+      : site?.settings.site_tagline || t.footer.defaultTagline;
   const footerText =
-    site?.settings.footer_text || 'Western Canada Hunan Association (加西湖南同乡会) · Digital Community Archive & Portal';
+    lang === 'zh'
+      ? site?.settings.footer_text_zh || t.footer.defaultFooter
+      : site?.settings.footer_text || t.footer.defaultFooter;
 
   return (
     <footer className="mt-24 border-t border-[#E6E1D9] bg-[#F3EFE9]/70">
@@ -23,29 +31,26 @@ export function Footer({ site }: FooterProps) {
               alt={`${siteName} ${siteNameZh}`}
               className="h-13 w-auto rounded-lg object-contain ring-1 ring-black/10"
             />
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#5E5952]">
-              {site?.settings.site_tagline ||
-                'Connecting Hunanese families, culture, learning, and community across Western Canada since 2017.'}
-            </p>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#5E5952]">{tagline}</p>
           </div>
 
           <div className="md:col-span-3">
-            <h3 className="font-sans text-sm font-semibold text-[#181715]">Explore</h3>
+            <h3 className="font-sans text-sm font-semibold text-[#181715]">{t.footer.explore}</h3>
             <ul className="mt-3 space-y-2 text-sm text-[#5E5952]">
-              <li><Link to="/posts" className="hover:text-[#C42026]">All Stories</Link></li>
-              <li><Link to="/category/events" className="hover:text-[#C42026]">Community Events</Link></li>
-              <li><Link to="/category/training" className="hover:text-[#C42026]">Training & Webinars</Link></li>
-              <li><Link to="/gallery" className="hover:text-[#C42026]">Photo & Video Gallery</Link></li>
+              <li><Link to="/posts" className="hover:text-[#C42026]">{t.footer.allStories}</Link></li>
+              <li><Link to="/category/events" className="hover:text-[#C42026]">{t.footer.communityEvents}</Link></li>
+              <li><Link to="/category/training" className="hover:text-[#C42026]">{t.footer.trainingWebinars}</Link></li>
+              <li><Link to="/gallery" className="hover:text-[#C42026]">{t.footer.gallery}</Link></li>
             </ul>
           </div>
 
           <div className="md:col-span-2">
-            <h3 className="font-sans text-sm font-semibold text-[#181715]">Association</h3>
+            <h3 className="font-sans text-sm font-semibold text-[#181715]">{t.footer.association}</h3>
             <ul className="mt-3 space-y-2 text-sm text-[#5E5952]">
               {(site?.pages || []).map((pg) => (
                 <li key={pg.id}>
                   <Link to={`/page/${encodeURIComponent(pg.slug)}`} className="hover:text-[#C42026]">
-                    {pg.title}
+                    {pageLabel(pg.slug, pg.title)}
                   </Link>
                 </li>
               ))}
@@ -53,7 +58,7 @@ export function Footer({ site }: FooterProps) {
           </div>
 
           <div className="md:col-span-2">
-            <h3 className="font-sans text-sm font-semibold text-[#181715]">Archive Years</h3>
+            <h3 className="font-sans text-sm font-semibold text-[#181715]">{t.footer.archiveYears}</h3>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {(site?.years || []).map((y) => (
                 <Link
@@ -75,7 +80,7 @@ export function Footer({ site }: FooterProps) {
             className="inline-flex items-center gap-1.5 text-[#6B655D] hover:text-[#C42026] transition-colors"
           >
             <Lock className="h-3.5 w-3.5" />
-            Admin Panel
+            {t.footer.adminPanel}
           </Link>
         </div>
       </div>

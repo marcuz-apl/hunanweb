@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { api, type SiteData } from './lib/api';
+import { I18nProvider } from './lib/i18n';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { SearchModal } from './components/SearchModal';
@@ -56,24 +57,26 @@ function PublicShell() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route
-          path="/admin/*"
-          element={
-            <Suspense
-              fallback={
-                <div className="flex min-h-screen items-center justify-center bg-[#F7F6F3] text-sm text-[#5E5952]">
-                  Loading Admin Studio...
-                </div>
-              }
-            >
-              <AdminRoutes />
-            </Suspense>
-          }
-        />
-        <Route path="/*" element={<PublicShell />} />
-      </Routes>
-    </BrowserRouter>
+    <I18nProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route
+            path="/admin/*"
+            element={
+              <Suspense
+                fallback={
+                  <div className="flex min-h-screen items-center justify-center bg-[#F7F6F3] text-sm text-[#5E5952]">
+                    Loading Admin Studio...
+                  </div>
+                }
+              >
+                <AdminRoutes />
+              </Suspense>
+            }
+          />
+          <Route path="/*" element={<PublicShell />} />
+        </Routes>
+      </BrowserRouter>
+    </I18nProvider>
   );
 }

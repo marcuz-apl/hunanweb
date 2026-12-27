@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, X } from 'lucide-react';
-import { formatDate, type MediaItem } from '../lib/api';
+import { type MediaItem } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 interface VideoModalProps {
   video: MediaItem | null;
@@ -9,6 +10,7 @@ interface VideoModalProps {
 }
 
 export function VideoModal({ video, onClose }: VideoModalProps) {
+  const { t, fmtDate } = useI18n();
   useEffect(() => {
     if (!video) return;
     const onKey = (e: KeyboardEvent) => {
@@ -35,7 +37,7 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
               {video.post_title || video.title}
             </h3>
             {video.post_date && (
-              <div className="text-xs text-[#A9A298] tabular-nums">{formatDate(video.post_date)}</div>
+              <div className="text-xs text-[#A9A298] tabular-nums">{fmtDate(video.post_date)}</div>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -45,7 +47,7 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
                 onClick={onClose}
                 className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20 transition-colors"
               >
-                View Story
+                {t.gallery.viewStory}
                 <ExternalLink className="h-3.5 w-3.5" />
               </Link>
             )}

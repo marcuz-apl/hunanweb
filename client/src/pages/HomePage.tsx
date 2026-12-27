@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Film, Pause, Play } from 'lucide-react';
-import { api, formatDate, type HomeData, type MediaItem, type SiteData } from '../lib/api';
+import { api, type HomeData, type MediaItem, type SiteData } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { PostCard } from '../components/PostCard';
 import { VideoModal } from '../components/VideoModal';
 
@@ -12,37 +13,44 @@ interface HomePageProps {
 const HERO_SLIDES = [
   {
     src: '/media/images/2018/06/mmexport15298880315531476788854.jpg',
-    caption: 'Summer Gathering in Calgary',
+    captionEn: 'Summer Gathering in Calgary',
+    captionZh: '卡尔加里夏日乡亲联谊',
     position: 'object-center',
   },
   {
     src: '/media/images/2018/05/mmexport1525734461201455545776.jpg',
-    caption: 'Cultural Showcase & Community Leaders',
+    captionEn: 'Cultural Showcase & Community Leaders',
+    captionZh: '社区文化展示与各界嘉宾',
     position: 'object-top',
   },
   {
     src: '/media/images/2023/07/b-event-01.jpg',
-    caption: 'Summer BBQ & Community Gathering · Calgary',
+    captionEn: 'Summer BBQ & Community Gathering · Calgary',
+    captionZh: '夏日烧烤聚会 · 卡尔加里',
     position: 'object-center',
   },
   {
     src: '/media/images/2019/08/img_5489-2.jpg',
-    caption: 'Western Canada Summer BBQ',
+    captionEn: 'Western Canada Summer BBQ',
+    captionZh: '加西夏日郊游烤全羊',
     position: 'object-center',
   },
   {
     src: '/media/images/2019/08/img_5078.jpg',
-    caption: 'Family Camping & Fellowship',
+    captionEn: 'Family Camping & Fellowship',
+    captionZh: '奥利弗家庭露营欢聚',
     position: 'object-center',
   },
   {
     src: '/media/images/2018/08/mmexport15352434578191720446509.jpg',
-    caption: 'Community Sports & Friendship',
+    captionEn: 'Community Sports & Friendship',
+    captionZh: '社区足球友谊赛',
     position: 'object-center',
   },
 ];
 
 export function HomePage({ site }: HomePageProps) {
+  const { lang, t, fmtDate } = useI18n();
   const [data, setData] = useState<HomeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeVideo, setActiveVideo] = useState<MediaItem | null>(null);
@@ -72,10 +80,16 @@ export function HomePage({ site }: HomePageProps) {
     };
   }, []);
 
-  const heroTitle = site?.settings.hero_title || 'Western Canada Hunan Association';
+  const heroTitle =
+    lang === 'zh'
+      ? site?.settings.site_name_zh || '加西湖南同乡会'
+      : site?.settings.hero_title || 'Western Canada Hunan Association';
   const heroSubtitle =
-    site?.settings.hero_subtitle ||
-    '加西湖南同乡会 — Community stories, cultural celebrations, professional seminars, and shared memories in Calgary & Western Canada.';
+    lang === 'zh'
+      ? site?.settings.hero_subtitle_zh ||
+        '凝聚加西湖南乡亲情谊，记录社区活动、专业讲座、文化传承与美好回忆。'
+      : site?.settings.hero_subtitle ||
+        'Community stories, cultural celebrations, professional seminars, and shared memories in Calgary & Western Canada.';
 
   const allStories = [
     ...(data?.featured ? [data.featured] : []),
@@ -126,7 +140,7 @@ export function HomePage({ site }: HomePageProps) {
               to="/posts"
               className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-7 py-3 text-sm font-medium text-white shadow-lg shadow-black/20 hover:bg-[#A6191F] transition-colors"
             >
-              Explore Stories
+              {t.hero.exploreStories}
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
@@ -134,28 +148,28 @@ export function HomePage({ site }: HomePageProps) {
               className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/20 px-6 py-3 text-sm font-medium text-white backdrop-blur-md hover:bg-white/30 transition-colors"
             >
               <Film className="h-4 w-4" />
-              Watch Videos
+              {t.hero.watchVideos}
             </Link>
             <Link
               to="/page/members"
               className="inline-flex items-center gap-1.5 rounded-full bg-black/15 px-5 py-3 text-sm font-medium text-white backdrop-blur-xs hover:bg-black/28 transition-colors"
             >
-              Membership →
+              {t.hero.membership}
             </Link>
           </div>
 
           {site && (
             <div className="mt-12 inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-full border border-white/25 bg-black/22 px-6 py-2.5 text-xs sm:text-sm text-white backdrop-blur-md">
               <div>
-                <span className="font-semibold text-white tabular-nums">{site.stats.posts}</span> Stories
+                <span className="font-semibold text-white tabular-nums">{site.stats.posts}</span> {t.hero.stories}
               </div>
               <span className="hidden sm:inline text-white/40">·</span>
               <div>
-                <span className="font-semibold text-white tabular-nums">{site.stats.images}</span> Photos
+                <span className="font-semibold text-white tabular-nums">{site.stats.images}</span> {t.hero.photos}
               </div>
               <span className="hidden sm:inline text-white/40">·</span>
               <div>
-                <span className="font-semibold text-white tabular-nums">{site.stats.videos}</span> Videos
+                <span className="font-semibold text-white tabular-nums">{site.stats.videos}</span> {t.hero.videos}
               </div>
               <span className="hidden sm:inline text-white/40">·</span>
               <div className="tabular-nums text-white/90">2017 – 2026</div>
@@ -165,8 +179,8 @@ export function HomePage({ site }: HomePageProps) {
 
         {/* Bottom Slide Controls & Subtle Caption */}
         <div className="absolute inset-x-0 bottom-5 z-10 flex items-center justify-between px-4 sm:px-8 lg:px-14">
-          <div className="hidden sm:block text-xs text-white/70 truncate max-w-[240px]">
-            {HERO_SLIDES[slideIdx].caption}
+          <div className="hidden sm:block text-xs text-white/85 [text-shadow:0_1px_6px_rgba(0,0,0,0.6)] truncate max-w-[260px]">
+            {lang === 'zh' ? HERO_SLIDES[slideIdx].captionZh : HERO_SLIDES[slideIdx].captionEn}
           </div>
 
           <div className="mx-auto sm:mx-0 flex items-center gap-2">
@@ -175,9 +189,9 @@ export function HomePage({ site }: HomePageProps) {
                 key={s.src}
                 type="button"
                 onClick={() => setSlideIdx(idx)}
-                aria-label={`Show slide ${idx + 1}: ${s.caption}`}
+                aria-label={`Slide ${idx + 1}: ${lang === 'zh' ? s.captionZh : s.captionEn}`}
                 className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                  idx === slideIdx ? 'w-8 bg-white' : 'w-2 bg-white/40 hover:bg-white/70'
+                  idx === slideIdx ? 'w-8 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'
                 }`}
               />
             ))}
@@ -186,11 +200,11 @@ export function HomePage({ site }: HomePageProps) {
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
-            aria-label={paused ? 'Play background slideshow' : 'Pause background slideshow'}
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/30 px-3 py-1.5 text-xs text-white/85 backdrop-blur-sm hover:bg-black/50 transition-colors cursor-pointer"
+            aria-label={paused ? t.hero.playAria : t.hero.pauseAria}
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/25 px-3 py-1.5 text-xs text-white/90 backdrop-blur-sm hover:bg-black/45 transition-colors cursor-pointer"
           >
             {paused ? <Play className="h-3 w-3 fill-current" /> : <Pause className="h-3 w-3" />}
-            {paused ? 'Play' : 'Pause'}
+            {paused ? t.hero.play : t.hero.pause}
           </button>
         </div>
       </section>
@@ -198,12 +212,12 @@ export function HomePage({ site }: HomePageProps) {
       {/* Latest Stories — Asymmetric Lead + Responsive Grid */}
       <section className="mx-auto w-full max-w-[1680px] px-4 py-16 sm:px-8 lg:px-12 xl:px-16">
         <div className="flex items-end justify-between gap-4">
-          <h2 className="font-editorial text-3xl font-semibold text-[#181715]">Latest Stories</h2>
+          <h2 className="font-editorial text-3xl font-semibold text-[#181715]">{t.home.latestStories}</h2>
           <Link
             to="/posts"
             className="inline-flex items-center gap-1.5 text-sm font-medium text-[#C42026] hover:text-[#9E181D] transition-colors"
           >
-            All stories
+            {t.home.allStories}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -234,18 +248,16 @@ export function HomePage({ site }: HomePageProps) {
               <div>
                 <div className="flex items-baseline justify-between border-b-2 border-[#181715] pb-3">
                   <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
-                    Community Events
+                    {t.home.communityEvents}
                   </h2>
                   <Link
                     to="/category/events"
                     className="text-sm font-medium text-[#C42026] hover:underline"
                   >
-                    Browse Events →
+                    {t.home.browseEvents}
                   </Link>
                 </div>
-                <p className="mt-3 text-sm text-[#5E5952]">
-                  Spring Festival galas, summer lamb BBQs, ice lantern festivals, and cultural gatherings across Calgary.
-                </p>
+                <p className="mt-3 text-sm text-[#5E5952]">{t.home.eventsDesc}</p>
                 <div className="mt-4">
                   {data.events.map((p) => (
                     <PostCard key={p.id} post={p} variant="compact" />
@@ -256,18 +268,16 @@ export function HomePage({ site }: HomePageProps) {
               <div>
                 <div className="flex items-baseline justify-between border-b-2 border-[#181715] pb-3">
                   <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
-                    Training & Webinars
+                    {t.home.trainingWebinars}
                   </h2>
                   <Link
                     to="/category/training"
                     className="text-sm font-medium text-[#C42026] hover:underline"
                   >
-                    Browse Training →
+                    {t.home.browseTraining}
                   </Link>
                 </div>
-                <p className="mt-3 text-sm text-[#5E5952]">
-                  Youth Python workshops, annual tax and financial planning seminars, and community learning sessions.
-                </p>
+                <p className="mt-3 text-sm text-[#5E5952]">{t.home.trainingDesc}</p>
                 <div className="mt-4">
                   {data.training.map((p) => (
                     <PostCard key={p.id} post={p} variant="compact" />
@@ -286,17 +296,17 @@ export function HomePage({ site }: HomePageProps) {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 className="font-editorial text-3xl font-semibold text-white">
-                  Community Video Archive
+                  {t.home.videoArchive}
                 </h2>
                 <p className="mt-2 max-w-2xl text-sm text-[#B3ACA2]">
-                  Stage performances, festival highlights, and recorded moments preserved in high definition.
+                  {t.home.videoArchiveDesc}
                 </p>
               </div>
               <Link
                 to="/gallery?tab=video"
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-sm font-medium text-white hover:bg-white/10 transition-colors"
               >
-                All Videos
+                {t.home.allVideos}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -330,7 +340,7 @@ export function HomePage({ site }: HomePageProps) {
                   </div>
                   <div className="p-4">
                     <div className="text-xs text-[#A39C92] tabular-nums">
-                      {formatDate(v.post_date || v.uploaded_at)}
+                      {fmtDate(v.post_date || v.uploaded_at)}
                     </div>
                     <h3 className="mt-1 font-editorial text-base font-semibold text-white line-clamp-1 group-hover:text-[#F6D5D6] transition-colors">
                       {v.post_title || v.title}
@@ -350,10 +360,10 @@ export function HomePage({ site }: HomePageProps) {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
-                  Browse by Year
+                  {t.home.browseByYear}
                 </h2>
                 <p className="mt-1 text-sm text-[#5E5952]">
-                  Step back through eight years of Western Canada Hunan Association milestones.
+                  {t.home.browseByYearDesc}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

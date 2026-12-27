@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Calendar, Clock } from 'lucide-react';
-import { formatDate, postPath, type PostSummary } from '../lib/api';
+import { postPath, type PostSummary } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 interface PostCardProps {
   post: PostSummary;
@@ -8,6 +9,7 @@ interface PostCardProps {
 }
 
 export function PostCard({ post, variant = 'standard' }: PostCardProps) {
+  const { t, catLabel, fmtDate } = useI18n();
   const primaryCat = post.categories.find((c) => c.slug !== 'uncategorized') || post.categories[0];
 
   if (variant === 'compact') {
@@ -27,7 +29,7 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <div className="text-xs text-[#7B746B] tabular-nums">{formatDate(post.published_at)}</div>
+          <div className="text-xs text-[#7B746B] tabular-nums">{fmtDate(post.published_at)}</div>
           <h4 className="mt-1 font-editorial text-base font-semibold leading-snug text-[#181715] group-hover:text-[#C42026] transition-colors line-clamp-2">
             {post.title}
           </h4>
@@ -61,12 +63,12 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B655D]">
               {primaryCat && (
                 <span className="rounded-full bg-[#C42026]/10 px-2.5 py-0.5 font-medium text-[#B41E24]">
-                  {primaryCat.name}
+                  {catLabel(primaryCat.slug, primaryCat.name)}
                 </span>
               )}
               <span className="inline-flex items-center gap-1 tabular-nums">
                 <Calendar className="h-3.5 w-3.5" />
-                {formatDate(post.published_at)}
+                {fmtDate(post.published_at)}
               </span>
             </div>
             <h3 className="mt-3 font-editorial text-2xl font-semibold leading-snug text-[#181715] group-hover:text-[#C42026] transition-colors">
@@ -77,9 +79,9 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
           <div className="mt-6 flex items-center justify-between border-t border-[#F0ECE5] pt-4 text-xs font-medium text-[#6B655D]">
             <span className="inline-flex items-center gap-1 tabular-nums">
               <Clock className="h-3.5 w-3.5" />
-              {post.reading_minutes} min read
+              {t.card.minRead(post.reading_minutes)}
             </span>
-            <span className="text-[#C42026] group-hover:translate-x-0.5 transition-transform">Read story →</span>
+            <span className="text-[#C42026] group-hover:translate-x-0.5 transition-transform">{t.card.readStory}</span>
           </div>
         </div>
       </Link>
@@ -110,12 +112,12 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
           <div className="flex items-center justify-between gap-2 text-xs text-[#6B655D]">
             {primaryCat ? (
               <span className="rounded-full bg-[#FAF6F0] px-2.5 py-0.5 font-medium text-[#B41E24] ring-1 ring-[#EFE6DB]">
-                {primaryCat.name}
+                {catLabel(primaryCat.slug, primaryCat.name)}
               </span>
             ) : (
               <span />
             )}
-            <span className="tabular-nums">{formatDate(post.published_at)}</span>
+            <span className="tabular-nums">{fmtDate(post.published_at)}</span>
           </div>
           <h3 className="mt-3 font-editorial text-lg font-semibold leading-snug text-[#181715] group-hover:text-[#C42026] transition-colors line-clamp-2">
             {post.title}
@@ -125,8 +127,8 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
           )}
         </div>
         <div className="mt-4 flex items-center justify-between pt-3 text-xs text-[#7B746B]">
-          <span className="tabular-nums">{post.reading_minutes} min read</span>
-          <span className="font-medium text-[#181715] group-hover:text-[#C42026] transition-colors">Read →</span>
+          <span className="tabular-nums">{t.card.minRead(post.reading_minutes)}</span>
+          <span className="font-medium text-[#181715] group-hover:text-[#C42026] transition-colors">{t.card.read}</span>
         </div>
       </div>
     </Link>

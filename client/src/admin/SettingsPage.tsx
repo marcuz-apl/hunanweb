@@ -87,34 +87,67 @@ export function SettingsPage() {
           />
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Subtitle</label>
-          <textarea
-            rows={2}
-            value={settings.hero_subtitle || ''}
-            onChange={(e) => updateField('hero_subtitle', e.target.value)}
-            className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Subtitle (English)</label>
+            <textarea
+              rows={2}
+              value={settings.hero_subtitle || ''}
+              onChange={(e) => updateField('hero_subtitle', e.target.value)}
+              className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Subtitle (中文)</label>
+            <textarea
+              rows={2}
+              value={settings.hero_subtitle_zh || ''}
+              onChange={(e) => updateField('hero_subtitle_zh', e.target.value)}
+              className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+            />
+          </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-[#4A4640]">Site Tagline (Footer)</label>
-          <input
-            type="text"
-            value={settings.site_tagline || ''}
-            onChange={(e) => updateField('site_tagline', e.target.value)}
-            className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-medium text-[#4A4640]">Site Tagline (English)</label>
+            <input
+              type="text"
+              value={settings.site_tagline || ''}
+              onChange={(e) => updateField('site_tagline', e.target.value)}
+              className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#4A4640]">Site Tagline (中文)</label>
+            <input
+              type="text"
+              value={settings.site_tagline_zh || ''}
+              onChange={(e) => updateField('site_tagline_zh', e.target.value)}
+              className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+            />
+          </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-[#4A4640]">Footer Attribution</label>
-          <input
-            type="text"
-            value={settings.footer_text || ''}
-            onChange={(e) => updateField('footer_text', e.target.value)}
-            className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-medium text-[#4A4640]">Footer Attribution (English)</label>
+            <input
+              type="text"
+              value={settings.footer_text || ''}
+              onChange={(e) => updateField('footer_text', e.target.value)}
+              className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#4A4640]">Footer Attribution (中文)</label>
+            <input
+              type="text"
+              value={settings.footer_text_zh || ''}
+              onChange={(e) => updateField('footer_text_zh', e.target.value)}
+              className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+            />
+          </div>
         </div>
 
         <div>

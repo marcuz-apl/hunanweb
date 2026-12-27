@@ -5,11 +5,14 @@ const ALLOWED_SETTING_KEYS = new Set([
   'site_name',
   'site_name_zh',
   'site_tagline',
+  'site_tagline_zh',
   'hero_title',
   'hero_subtitle',
+  'hero_subtitle_zh',
   'logo_path',
   'favicon_path',
   'footer_text',
+  'footer_text_zh',
   'contact_email',
 ]);
 

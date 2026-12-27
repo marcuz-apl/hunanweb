@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ExternalLink, Film, Image as ImageIcon, Play } from 'lucide-react';
-import { api, formatDate, type MediaItem, type Paginated, type SiteData } from '../lib/api';
+import { api, type MediaItem, type Paginated, type SiteData } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { Lightbox } from '../components/Lightbox';
 import { VideoModal } from '../components/VideoModal';
 
@@ -10,6 +11,7 @@ interface GalleryPageProps {
 }
 
 export function GalleryPage({ site }: GalleryPageProps) {
+  const { t, fmtDate } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') === 'image' ? 'image' : 'video';
   const year = searchParams.get('year') || '';
@@ -60,12 +62,10 @@ export function GalleryPage({ site }: GalleryPageProps) {
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div>
               <h1 className={`font-editorial text-4xl font-semibold ${tab === 'video' ? 'text-white' : 'text-[#181715]'}`}>
-                {tab === 'video' ? 'Community Video Theater' : 'Community Photo Archive'}
+                {tab === 'video' ? t.gallery.videoTitle : t.gallery.photoTitle}
               </h1>
               <p className={`mt-2 text-sm sm:text-base ${tab === 'video' ? 'text-[#B5AEA4]' : 'text-[#5E5952]'}`}>
-                {tab === 'video'
-                  ? 'High-definition stage performances, festival celebrations, and recorded milestones.'
-                  : 'Browse preserved photographs from Western Canada Hunan Association gatherings.'}
+                {tab === 'video' ? t.gallery.videoDesc : t.gallery.photoDesc}
               </p>
             </div>
 
@@ -80,7 +80,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
                 }`}
               >
                 <Film className="h-4 w-4" />
-                Videos
+                {t.gallery.videosTab}
               </button>
               <button
                 type="button"
@@ -94,7 +94,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
                 }`}
               >
                 <ImageIcon className="h-4 w-4" />
-                Photos
+                {t.gallery.photosTab}
               </button>
             </div>
           </div>
@@ -112,7 +112,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
                     : 'border border-[#E2DCD2] bg-white text-[#4A4640] hover:border-[#181715]'
               }`}
             >
-              All Years
+              {t.gallery.allYears}
             </button>
             {(site?.years || []).map((y) => (
               <button
@@ -148,7 +148,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
             </div>
           ) : !data || data.items.length === 0 ? (
             <div className="py-16 text-center text-sm opacity-75">
-              No {tab === 'video' ? 'videos' : 'photos'} found for this filter.
+              {tab === 'video' ? t.gallery.emptyVideos : t.gallery.emptyPhotos}
             </div>
           ) : tab === 'video' ? (
             <div className="grid gap-8 lg:gap-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -182,13 +182,13 @@ export function GalleryPage({ site }: GalleryPageProps) {
                   </button>
                   <div className="p-4">
                     <div className="flex items-center justify-between gap-2 text-xs text-[#A39C92] tabular-nums">
-                      <span>{formatDate(v.post_date || v.uploaded_at)}</span>
+                      <span>{fmtDate(v.post_date || v.uploaded_at)}</span>
                       {v.post_id && v.post_slug && (
                         <Link
                           to={`/post/${v.post_id}/${encodeURIComponent(v.post_slug)}`}
                           className="inline-flex items-center gap-1 text-[#D8D2C8] hover:text-white"
                         >
-                          Story <ExternalLink className="h-3 w-3" />
+                          {t.gallery.storyLink} <ExternalLink className="h-3 w-3" />
                         </Link>
                       )}
                     </div>
@@ -218,7 +218,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-3 text-left opacity-0 transition-opacity group-hover:opacity-100">
                       <div className="text-xs font-medium text-white line-clamp-1">{img.post_title}</div>
                       {img.post_date && (
-                        <div className="text-[11px] text-[#D6D0C6] tabular-nums">{formatDate(img.post_date)}</div>
+                        <div className="text-[11px] text-[#D6D0C6] tabular-nums">{fmtDate(img.post_date)}</div>
                       )}
                     </div>
                   )}
@@ -240,10 +240,10 @@ export function GalleryPage({ site }: GalleryPageProps) {
                 }`}
               >
                 <ChevronLeft className="h-4 w-4" />
-                Previous
+                {t.archive.previous}
               </button>
               <span className="px-4 text-sm opacity-80 tabular-nums">
-                Page {data.page} of {data.totalPages}
+                {t.archive.pageOf(data.page, data.totalPages)}
               </span>
               <button
                 type="button"
@@ -255,7 +255,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
                     : 'border-[#DFD9D0] bg-white text-[#181715] hover:border-[#181715]'
                 }`}
               >
-                Next
+                {t.archive.next}
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
@@ -267,7 +267,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
       <Lightbox
         images={photoItems.map((p) => ({
           src: p.file_path,
-          caption: p.post_title ? `${p.post_title} (${formatDate(p.post_date || p.uploaded_at)})` : p.title,
+          caption: p.post_title ? `${p.post_title} (${fmtDate(p.post_date || p.uploaded_at)})` : p.title,
         }))}
         index={lightboxIdx}
         onChangeIndex={setLightboxIdx}
