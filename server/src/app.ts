@@ -50,7 +50,7 @@ export function createApp({ db, mediaDir, clientDistDir }: AppOptions): express.
   app.use('/api/auth', createAuthRouter(db));
 
   const authGuard = requireAuth(db);
-  app.use('/api/admin/posts', authGuard, createAdminPostsRouter(db));
+  app.use('/api/admin/posts', authGuard, createAdminPostsRouter(db, mediaDir));
   app.use('/api/admin/media', authGuard, createAdminMediaRouter(db, mediaDir));
   app.use('/api/admin', authGuard, createAdminTaxonomiesRouter(db));
   app.use('/api/admin', authGuard, createAdminSettingsRouter(db));

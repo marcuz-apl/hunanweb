@@ -8,6 +8,7 @@ import {
   stripHtml,
 } from '../db.js';
 import { sanitizeRichHtml } from '../sanitize.js';
+import { generateAutoCoverAsync } from '../coverGenerator.js';
 
 interface AdminPostPayload {
   type?: 'post' | 'page';
@@ -49,7 +50,7 @@ function getPostWithTaxonomies(db: DatabaseSync, id: number) {
   };
 }
 
-export function createAdminPostsRouter(db: DatabaseSync): Router {
+export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Router {
   const router = Router();
 
   router.get('/', (req, res) => {
@@ -122,7 +123,7 @@ export function createAdminPostsRouter(db: DatabaseSync): Router {
     res.json({ post });
   });
 
-  router.post('/', (req, res) => {
+  router.post('/', async (req, res) => {
     const body = (req.body || {}) as AdminPostPayload;
     const type: 'post' | 'page' = body.type === 'page' ? 'page' : 'post';
     const title = String(body.title || '').trim();
@@ -192,10 +193,36 @@ export function createAdminPostsRouter(db: DatabaseSync): Router {
       throw err;
     }
 
+    // Automatically generate a cover (YouTube snapshot or editorial SVG card) for posts without a photo
+    if (type === 'post' && !coverImage && mediaDir) {
+      try {
+        const catRow =
+          (body.category_ids || []).length > 0
+            ? (db
+                .prepare('SELECT name FROM categories WHERE id = ?')
+                .get(Number(body.category_ids![0])) as { name: string } | undefined)
+            : undefined;
+        const autoCover = await generateAutoCoverAsync(
+          {
+            postId: newId,
+            title,
+            excerpt,
+            contentHtml,
+            publishedAt,
+            categoryLabel: catRow?.name,
+          },
+          mediaDir
+        );
+        db.prepare('UPDATE posts SET cover_image = ? WHERE id = ?').run(autoCover, newId);
+      } catch {
+        // non-fatal fallback
+      }
+    }
+
     res.status(201).json({ post: getPostWithTaxonomies(db, newId) });
   });
 
-  router.put('/:id', (req, res) => {
+  router.put('/:id', async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid ID' });
@@ -296,6 +323,30 @@ export function createAdminPostsRouter(db: DatabaseSync): Router {
     } catch (err) {
       db.exec('ROLLBACK;');
       throw err;
+    }
+
+    if (type === 'post' && !coverImage && mediaDir) {
+      try {
+        const catRow = db
+          .prepare(
+            'SELECT c.name FROM post_categories pc JOIN categories c ON c.id = pc.category_id WHERE pc.post_id = ? LIMIT 1'
+          )
+          .get(id) as { name: string } | undefined;
+        const autoCover = await generateAutoCoverAsync(
+          {
+            postId: id,
+            title,
+            excerpt,
+            contentHtml,
+            publishedAt,
+            categoryLabel: catRow?.name,
+          },
+          mediaDir
+        );
+        db.prepare('UPDATE posts SET cover_image = ? WHERE id = ?').run(autoCover, id);
+      } catch {
+        // non-fatal fallback
+      }
     }
 
     res.json({ post: getPostWithTaxonomies(db, id) });

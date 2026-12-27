@@ -13,6 +13,7 @@ import {
 } from './db.js';
 import { hashPassword } from './auth.js';
 import { sanitizeRichHtml } from './sanitize.js';
+import { generateAutoCoverSync } from './coverGenerator.js';
 
 export interface SeedOptions {
   dbPath: string;
@@ -309,6 +310,8 @@ export function syncMediaFromDisk(
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const fullPath = path.join(dir, entry.name);
         if (entry.isDirectory()) {
+          // Keep auto-generated cover cards out of the public Photo Gallery
+          if (relParts.length === 0 && entry.name === 'covers') continue;
           walk(fullPath, [...relParts, entry.name]);
         } else if (entry.isFile() && !entry.name.endsWith('.part')) {
           const stat = fs.statSync(fullPath);
@@ -552,7 +555,23 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
         const featuredImage = item.featured_image
           ? resolveUploadUrlToLocal(item.featured_image, options.mediaDir) || ''
           : '';
-        const coverImage = featuredImage || extractFirstImage(contentHtml);
+        const primaryCatName = Object.values(item.categories || {})
+          .map((c) => decodeHtmlEntities(c.name || '').trim())
+          .find((n) => n && n.toLowerCase() !== 'uncategorized');
+        let coverImage = featuredImage || extractFirstImage(contentHtml);
+        if (type === 'post' && !coverImage) {
+          coverImage = generateAutoCoverSync(
+            {
+              postId: item.ID,
+              title,
+              excerpt,
+              contentHtml,
+              publishedAt: item.date || new Date().toISOString(),
+              categoryLabel: primaryCatName,
+            },
+            options.mediaDir
+          );
+        }
         const readingMinutes = estimateReadingMinutes(plainText);
         const publishedAt = item.date || new Date().toISOString();
         const updatedAt = item.modified || publishedAt;

@@ -82,6 +82,12 @@ describe('SQLite3 archive seeder', () => {
         assert.ok(p2003.content_html.includes('class="hawc-gallery"'));
         assert.ok((p2003.content_html.match(/<img\b/g) || []).length >= 3);
 
+        // Every published post now has a cover_image (real photo, YouTube snapshot, or auto editorial SVG)
+        const missingCovers = db
+          .prepare("SELECT id FROM posts WHERE type = 'post' AND status = 'published' AND (cover_image = '' OR cover_image IS NULL)")
+          .all();
+        assert.equal(missingCovers.length, 0, `Posts missing cover_image: ${JSON.stringify(missingCovers)}`);
+
         // Logo setting points to ./public banner (/hawc_banner.png)
         const logo = db.prepare("SELECT value FROM site_settings WHERE key = 'logo_path'").get() as { value: string };
         assert.equal(logo.value, '/hawc_banner.png');
