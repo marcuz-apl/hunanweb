@@ -215,6 +215,48 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
     });
   });
 
+  // Public Contact Us form submission
+  router.post('/contact', (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    // Basic honeypot trap against automated bots
+    if (String(body.website || '').trim() !== '') {
+      res.status(201).json({ ok: true });
+      return;
+    }
+
+    const name = String(body.name || '').trim();
+    const email = String(body.email || '').trim();
+    const subject = String(body.subject || '').trim();
+    const message = String(body.message || '').trim();
+
+    if (!name || name.length > 120) {
+      res.status(400).json({ error: 'Please provide your name.' });
+      return;
+    }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Please provide a valid email address.' });
+      return;
+    }
+    if (!message || message.length > 4000) {
+      res.status(400).json({ error: 'Please write a message (up to 4,000 characters).' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const info = db
+      .prepare(
+        `INSERT INTO contact_messages (name, email, subject, message, status, created_at)
+         VALUES (?, ?, ?, ?, 'unread', ?)`
+      )
+      .run(name, email, subject.slice(0, 160), message, now);
+
+    res.status(201).json({
+      ok: true,
+      id: Number(info.lastInsertRowid),
+      created_at: now,
+    });
+  });
+
   // Council Portal access status
   router.get('/council-portal/status', (req, res) => {
     const access = hasCouncilAccess(db, req);
@@ -596,6 +638,65 @@ export function createAdminAssociationRouter(db: DatabaseSync, mediaDir?: string
     upsert.run('council_drive_url', driveUrl);
     upsert.run('council_drive_account', driveAccount);
     res.json(getCouncilDocsSettings(db));
+  });
+
+  // --- Contact Us Messages Inbox ---
+  router.get('/messages', (req, res) => {
+    const q = String(req.query.q || '').trim();
+    const status = String(req.query.status || '').trim();
+    const where: string[] = [];
+    const params: Array<string | number> = [];
+
+    if (status && ['unread', 'read', 'resolved'].includes(status)) {
+      where.push('status = ?');
+      params.push(status);
+    }
+    if (q) {
+      const like = `%${q}%`;
+      where.push('(name LIKE ? OR email LIKE ? OR subject LIKE ? OR message LIKE ?)');
+      params.push(like, like, like, like);
+    }
+
+    const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+    const items = db
+      .prepare(`SELECT * FROM contact_messages ${whereSql} ORDER BY created_at DESC, id DESC`)
+      .all(...params);
+    const unreadRow = db
+      .prepare("SELECT COUNT(*) AS cnt FROM contact_messages WHERE status = 'unread'")
+      .get() as { cnt: number };
+    res.json({
+      items,
+      total: items.length,
+      unreadCount: Number(unreadRow?.cnt || 0),
+    });
+  });
+
+  router.patch('/messages/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT * FROM contact_messages WHERE id = ?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Message not found' });
+      return;
+    }
+    const status = String(req.body?.status || '').trim();
+    if (!['unread', 'read', 'resolved'].includes(status)) {
+      res.status(400).json({ error: 'Invalid status' });
+      return;
+    }
+    db.prepare('UPDATE contact_messages SET status = ? WHERE id = ?').run(status, id);
+    res.json({ item: db.prepare('SELECT * FROM contact_messages WHERE id = ?').get(id) });
+  });
+
+  router.delete('/messages/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const info = db.prepare('DELETE FROM contact_messages WHERE id = ?').run(id);
+    if (info.changes === 0) {
+      res.status(404).json({ error: 'Message not found' });
+      return;
+    }
+    res.json({ ok: true });
   });
 
   return router;

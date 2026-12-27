@@ -178,6 +178,16 @@ export function initSchema(db: DatabaseSync): void {
       expires_at TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS contact_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      subject TEXT NOT NULL DEFAULT '',
+      message TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('unread', 'read', 'resolved')) DEFAULT 'unread',
+      created_at TEXT NOT NULL
+    );
   `);
 
   seedDefaultCouncilTerms(db);

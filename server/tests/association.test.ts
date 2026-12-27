@@ -265,4 +265,44 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     });
     assert.equal(adminPdf.status, 200);
   });
+
+  it('accepts public Contact Us messages and manages them in Admin Messages inbox', async () => {
+    const unauth = await fetch(`${baseUrl}/api/admin/messages`);
+    assert.equal(unauth.status, 401);
+
+    const submitRes = await fetch(`${baseUrl}/api/public/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Li Ming',
+        email: 'liming@example.com',
+        subject: 'Summer Picnic Inquiry',
+        message: 'Hello, when is the next summer gathering in Calgary?',
+      }),
+    });
+    assert.equal(submitRes.status, 201);
+    const created = (await submitRes.json()) as { id: number };
+
+    const listRes = await fetch(`${baseUrl}/api/admin/messages`, { headers: { Cookie: adminCookie } });
+    assert.equal(listRes.status, 200);
+    const listData = (await listRes.json()) as {
+      items: Array<{ id: number; status: string; subject: string }>;
+      unreadCount: number;
+    };
+    assert.equal(listData.unreadCount, 1);
+    assert.ok(listData.items.some((m) => m.id === created.id && m.status === 'unread'));
+
+    const markRes = await fetch(`${baseUrl}/api/admin/messages/${created.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ status: 'resolved' }),
+    });
+    assert.equal(markRes.status, 200);
+
+    const delRes = await fetch(`${baseUrl}/api/admin/messages/${created.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(delRes.status, 200);
+  });
 });

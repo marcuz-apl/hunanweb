@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Lock, Mail, MapPin } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import type { SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 
@@ -37,23 +37,8 @@ export function Footer({ site }: FooterProps) {
           </div>
         </div>
 
-        {/* Right: Location, Email & Admin Shortcut */}
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-[#5E574E] lg:justify-end lg:justify-self-end">
-          <span className="hidden xl:inline-flex items-center gap-1.5 text-[#6B645B]">
-            <MapPin className="h-3.5 w-3.5 text-[#C42026]/80" />
-            {lang === 'zh' ? '加拿大 · 卡尔加里' : 'Calgary, Alberta'}
-          </span>
-
-          <a
-            href="mailto:info@hunan.ca"
-            className="inline-flex items-center gap-1.5 font-medium text-[#4A453E] hover:text-[#C42026] transition-colors"
-          >
-            <Mail className="h-3.5 w-3.5 text-[#C42026]/80" />
-            info@hunan.ca
-          </a>
-
-          <span className="hidden sm:inline-block h-4 w-px bg-[#D8CFC2]" aria-hidden="true" />
-
+        {/* Right: Admin Shortcut */}
+        <div className="flex items-center justify-center lg:justify-end lg:justify-self-end">
           <Link
             to="/admin"
             className="inline-flex items-center gap-1.5 rounded-full border border-[#D4CBBF] bg-white px-3.5 py-1.5 text-xs font-medium text-[#33302C] shadow-2xs hover:border-[#C42026] hover:bg-[#C42026] hover:text-white transition-colors"

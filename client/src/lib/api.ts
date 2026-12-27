@@ -122,6 +122,16 @@ export interface MemberRegistration {
   registered_at: string;
 }
 
+export interface ContactMessage {
+  id: number;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: 'unread' | 'read' | 'resolved';
+  created_at: string;
+}
+
 export interface CouncilAccessEmail {
   id: number;
   email: string;
@@ -199,6 +209,17 @@ export const api = {
   getCouncilTerms: () => request<{ items: CouncilTerm[] }>('/api/public/council-terms'),
   submitRegistration: (payload: Record<string, string>) =>
     request<{ ok: boolean; id: number; registered_at: string }>('/api/public/registrations', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  submitContactMessage: (payload: {
+    name: string;
+    email: string;
+    subject?: string;
+    message: string;
+    website?: string;
+  }) =>
+    request<{ ok: boolean; id: number; created_at: string }>('/api/public/contact', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -421,6 +442,23 @@ export const api = {
         body: JSON.stringify(payload),
       }
     ),
+
+  // Admin Contact Messages
+  getAdminMessages: (params?: { q?: string; status?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set('q', params.q);
+    if (params?.status) qs.set('status', params.status);
+    return request<{ items: ContactMessage[]; total: number; unreadCount: number }>(
+      `/api/admin/messages?${qs.toString()}`
+    );
+  },
+  updateAdminMessageStatus: (id: number, status: 'unread' | 'read' | 'resolved') =>
+    request<{ item: ContactMessage }>(`/api/admin/messages/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+  deleteAdminMessage: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/messages/${id}`, { method: 'DELETE' }),
 };
 
 export function formatDate(iso: string | undefined): string {

@@ -5,6 +5,7 @@ import { api, type HomeData, type MediaItem, type SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { PostCard } from '../components/PostCard';
 import { VideoModal } from '../components/VideoModal';
+import { ContactSection } from '../components/ContactSection';
 
 interface HomePageProps {
   site: SiteData | null;
@@ -382,6 +383,9 @@ export function HomePage({ site }: HomePageProps) {
           </div>
         </section>
       )}
+
+      {/* Contact Us (Form + Calgary Map) */}
+      <ContactSection />
 
       <VideoModal video={activeVideo} onClose={() => setActiveVideo(null)} />
     </div>
