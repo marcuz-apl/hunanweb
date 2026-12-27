@@ -45,12 +45,12 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E6E1D9]/90 bg-[#FAF8F5]/88 backdrop-blur-md">
-      <div className="mx-auto flex min-h-22 w-full max-w-[1680px] items-center justify-between gap-4 px-4 py-2.5 sm:px-8 lg:px-12 xl:px-16">
+      <div className="mx-auto flex min-h-20 w-full max-w-[1680px] items-center justify-between gap-2 xl:gap-4 px-4 py-2.5 sm:px-6 lg:px-8 xl:px-10 2xl:px-16">
         <Link to="/" className="flex items-center shrink-0 group">
           <img
             src={logoPath}
             alt={`${siteName} ${siteNameZh}`}
-            className="h-12 sm:h-14 xl:h-16 w-auto rounded-lg object-contain ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
+            className="h-11 sm:h-12 lg:h-12 xl:h-14 2xl:h-16 w-auto rounded-lg object-contain ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
           />
         </Link>
 
@@ -76,14 +76,14 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
           </NavLink>
 
           {orgPages.length > 0 && (
-            <div ref={orgRef} className="relative">
+            <div ref={orgRef} className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setOrgOpen((v) => !v)}
-                className="inline-flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-full text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-2 text-sm font-medium rounded-full text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5 transition-colors cursor-pointer"
               >
                 {t.nav.organization}
-                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${orgOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${orgOpen ? 'rotate-180' : ''}`} />
               </button>
               {orgOpen && (
                 <div className="absolute right-0 mt-2 w-52 rounded-xl border border-[#E6E1D9] bg-white py-1.5 shadow-lg shadow-black/5">
@@ -102,25 +102,25 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
           )}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onOpenSearch}
-            className="inline-flex items-center justify-between gap-3 rounded-full border border-[#DFD9D0] bg-white px-4 py-2 text-sm text-[#5E5952] sm:w-52 md:w-60 xl:w-68 hover:border-[#C42026]/40 hover:text-[#181715] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-between gap-2.5 rounded-full border border-[#DFD9D0] bg-white px-3.5 py-2 text-sm text-[#5E5952] sm:w-44 md:w-52 lg:w-44 xl:w-56 2xl:w-68 hover:border-[#C42026]/40 hover:text-[#181715] transition-colors cursor-pointer"
             aria-label={t.nav.searchAria}
           >
-            <span className="inline-flex items-center gap-2 truncate">
+            <span className="inline-flex items-center gap-2 min-w-0">
               <Search className="h-4 w-4 shrink-0 text-[#8A8379]" />
               <span className="hidden sm:inline truncate">{t.nav.searchPlaceholder}</span>
             </span>
-            <kbd className="hidden md:inline-flex shrink-0 items-center rounded border border-[#E6E1D9] bg-[#FAF8F5] px-1.5 py-0.5 text-[11px] font-medium text-[#7B746B]">
+            <kbd className="hidden xl:inline-flex shrink-0 items-center rounded border border-[#E6E1D9] bg-[#FAF8F5] px-1.5 py-0.5 text-[11px] font-medium text-[#7B746B]">
               ⌘K
             </kbd>
           </button>
 
           {/* Bilingual EN / 中文 Toggle */}
           <div
-            className="inline-flex items-center rounded-full border border-[#DFD9D0] bg-white p-0.5 text-xs font-medium"
+            className="inline-flex shrink-0 items-center rounded-full border border-[#DFD9D0] bg-white p-0.5 text-xs font-medium whitespace-nowrap"
             role="group"
             aria-label="Language switcher"
           >
@@ -128,7 +128,7 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
               type="button"
               onClick={() => setLang('en')}
               aria-pressed={lang === 'en'}
-              className={`rounded-full px-2.5 py-1.5 transition-colors cursor-pointer ${
+              className={`rounded-full px-2.5 py-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                 lang === 'en' ? 'bg-[#181715] text-white' : 'text-[#5E5952] hover:text-[#181715]'
               }`}
             >
@@ -138,7 +138,7 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
               type="button"
               onClick={() => setLang('zh')}
               aria-pressed={lang === 'zh'}
-              className={`rounded-full px-2.5 py-1.5 transition-colors cursor-pointer ${
+              className={`rounded-full px-2.5 py-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                 lang === 'zh' ? 'bg-[#C42026] text-white' : 'text-[#5E5952] hover:text-[#181715]'
               }`}
             >
