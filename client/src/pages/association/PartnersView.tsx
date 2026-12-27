@@ -138,16 +138,16 @@ export function PartnersView() {
       </div>
 
       {/* Partner With Us CTA Banner */}
-      <section className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-[#181715] p-7 sm:flex-row sm:items-center sm:p-10 text-white">
+      <section className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-[#E6DCD2] bg-gradient-to-br from-[#FAF3EB] via-[#FDF9F4] to-[#F7ECE6] p-7 sm:flex-row sm:items-center sm:p-10">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#E5B8BA]">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#B41E24]">
             <Sparkles className="h-4 w-4" />
             {zh ? '合作共赢' : 'Community Collaboration'}
           </div>
-          <h2 className="mt-2 font-editorial text-2xl font-semibold sm:text-3xl">
+          <h2 className="mt-2 font-editorial text-2xl font-semibold text-[#181715] sm:text-3xl">
             {zh ? '期待与我们携手合作？' : 'Want to partner with us?'}
           </h2>
-          <p className="mt-2 text-sm text-[#CFC8BE]">
+          <p className="mt-2 text-sm leading-relaxed text-[#524D46]">
             {zh
               ? '欢迎教育机构、公益社团与本地企业与我们联系，共同举办培训讲座、文化节庆与社区公益活动。'
               : 'We welcome local organizations, educators, and community sponsors to co-host workshops, festivals, and charitable initiatives.'}
@@ -155,7 +155,7 @@ export function PartnersView() {
         </div>
         <a
           href="mailto:info@hunan.ca"
-          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#C42026] px-6 py-3 text-sm font-medium text-white hover:bg-[#A41A1F] transition-colors"
+          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#C42026] px-6 py-3 text-sm font-medium text-white shadow-sm hover:bg-[#9E181D] transition-colors"
         >
           <Mail className="h-4 w-4" />
           {zh ? '联系我们' : 'Get in Touch'}
