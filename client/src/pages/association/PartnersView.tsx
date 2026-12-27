@@ -27,7 +27,7 @@ export function PartnersView() {
             <div className="flex items-center gap-4">
               <div className="flex h-18 w-32 shrink-0 items-center justify-center rounded-xl border border-[#EFEBE4] bg-[#FAF8F5] p-2.5">
                 <img
-                  src="/media/images/2020/11/hacc_rgb_300dpi_v2.png"
+                  src="/media/images/2020/11/hacc_partner_logo.png"
                   alt="HaccTech Inc."
                   className="max-h-full max-w-full object-contain"
                 />

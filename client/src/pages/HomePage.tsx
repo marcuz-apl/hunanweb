@@ -13,37 +13,37 @@ interface HomePageProps {
 
 const HERO_SLIDES = [
   {
-    src: '/media/images/2018/06/mmexport15298880315531476788854.jpg',
+    src: '/media/images/2018/06/celebrate_the_beginning_of_summer_2018_photo_13.jpg',
     captionEn: 'Summer Gathering in Calgary',
     captionZh: '卡尔加里夏日乡亲联谊',
     position: 'object-center',
   },
   {
-    src: '/media/images/2018/05/mmexport1525734461201455545776.jpg',
+    src: '/media/images/2018/05/tundra_swan_art_school_10th_anniversary_photo_5.jpg',
     captionEn: 'Cultural Showcase & Community Leaders',
     captionZh: '社区文化展示与各界嘉宾',
     position: 'object-top',
   },
   {
-    src: '/media/images/2023/07/b-event-01.jpg',
+    src: '/media/images/2023/07/summer_summons_photo_3.jpg',
     captionEn: 'Summer BBQ & Community Gathering · Calgary',
     captionZh: '夏日烧烤聚会 · 卡尔加里',
     position: 'object-center',
   },
   {
-    src: '/media/images/2019/08/img_5489-2.jpg',
+    src: '/media/images/2019/08/the_most_inviting_all_lamb_bbq_ever_in_summer_2019_photo_55.jpg',
     captionEn: 'Western Canada Summer BBQ',
     captionZh: '加西夏日郊游烤全羊',
     position: 'object-center',
   },
   {
-    src: '/media/images/2019/08/img_5078.jpg',
+    src: '/media/images/2019/08/camping_at_oliver_bc_never_disappoints_us_photo_7.jpg',
     captionEn: 'Family Camping & Fellowship',
     captionZh: '奥利弗家庭露营欢聚',
     position: 'object-center',
   },
   {
-    src: '/media/images/2018/08/mmexport15352434578191720446509.jpg',
+    src: '/media/images/2018/08/soccer_game_photo_2.jpg',
     captionEn: 'Community Sports & Friendship',
     captionZh: '社区足球友谊赛',
     position: 'object-center',

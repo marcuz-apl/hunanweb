@@ -146,7 +146,13 @@ function buildVideoPressLocalMap(
   return result;
 }
 
-function resolveUploadUrlToLocal(rawUrl: string, mediaDir: string): string | null {
+type ImageManifest = Record<string, { fileUrl: string; filename?: string; title?: string }>;
+
+function resolveUploadUrlToLocal(
+  rawUrl: string,
+  mediaDir: string,
+  imageManifest?: ImageManifest
+): string | null {
   if (!rawUrl) return null;
   const cleaned = decodeHtmlEntities(rawUrl.trim()).replace(/[).,;"']+$/, '');
   let parsed: URL;
@@ -187,9 +193,18 @@ function resolveUploadUrlToLocal(rawUrl: string, mediaDir: string): string | nul
   const segments = relUploadPath.split('/').filter(Boolean).map(sanitizeFileSegment);
   if (segments.length === 0) return null;
 
+  const candidateUrl = '/media/images/' + segments.map((s) => encodeURIComponent(s)).join('/');
+  const mapped = imageManifest?.[candidateUrl];
+  if (mapped?.fileUrl) {
+    const mappedDisk = path.join(mediaDir, mapped.fileUrl.replace(/^\/media\//, ''));
+    if (fs.existsSync(mappedDisk) && fs.statSync(mappedDisk).isFile()) {
+      return mapped.fileUrl;
+    }
+  }
+
   const diskPath = path.join(mediaDir, 'images', ...segments);
   if (fs.existsSync(diskPath) && fs.statSync(diskPath).isFile()) {
-    return '/media/images/' + segments.map((s) => encodeURIComponent(s)).join('/');
+    return candidateUrl;
   }
   return null;
 }
@@ -198,7 +213,8 @@ function rewriteContentHtml(
   rawHtml: string,
   mediaDir: string,
   vpMap: Map<string, { videoUrl: string; posterUrl: string; title: string }>,
-  permalinkMap: Map<string, string>
+  permalinkMap: Map<string, string>,
+  imageManifest?: ImageManifest
 ): string {
   if (!rawHtml) return '';
   let out = rawHtml;
@@ -263,7 +279,7 @@ function rewriteContentHtml(
         resolved = candidate;
         break;
       }
-      const local = resolveUploadUrlToLocal(candidate, mediaDir);
+      const local = resolveUploadUrlToLocal(candidate, mediaDir, imageManifest);
       if (local) {
         resolved = local;
         break;
@@ -280,7 +296,7 @@ function rewriteContentHtml(
   out = out.replace(
     /\b(href|src|poster)=["'](https?:\/\/[^"']+)["']/gi,
     (full, attr: string, url: string) => {
-      const localUpload = resolveUploadUrlToLocal(url, mediaDir);
+      const localUpload = resolveUploadUrlToLocal(url, mediaDir, imageManifest);
       if (localUpload) {
         return `${attr}="${localUpload}"`;
       }
@@ -342,7 +358,7 @@ export function syncMediaFromDisk(
           const relUrl = '/media/images/' + [...relParts, entry.name].map((s) => encodeURIComponent(s)).join('/');
           const kind = inferMediaKind(ext);
           const mime = inferMimeType(ext);
-          const title = path.basename(entry.name, ext).replace(/[-_]+/g, ' ');
+          const title = vpTitles?.get(relUrl) || path.basename(entry.name, ext).replace(/[-_]+/g, ' ');
           const postId = postMediaLinks?.get(relUrl) ?? null;
           upsertStmt.run(
             relUrl,
@@ -454,12 +470,18 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
     'video_manifest.json',
     {}
   );
+  const imageManifest = readJson<ImageManifest>('image_manifest.json', {});
 
   const vpMap = buildVideoPressLocalMap(options.mediaDir, rawVp, videoManifest);
   const vpTitles = new Map<string, string>();
   for (const [guid, info] of vpMap.entries()) {
     vpTitles.set(guid, info.title);
     vpTitles.set(info.videoUrl, info.title);
+  }
+  for (const entry of Object.values(imageManifest)) {
+    if (entry?.fileUrl && entry?.title) {
+      vpTitles.set(entry.fileUrl, entry.title);
+    }
   }
 
   // Build permalink map for internal link rewriting
@@ -593,13 +615,19 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
         }
         usedSlugs[type].add(slug);
 
-        const contentHtml = rewriteContentHtml(item.content || '', options.mediaDir, vpMap, permalinkMap);
+        const contentHtml = rewriteContentHtml(
+          item.content || '',
+          options.mediaDir,
+          vpMap,
+          permalinkMap,
+          imageManifest
+        );
         const plainText = stripHtml(contentHtml);
         const rawExcerptText = stripHtml(item.excerpt || '');
         const excerpt = makeExcerpt(rawExcerptText || plainText, 180);
 
         const featuredImage = item.featured_image
-          ? resolveUploadUrlToLocal(item.featured_image, options.mediaDir) || ''
+          ? resolveUploadUrlToLocal(item.featured_image, options.mediaDir, imageManifest) || ''
           : '';
         const primaryCatName = Object.values(item.categories || {})
           .map((c) => decodeHtmlEntities(c.name || '').trim())
@@ -658,7 +686,7 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
         }
         for (const att of Object.values(item.attachments || {})) {
           if (att.URL) {
-            const loc = resolveUploadUrlToLocal(att.URL, options.mediaDir);
+            const loc = resolveUploadUrlToLocal(att.URL, options.mediaDir, imageManifest);
             if (loc && !postMediaLinks.has(loc)) postMediaLinks.set(loc, item.ID);
           }
           if (att.videopress_guid) {

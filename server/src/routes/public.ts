@@ -442,7 +442,7 @@ export function createPublicRouter(db: DatabaseSync): Router {
       where.push("m.file_path LIKE '/media/video/%' AND m.file_path LIKE '%.mp4'");
     } else {
       // Exclude tiny site icon/logo duplicates from community photo wall
-      where.push("m.filename NOT LIKE 'cropped-sun_red_white%'");
+      where.push("m.filename NOT LIKE 'cropped-sun_red_white%' AND m.filename NOT LIKE 'hawc_sun_emblem%'");
     }
 
     if (scope === 'quoted') {
