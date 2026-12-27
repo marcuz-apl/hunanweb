@@ -19,12 +19,12 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
         className="group flex items-center gap-5 border-b border-[#EBE6DE] py-5 last:border-b-0 transition-colors"
       >
         {post.cover_image && (
-          <div className="flex h-28 w-36 sm:h-32 sm:w-40 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E7E0D5] bg-[#F5F0E8] p-2">
+          <div className="h-28 w-44 sm:h-32 sm:w-48 shrink-0 overflow-hidden rounded-xl border border-[#E7E0D5] bg-[#EFEBE4]">
             <img
               src={post.cover_image}
               alt={post.title}
               loading="lazy"
-              className="max-h-full max-w-full rounded-md object-contain shadow-xs transition-transform duration-300 group-hover:scale-[1.03]"
+              className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
             />
           </div>
         )}
