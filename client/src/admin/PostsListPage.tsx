@@ -30,7 +30,7 @@ export function PostsListPage({ type }: PostsListPageProps) {
         category: category || undefined,
         q: q.trim() || undefined,
         page,
-        limit: 25,
+        limit: 10,
       });
       setItems(res.items);
       setTotal(res.total);
@@ -288,30 +288,6 @@ export function PostsListPage({ type }: PostsListPageProps) {
           </table>
         </div>
       </div>
-
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-            className="rounded-xl border border-[#DDD7CE] bg-white px-4 py-2 text-xs font-medium disabled:opacity-40 cursor-pointer"
-          >
-            Previous
-          </button>
-          <span className="text-xs text-[#5E5952] tabular-nums">
-            Page {page} of {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded-xl border border-[#DDD7CE] bg-white px-4 py-2 text-xs font-medium disabled:opacity-40 cursor-pointer"
-          >
-            Next
-          </button>
-        </div>
-      )}
     </div>
   );
 }
