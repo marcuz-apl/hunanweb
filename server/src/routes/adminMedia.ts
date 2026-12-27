@@ -4,6 +4,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import type { DatabaseSync } from 'node:sqlite';
 import { inferMediaKind, inferMimeType, syncMediaFromDisk } from '../seed.js';
+import { generateVideoPosterAsync } from '../coverGenerator.js';
 
 const ALLOWED_EXTS = new Set([
   '.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg',
@@ -92,7 +93,7 @@ export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Rout
     res.json({ items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
   });
 
-  router.post('/upload', upload.array('files', 20), (req, res) => {
+  router.post('/upload', upload.array('files', 20), async (req, res) => {
     const files = (req.files as Express.Multer.File[] | undefined) || [];
     if (files.length === 0) {
       res.status(400).json({ error: 'No files uploaded' });
@@ -120,7 +121,18 @@ export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Rout
       const title = path.basename(f.originalname, path.extname(f.originalname));
 
       const info = insertStmt.run(fileUrl, f.filename, mime, kind, f.size, title, title, now);
-      const row = db.prepare('SELECT * FROM media WHERE id = ?').get(Number(info.lastInsertRowid));
+      const mediaId = Number(info.lastInsertRowid);
+
+      if (kind === 'video') {
+        try {
+          const posterUrl = await generateVideoPosterAsync(mediaId, path.resolve(f.path), title, now, mediaDir);
+          db.prepare('UPDATE media SET poster_path = ? WHERE id = ?').run(posterUrl, mediaId);
+        } catch {
+          // non-fatal fallback
+        }
+      }
+
+      const row = db.prepare('SELECT * FROM media WHERE id = ?').get(mediaId);
       created.push(row);
     }
 

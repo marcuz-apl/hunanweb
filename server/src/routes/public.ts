@@ -437,8 +437,8 @@ export function createPublicRouter(db: DatabaseSync): Router {
     const params: Array<string | number> = [kind];
 
     if (kind === 'video') {
-      // Show browser-playable MP4 videos cleanly (avoid duplicate .mov transcodes in public theater)
-      where.push("m.file_path LIKE '%.mp4'");
+      // Show canonical MP4 videos under /media/video/ (avoids duplicate /media/images/*.mp4 copies without posters)
+      where.push("m.file_path LIKE '/media/video/%' AND m.file_path LIKE '%.mp4'");
     } else {
       // Exclude tiny site icon/logo duplicates from community photo wall
       where.push("m.filename NOT LIKE 'cropped-sun_red_white%'");

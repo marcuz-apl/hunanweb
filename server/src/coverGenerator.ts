@@ -1,5 +1,9 @@
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 export interface AutoCoverInput {
   postId: number;
@@ -322,4 +326,43 @@ export function generateAutoCoverSync(input: AutoCoverInput, mediaDir: string): 
     }
   }
   return writeEditorialCoverSvg(input, mediaDir);
+}
+
+export async function generateVideoPosterAsync(
+  mediaId: number,
+  absVideoPath: string,
+  title: string,
+  uploadedAt: string,
+  mediaDir: string
+): Promise<string> {
+  const coversDir = path.join(path.resolve(mediaDir), 'images', 'covers');
+  fs.mkdirSync(coversDir, { recursive: true });
+
+  const jpgName = `vid-${mediaId}.jpg`;
+  const jpgDest = path.join(coversDir, jpgName);
+  try {
+    await execFileAsync(
+      'ffmpeg',
+      ['-y', '-ss', '00:00:01.5', '-i', absVideoPath, '-vframes', '1', '-q:v', '3', jpgDest],
+      { timeout: 6000 }
+    );
+    if (fs.existsSync(jpgDest) && fs.statSync(jpgDest).size > 2000) {
+      return `/media/images/covers/${jpgName}`;
+    }
+  } catch {
+    // ffmpeg unavailable or video shorter than 1.5s — fall back to editorial SVG cover
+  }
+
+  const svgName = `vid-${mediaId}.svg`;
+  const svgDest = path.join(coversDir, svgName);
+  const svg = buildEditorialCoverSvg({
+    postId: mediaId,
+    title,
+    excerpt: 'Community Video Archive · 加西湖南同乡会影像记录',
+    contentHtml: '',
+    publishedAt: uploadedAt,
+    categoryLabel: 'VIDEO ARCHIVE',
+  });
+  fs.writeFileSync(svgDest, svg, 'utf-8');
+  return `/media/images/covers/${svgName}`;
 }
