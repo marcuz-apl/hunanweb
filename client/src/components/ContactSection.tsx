@@ -55,11 +55,11 @@ export function ContactSection() {
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-12">
-        {/* Left Card: Contact Form */}
-        <div className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-8 lg:col-span-6">
+      <div className="grid items-stretch gap-8 lg:grid-cols-12">
+        {/* Left Card: Contact Form (stretches cleanly to match square map card height) */}
+        <div className="flex flex-col rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-9 lg:col-span-7">
           {sent ? (
-            <div className="flex h-full min-h-[360px] flex-col items-center justify-center text-center py-6">
+            <div className="flex flex-1 min-h-[420px] flex-col items-center justify-center text-center py-6">
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70">
                 <CheckCircle2 className="h-7 w-7" />
               </div>
@@ -80,7 +80,7 @@ export function ContactSection() {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-5">
               {error && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
                   {error}
@@ -109,7 +109,7 @@ export function ContactSection() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={zh ? '请输入姓名' : 'Full name'}
-                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-3 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
@@ -122,7 +122,7 @@ export function ContactSection() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-3 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
                   />
                 </div>
               </div>
@@ -140,21 +140,21 @@ export function ContactSection() {
                       ? '例如：活动咨询、会员加入、商务合作...'
                       : 'e.g., Community event, membership, partnership...'
                   }
-                  className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-3 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
                 />
               </div>
 
-              <div>
+              <div className="flex flex-1 flex-col">
                 <label className="block text-xs font-semibold text-[#3A3733]">
                   {zh ? '留言内容 *' : 'Message *'}
                 </label>
                 <textarea
-                  rows={5}
+                  rows={7}
                   required
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={zh ? '请输入您想咨询或分享的内容...' : 'How can we help?'}
-                  className="mt-1.5 w-full resize-none rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  className="mt-1.5 min-h-[200px] w-full flex-1 resize-none rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-3 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
                 />
               </div>
 
@@ -162,7 +162,7 @@ export function ContactSection() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-7 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-[#9E181D] disabled:opacity-60 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-7 py-3 text-sm font-medium text-white shadow-xs hover:bg-[#9E181D] disabled:opacity-60 transition-colors cursor-pointer"
                 >
                   <Send className="h-4 w-4" />
                   {submitting
@@ -178,32 +178,32 @@ export function ContactSection() {
           )}
         </div>
 
-        {/* Right Card: Inline Google Maps (Calgary) + Direct Contact Strip */}
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white lg:col-span-6">
-          <div className="relative min-h-[300px] flex-1 bg-[#EFEBE4]">
+        {/* Right Card: Square Inline Google Maps (Calgary) + Direct Contact Strip */}
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white lg:col-span-5">
+          <div className="relative aspect-square w-full bg-[#EFEBE4]">
             <iframe
               title="Calgary, Alberta — Western Canada Hunan Association"
               src="https://maps.google.com/maps?q=Calgary,%20AB,%20Canada&t=&z=11&ie=UTF8&iwloc=&output=embed"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              className="h-full w-full min-h-[300px] border-0"
+              className="absolute inset-0 h-full w-full border-0"
             />
           </div>
 
-          <div className="grid gap-4 border-t border-[#EFEBE4] bg-[#FAF8F5] p-5 sm:grid-cols-3 sm:px-7">
-            <div className="flex items-start gap-2.5">
+          <div className="grid gap-4 border-t border-[#EFEBE4] bg-[#FAF8F5] p-5 sm:grid-cols-3">
+            <div className="flex items-start gap-2">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C42026]" />
-              <div>
+              <div className="min-w-0">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7B746B]">
                   {zh ? '所在地' : 'Location'}
                 </div>
-                <div className="mt-0.5 text-sm font-medium text-[#181715]">
-                  {zh ? '加拿大 · 卡尔加里' : 'Calgary, Alberta'}
+                <div className="mt-0.5 text-[13px] font-medium text-[#181715]">
+                  {zh ? '加拿大 · 卡尔加里' : 'Calgary, AB'}
                 </div>
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5">
+            <div className="flex items-start gap-2">
               <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#C42026]" />
               <div className="min-w-0">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7B746B]">
@@ -211,14 +211,14 @@ export function ContactSection() {
                 </div>
                 <a
                   href="mailto:info@hunan.ca"
-                  className="mt-0.5 block truncate text-sm font-medium text-[#181715] hover:text-[#C42026] transition-colors"
+                  className="mt-0.5 block truncate text-[13px] font-medium text-[#181715] hover:text-[#C42026] transition-colors"
                 >
                   info@hunan.ca
                 </a>
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5">
+            <div className="flex items-start gap-2">
               <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#C42026]" />
               <div className="min-w-0">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7B746B]">
@@ -226,7 +226,7 @@ export function ContactSection() {
                 </div>
                 <a
                   href="mailto:finance@hunan.ca"
-                  className="mt-0.5 block truncate text-sm font-medium text-[#181715] hover:text-[#C42026] transition-colors"
+                  className="mt-0.5 block truncate text-[13px] font-medium text-[#181715] hover:text-[#C42026] transition-colors"
                 >
                   finance@hunan.ca
                 </a>
