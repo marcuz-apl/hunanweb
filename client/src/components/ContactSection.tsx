@@ -190,32 +190,28 @@ export function ContactSection() {
             />
           </div>
 
-          <div className="grid shrink-0 gap-4 border-t border-[#EFEBE4] bg-[#FAF8F5] px-6 py-4 sm:grid-cols-2">
-            <div className="flex items-start gap-2.5">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C42026]" />
-              <div className="min-w-0">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7B746B]">
-                  {zh ? '所在地' : 'Location'}
-                </div>
-                <div className="mt-0.5 text-sm font-medium text-[#181715]">
-                  {zh ? '加拿大 · 卡尔加里' : 'Calgary, Alberta'}
-                </div>
+          <div className="grid shrink-0 gap-4 border-t border-[#EFEBE4] bg-[#FAF8F5] px-6 py-4 sm:grid-cols-2 sm:divide-x sm:divide-[#E8E2D9]">
+            <div className="flex flex-col items-center text-center">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#7B746B]">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C42026]" />
+                {zh ? '所在地' : 'Location'}
+              </div>
+              <div className="mt-1 text-sm font-medium text-[#181715]">
+                {zh ? '加拿大 · 卡尔加里' : 'Calgary, Alberta'}
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5">
-              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#C42026]" />
-              <div className="min-w-0">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7B746B]">
-                  {zh ? '联系邮箱' : 'Email'}
-                </div>
-                <a
-                  href="mailto:info@hunan.ca"
-                  className="mt-0.5 block truncate text-sm font-medium text-[#181715] hover:text-[#C42026] transition-colors"
-                >
-                  info@hunan.ca
-                </a>
+            <div className="flex flex-col items-center text-center">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#7B746B]">
+                <Mail className="h-3.5 w-3.5 shrink-0 text-[#C42026]" />
+                {zh ? '联系邮箱' : 'Email'}
               </div>
+              <a
+                href="mailto:info@hunan.ca"
+                className="mt-1 text-sm font-medium text-[#181715] hover:text-[#C42026] transition-colors"
+              >
+                info@hunan.ca
+              </a>
             </div>
           </div>
         </div>
