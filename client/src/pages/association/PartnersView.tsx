@@ -12,7 +12,7 @@ export function PartnersView() {
         <h1 className="font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
           {zh ? '社区合作伙伴' : 'Our Partners'}
         </h1>
-        <p className="mt-2 max-w-3xl text-sm sm:text-base text-[#5E5952]">
+        <p className="mt-2 text-sm sm:text-base text-[#5E5952]">
           {zh
             ? '我们携手卡尔加里与加西地区优秀的非营利技术机构及兄弟同乡会，共同举办青少年编程培训与文化节庆活动。'
             : 'We collaborate with non-profit technical educators and sister community associations across Western Canada to deliver youth learning programs and cultural celebrations.'}
@@ -147,7 +147,7 @@ export function PartnersView() {
           <h2 className="mt-2 font-editorial text-2xl font-semibold sm:text-3xl">
             {zh ? '期待与我们携手合作？' : 'Want to partner with us?'}
           </h2>
-          <p className="mt-2 max-w-xl text-sm text-[#CFC8BE]">
+          <p className="mt-2 text-sm text-[#CFC8BE]">
             {zh
               ? '欢迎教育机构、公益社团与本地企业与我们联系，共同举办培训讲座、文化节庆与社区公益活动。'
               : 'We welcome local organizations, educators, and community sponsors to co-host workshops, festivals, and charitable initiatives.'}

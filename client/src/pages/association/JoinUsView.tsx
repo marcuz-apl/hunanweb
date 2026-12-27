@@ -61,7 +61,7 @@ export function JoinUsView() {
             <h1 className="font-editorial text-3xl font-semibold sm:text-4xl">
               {zh ? '加入加西湖南同乡会' : 'Join Our Community Family'}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm sm:text-base text-[#E6E0D7]">
+            <p className="mt-2 text-sm sm:text-base text-[#E6E0D7]">
               {zh
                 ? '无论您来自湖南，还是曾在湖南求学、工作或热爱湖湘文化，诚挚欢迎加拿大西部（BC、AB、SK）的每一位朋友加入我们！'
                 : 'Proud to be from Hunan, or worked, studied, or love Hunan culture? All friends across Western Canada (BC, AB, SK) are warmly welcome.'}

@@ -77,7 +77,7 @@ export function SupportUsView() {
         <h1 className="font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
           {zh ? '支持与捐赠' : 'Support Us'}
         </h1>
-        <p className="mt-2 max-w-3xl text-sm sm:text-base text-[#5E5952]">
+        <p className="mt-2 text-sm sm:text-base text-[#5E5952]">
           {zh
             ? '您的每一份企业配捐、个人赞助与志愿服务，都直接助力加西湖南同乡会的社区庆典、青少年培训与公益项目。'
             : 'Every corporate match, personal contribution, and volunteer hour directly powers our cultural gatherings, youth training series, and community initiatives.'}

@@ -23,7 +23,7 @@ export function WhoWeAreView() {
         <h1 className="font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
           {zh ? '关于我们 · 加西湖南同乡会' : 'Who We Are'}
         </h1>
-        <div className="mt-5 space-y-4 text-base leading-relaxed text-[#3A3733] max-w-4xl">
+        <div className="mt-5 space-y-4 text-base leading-relaxed text-[#3A3733]">
           {zh ? (
             <>
               <p>

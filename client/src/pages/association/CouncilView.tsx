@@ -24,7 +24,7 @@ export function CouncilView() {
             <h1 className="font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
               {zh ? '加西湖南同乡会历届理事会' : 'Council & Leadership'}
             </h1>
-            <p className="mt-2 max-w-3xl text-sm sm:text-base text-[#5E5952]">
+            <p className="mt-2 text-sm sm:text-base text-[#5E5952]">
               {zh
                 ? '感谢历届理事会成员的无私奉献，服务加西地区湖南乡亲与多元社区。'
                 : 'Honoring the elected Council officers and directors serving the Western Canada Hunan Association community since 2017.'}

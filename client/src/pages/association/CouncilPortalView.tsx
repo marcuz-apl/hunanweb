@@ -158,7 +158,7 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
             <h1 className="mt-3 font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
               {zh ? '理事会内部工作台' : 'Council Committee Portal'}
             </h1>
-            <p className="mt-2 max-w-3xl text-sm text-[#5E5952]">
+            <p className="mt-2 text-sm text-[#5E5952]">
               {zh
                 ? '仅供加西湖南同乡会理事会成员内部查阅与使用。请勿向非理事会成员外传内部文件与访问凭证。'
                 : 'Confidential workspace for HAWC Council Committee members only. Please do not share internal documents or access credentials with non-council parties.'}
