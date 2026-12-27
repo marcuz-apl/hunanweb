@@ -34,7 +34,8 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
   const siteName = site?.settings.site_name || 'Western Canada Hunan Association';
   const siteNameZh = site?.settings.site_name_zh || '加西湖南同乡会';
   const logoPath = site?.settings.logo_path || '/hawc_banner.png';
-  const orgPages = (site?.pages || []).filter((p) => p.slug !== 'about');
+  const assocPages = site?.pages || [];
+  const isAssocActive = location.pathname.startsWith('/page/');
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `px-2.5 py-2 text-sm font-medium rounded-full whitespace-nowrap transition-colors ${
@@ -71,23 +72,24 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
           <NavLink to="/gallery" className={navClass}>
             {t.nav.gallery}
           </NavLink>
-          <NavLink to="/page/about" className={navClass}>
-            {t.nav.about}
-          </NavLink>
 
-          {orgPages.length > 0 && (
+          {assocPages.length > 0 && (
             <div ref={orgRef} className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setOrgOpen((v) => !v)}
-                className="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-2 text-sm font-medium rounded-full text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5 transition-colors cursor-pointer"
+                className={`inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-2 text-sm font-medium rounded-full transition-colors cursor-pointer ${
+                  isAssocActive
+                    ? 'text-[#C42026] bg-[#C42026]/8'
+                    : 'text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5'
+                }`}
               >
-                {t.nav.organization}
+                {t.nav.association}
                 <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${orgOpen ? 'rotate-180' : ''}`} />
               </button>
               {orgOpen && (
                 <div className="absolute right-0 mt-2 w-52 rounded-xl border border-[#E6E1D9] bg-white py-1.5 shadow-lg shadow-black/5">
-                  {orgPages.map((pg) => (
+                  {assocPages.map((pg) => (
                     <Link
                       key={pg.id}
                       to={`/page/${encodeURIComponent(pg.slug)}`}
@@ -167,8 +169,7 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
               { to: '/category/events', label: t.nav.events },
               { to: '/category/training', label: t.nav.training },
               { to: '/gallery', label: t.nav.photoVideoGallery },
-              { to: '/page/about', label: t.nav.about },
-              ...orgPages.map((pg) => ({
+              ...assocPages.map((pg) => ({
                 to: `/page/${encodeURIComponent(pg.slug)}`,
                 label: pageLabel(pg.slug, pg.title),
               })),

@@ -84,10 +84,11 @@ export function createPublicRouter(db: DatabaseSync): Router {
          WHERE type = 'page' AND status = 'published'
          ORDER BY CASE slug
            WHEN 'about' THEN 1
-           WHEN 'members' THEN 2
-           WHEN 'orgchart' THEN 3
+           WHEN 'orgchart' THEN 2
+           WHEN 'members' THEN 3
            WHEN 'partnership' THEN 4
            WHEN 'support' THEN 5
+           WHEN 'council' THEN 6
            ELSE 99
          END, title ASC`
       )
@@ -371,10 +372,11 @@ export function createPublicRouter(db: DatabaseSync): Router {
          WHERE type = 'page' AND status = 'published'
          ORDER BY CASE slug
            WHEN 'about' THEN 1
-           WHEN 'members' THEN 2
-           WHEN 'orgchart' THEN 3
+           WHEN 'orgchart' THEN 2
+           WHEN 'members' THEN 3
            WHEN 'partnership' THEN 4
            WHEN 'support' THEN 5
+           WHEN 'council' THEN 6
            ELSE 99
          END, title ASC`
       )

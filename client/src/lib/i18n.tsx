@@ -11,13 +11,22 @@ const CATEGORY_ZH: Record<string, string> = {
   uncategorized: '社区综合',
 };
 
+const PAGE_EN: Record<string, string> = {
+  about: 'Who We Are',
+  orgchart: 'Council',
+  members: 'Join Us',
+  partnership: 'Partners',
+  support: 'Support Us',
+  council: 'Council Portal',
+};
+
 const PAGE_ZH: Record<string, string> = {
   about: '关于我们',
-  members: '会员加入',
-  orgchart: '组织架构',
+  orgchart: '理事会',
+  members: '加入我们',
   partnership: '合作伙伴',
-  support: '支持赞助',
-  council: '理事成员',
+  support: '支持我们',
+  council: '理事专区',
 };
 
 const EN = {
@@ -27,8 +36,7 @@ const EN = {
     events: 'Events',
     training: 'Training',
     gallery: 'Gallery',
-    about: 'About',
-    organization: 'Organization',
+    association: 'Association',
     searchPlaceholder: 'Search stories, events...',
     searchAria: 'Search archive',
     toggleMenu: 'Toggle navigation menu',
@@ -37,7 +45,7 @@ const EN = {
   hero: {
     exploreStories: 'Explore Stories',
     watchVideos: 'Watch Videos',
-    membership: 'Membership →',
+    membership: 'Join Us →',
     stories: 'Stories',
     photos: 'Photos',
     videos: 'Videos',
@@ -148,8 +156,7 @@ const ZH: typeof EN = {
     events: '社区活动',
     training: '培训讲座',
     gallery: '影像画廊',
-    about: '关于我们',
-    organization: '组织机构',
+    association: '同乡会',
     searchPlaceholder: '搜索文章、活动、视频...',
     searchAria: '搜索站内内容',
     toggleMenu: '切换导航菜单',
@@ -158,7 +165,7 @@ const ZH: typeof EN = {
   hero: {
     exploreStories: '浏览社区动态',
     watchVideos: '观看精彩视频',
-    membership: '加入同乡会 →',
+    membership: '加入我们 →',
     stories: '篇文章',
     photos: '张照片',
     videos: '部视频',
@@ -306,7 +313,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setLang,
     t: lang === 'zh' ? ZH : EN,
     catLabel: (slug, fallback) => (lang === 'zh' ? CATEGORY_ZH[slug.toLowerCase()] || fallback : fallback),
-    pageLabel: (slug, fallback) => (lang === 'zh' ? PAGE_ZH[slug.toLowerCase()] || fallback : fallback),
+    pageLabel: (slug, fallback) => {
+      const key = slug.toLowerCase();
+      return lang === 'zh' ? PAGE_ZH[key] || fallback : PAGE_EN[key] || fallback;
+    },
     fmtDate: (iso) => {
       if (!iso) return '';
       const d = new Date(iso);
