@@ -279,6 +279,9 @@ function rewriteContentHtml(
     }
   );
 
+  // Normalize legacy contact@hunan.ca email to info@hunan.ca
+  out = out.replace(/contact@hunan\.ca/gi, 'info@hunan.ca');
+
   return sanitizeRichHtml(out);
 }
 

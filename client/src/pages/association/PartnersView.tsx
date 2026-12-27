@@ -154,7 +154,7 @@ export function PartnersView() {
           </p>
         </div>
         <a
-          href="mailto:contact@hunan.ca"
+          href="mailto:info@hunan.ca"
           className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#C42026] px-6 py-3 text-sm font-medium text-white hover:bg-[#A41A1F] transition-colors"
         >
           <Mail className="h-4 w-4" />
