@@ -138,6 +138,18 @@ export interface CouncilPortalStatus {
   requirePasscode: boolean;
 }
 
+export type CouncilDocsSource = 'local' | 'drive' | 'both';
+
+export interface CouncilDriveNode {
+  name: string;
+  relPath: string;
+  kind: 'folder' | 'file';
+  url?: string;
+  ext?: string;
+  size_bytes?: number;
+  children?: CouncilDriveNode[];
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     credentials: 'include',
@@ -198,6 +210,13 @@ export const api = {
     }),
   lockCouncilPortal: () =>
     request<{ ok: boolean }>('/api/public/council-portal/lock', { method: 'POST' }),
+  getCouncilPortalFiles: () =>
+    request<{
+      items: CouncilDriveNode[];
+      docsSource: CouncilDocsSource;
+      driveUrl: string;
+      driveAccount: string;
+    }>('/api/public/council-portal/files'),
   getGallery: (params: { kind: 'video' | 'image'; year?: string; page?: number; limit?: number }) => {
     const qs = new URLSearchParams({ kind: params.kind });
     if (params.year) qs.set('year', params.year);
@@ -364,9 +383,15 @@ export const api = {
 
   // Admin Council Portal Access
   getAdminCouncilAccess: () =>
-    request<{ items: CouncilAccessEmail[]; requirePasscode: boolean; hasPasscode: boolean }>(
-      '/api/admin/council-access'
-    ),
+    request<{
+      items: CouncilAccessEmail[];
+      requirePasscode: boolean;
+      hasPasscode: boolean;
+      docsSource: CouncilDocsSource;
+      driveUrl: string;
+      driveAccount: string;
+      localFileCount: number;
+    }>('/api/admin/council-access'),
   addCouncilAccessEmail: (payload: { email: string; member_name?: string }) =>
     request<{ item: CouncilAccessEmail }>('/api/admin/council-access', {
       method: 'POST',
@@ -384,6 +409,18 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),
+  updateCouncilDocsSettings: (payload: {
+    docsSource: CouncilDocsSource;
+    driveUrl: string;
+    driveAccount: string;
+  }) =>
+    request<{ docsSource: CouncilDocsSource; driveUrl: string; driveAccount: string }>(
+      '/api/admin/council-access/docs-settings',
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }
+    ),
 };
 
 export function formatDate(iso: string | undefined): string {

@@ -24,8 +24,8 @@ export function createApp({ db, mediaDir, clientDistDir }: AppOptions): express.
   app.use(express.json({ limit: '10mb' }));
   app.use(cookieParser());
 
-  // Protect internal Council Portal documents behind Council/Admin session auth
-  app.use('/media/docs/council', (req, res, next) => {
+  // Protect all internal Council Portal documents (/media/docs/*) behind Council/Admin session auth
+  app.use('/media/docs', (req, res, next) => {
     const access = hasCouncilAccess(db, req);
     if (!access.authorized) {
       res.status(401).json({ error: 'Council Portal authorization required to access internal documents' });
@@ -46,7 +46,7 @@ export function createApp({ db, mediaDir, clientDistDir }: AppOptions): express.
 
   // API routes
   app.use('/api/public', createPublicRouter(db));
-  app.use('/api/public', createPublicAssociationRouter(db));
+  app.use('/api/public', createPublicAssociationRouter(db, mediaDir));
   app.use('/api/auth', createAuthRouter(db));
 
   const authGuard = requireAuth(db);
@@ -54,7 +54,7 @@ export function createApp({ db, mediaDir, clientDistDir }: AppOptions): express.
   app.use('/api/admin/media', authGuard, createAdminMediaRouter(db, mediaDir));
   app.use('/api/admin', authGuard, createAdminTaxonomiesRouter(db));
   app.use('/api/admin', authGuard, createAdminSettingsRouter(db));
-  app.use('/api/admin', authGuard, createAdminAssociationRouter(db));
+  app.use('/api/admin', authGuard, createAdminAssociationRouter(db, mediaDir));
 
   // Built React SPA static files + fallback
   if (clientDistDir && fs.existsSync(clientDistDir)) {

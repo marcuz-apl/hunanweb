@@ -1,16 +1,30 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronRight,
   ClipboardList,
+  Cloud,
   ExternalLink,
+  File,
   FileSpreadsheet,
   FileText,
+  Folder,
   FolderOpen,
+  HardDrive,
+  Image as ImageIcon,
   Lock,
   LogOut,
+  Search,
   ShieldCheck,
+  X,
 } from 'lucide-react';
-import { api, type CouncilPortalStatus } from '../../lib/api';
+import {
+  api,
+  formatBytes,
+  type CouncilDocsSource,
+  type CouncilDriveNode,
+  type CouncilPortalStatus,
+} from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 
 interface CouncilPortalViewProps {
@@ -27,16 +41,82 @@ const REGISTRATION_DOCS = [
   { title: 'Corporate Non-Profit Search', date: '2018-03-09', href: '/media/docs/council/16_HAWC_Corporation_Non-profit_Search_2018.03.09.pdf' },
 ];
 
-const ANNUAL_RETURNS = [
-  { year: '2018', label: 'Society Annual Return — 30 Nov 2018', href: '/media/docs/council/HAWC_Society_Annual_Return_2018.11.30.pdf', local: true },
-  { year: '2019', label: 'Society Annual Return — 30 Nov 2019', href: '/media/docs/council/HAWC_Society_Annual_Return_2019.11.30.pdf', local: true },
-  { year: '2020', label: 'Society Annual Return — 30 Nov 2020', href: '/media/docs/council/HAWC_Society_Annual_Return_2020.11.30.pdf', local: true },
-  { year: '2021', label: 'Society Annual Return — 30 Nov 2021', note: 'Mailed & emailed to Service Alberta (2022-01-03)', href: '/media/docs/council/HAWC_Society_Annual_Return_2021.11.30.pdf', local: true },
-  { year: '2022', label: 'Society Annual Return — Resubmission (3 May 2022)', note: 'Resubmitted 3 years of returns lost by Canada Post', href: 'https://drive.google.com/drive/folders/1UyPIwUQGwNeJNUrvbRApOS_sNmhwKPBD', local: false },
-  { year: '2022', label: 'Society Revival Completed (8 July 2022)', note: 'All previous Annual Returns validated', href: 'https://drive.google.com/drive/folders/1bTmdOEAfGWvJY9iQRKfO9rQ1kc7wzRKo', local: false },
-  { year: '2022', label: 'Society Annual Return — 30 Nov 2022', note: 'Due before Jan 31, 2023', href: '', local: false },
-  { year: '2023', label: 'Society Annual Return — 30 Nov 2023', note: 'Due before Jan 31, 2024', href: '', local: false },
+const ANNUAL_RETURNS: Array<{
+  year: string;
+  label: string;
+  note?: string;
+  href?: string;
+  localFolder?: string;
+}> = [
+  { year: '2018', label: 'Society Annual Return — 30 Nov 2018', href: '/media/docs/council/HAWC_Society_Annual_Return_2018.11.30.pdf' },
+  { year: '2019', label: 'Society Annual Return — 30 Nov 2019', href: '/media/docs/council/HAWC_Society_Annual_Return_2019.11.30.pdf' },
+  { year: '2020', label: 'Society Annual Return — 30 Nov 2020', href: '/media/docs/council/HAWC_Society_Annual_Return_2020.11.30.pdf' },
+  { year: '2021', label: 'Society Annual Return — 30 Nov 2021', note: 'Mailed & emailed to Service Alberta (2022-01-03)', href: '/media/docs/council/HAWC_Society_Annual_Return_2021.11.30.pdf' },
+  {
+    year: '2022',
+    label: 'Society Annual Return — Resubmission (3 May 2022)',
+    note: 'Resubmitted 3 years of returns lost by Canada Post',
+    localFolder: '1_Reg-n-Annual-Return/4 Society Revival (Completed 2022.7.8)/2022.5.3 Society-Annual-Return-Resubmitted',
+  },
+  {
+    year: '2022',
+    label: 'Society Revival Completed (8 July 2022)',
+    note: 'All previous Annual Returns validated',
+    localFolder: '1_Reg-n-Annual-Return/4 Society Revival (Completed 2022.7.8)/2022.7.8 Certificate of Revival',
+  },
+  {
+    year: '2022',
+    label: 'Society Annual Return — 30 Nov 2022',
+    note: 'Preparation & filing records archived locally',
+    localFolder: '1_Reg-n-Annual-Return/2_Society_Annual_Return_Prep/Year End 2022',
+  },
+  {
+    year: '2023',
+    label: 'Society Annual Return — 30 Nov 2023',
+    note: 'Preparation & filing records archived locally',
+    localFolder: '1_Reg-n-Annual-Return/2_Society_Annual_Return_Prep/Year End 2023',
+  },
 ];
+
+function countFiles(nodes: CouncilDriveNode[]): number {
+  let total = 0;
+  for (const n of nodes) {
+    if (n.kind === 'file') total += 1;
+    else if (n.children) total += countFiles(n.children);
+  }
+  return total;
+}
+
+function flattenFiles(nodes: CouncilDriveNode[]): CouncilDriveNode[] {
+  const out: CouncilDriveNode[] = [];
+  for (const n of nodes) {
+    if (n.kind === 'file') out.push(n);
+    else if (n.children) out.push(...flattenFiles(n.children));
+  }
+  return out;
+}
+
+function findFolderByPath(nodes: CouncilDriveNode[], targetPath: string): CouncilDriveNode | null {
+  if (!targetPath) return null;
+  for (const n of nodes) {
+    if (n.kind === 'folder') {
+      if (n.relPath === targetPath) return n;
+      if (n.children) {
+        const hit = findFolderByPath(n.children, targetPath);
+        if (hit) return hit;
+      }
+    }
+  }
+  return null;
+}
+
+function fileIcon(ext?: string) {
+  const e = (ext || '').toLowerCase();
+  if (['.xlsx', '.xls', '.csv'].includes(e)) return <FileSpreadsheet className="h-4 w-4 text-emerald-700 shrink-0" />;
+  if (['.jpg', '.jpeg', '.png', '.gif', '.webp'].includes(e)) return <ImageIcon className="h-4 w-4 text-sky-700 shrink-0" />;
+  if (['.pdf', '.doc', '.docx', '.txt'].includes(e)) return <FileText className="h-4 w-4 text-[#C42026] shrink-0" />;
+  return <File className="h-4 w-4 text-[#6B655D] shrink-0" />;
+}
 
 export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalViewProps) {
   const { lang } = useI18n();
@@ -45,6 +125,69 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Local Council Drive Explorer & Google Drive Backup state
+  const [tree, setTree] = useState<CouncilDriveNode[]>([]);
+  const [docsSource, setDocsSource] = useState<CouncilDocsSource>('both');
+  const [driveUrl, setDriveUrl] = useState('');
+  const [driveAccount, setDriveAccount] = useState('');
+  const [treeLoading, setTreeLoading] = useState(false);
+  const [currentFolderPath, setCurrentFolderPath] = useState('');
+  const [fileQuery, setFileQuery] = useState('');
+  const explorerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!access.authorized) {
+      setTree([]);
+      return;
+    }
+    setTreeLoading(true);
+    api
+      .getCouncilPortalFiles()
+      .then((res) => {
+        setTree(res.items);
+        setDocsSource(res.docsSource);
+        setDriveUrl(res.driveUrl);
+        setDriveAccount(res.driveAccount);
+      })
+      .catch(() => setTree([]))
+      .finally(() => setTreeLoading(false));
+  }, [access.authorized]);
+
+  const showLocal = docsSource === 'local' || docsSource === 'both';
+  const showDrive = (docsSource === 'drive' || docsSource === 'both') && Boolean(driveUrl);
+
+  const totalFiles = useMemo(() => countFiles(tree), [tree]);
+  const allFlatFiles = useMemo(() => flattenFiles(tree), [tree]);
+
+  const visibleNodes = useMemo(() => {
+    const q = fileQuery.trim().toLowerCase();
+    if (q) {
+      return allFlatFiles.filter(
+        (f) => f.name.toLowerCase().includes(q) || f.relPath.toLowerCase().includes(q)
+      );
+    }
+    if (!currentFolderPath) return tree;
+    const found = findFolderByPath(tree, currentFolderPath);
+    return found?.children || [];
+  }, [tree, allFlatFiles, currentFolderPath, fileQuery]);
+
+  const breadcrumbs = useMemo(() => {
+    if (!currentFolderPath) return [];
+    const parts = currentFolderPath.split('/');
+    return parts.map((name, idx) => ({
+      name,
+      path: parts.slice(0, idx + 1).join('/'),
+    }));
+  }, [currentFolderPath]);
+
+  const jumpToLocalFolder = (folderPath: string) => {
+    setFileQuery('');
+    setCurrentFolderPath(folderPath);
+    setTimeout(() => {
+      explorerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  };
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -146,7 +289,7 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
       {/* Clean Executive Header (no top photo) */}
       <section className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-9">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+          <div className="flex-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200/70">
               <CheckCircle2 className="h-3.5 w-3.5" />
               {access.isAdmin
@@ -160,8 +303,8 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
             </h1>
             <p className="mt-2 text-sm text-[#5E5952]">
               {zh
-                ? '仅供加西湖南同乡会理事会成员内部查阅与使用。请勿向非理事会成员外传内部文件与访问凭证。'
-                : 'Confidential workspace for HAWC Council Committee members only. Please do not share internal documents or access credentials with non-council parties.'}
+                ? '仅供加西湖南同乡会理事会成员内部查阅与使用。所有历史注册文件、年报、会议纪要及财务文档均已归档至本地安全目录。'
+                : 'Confidential workspace for HAWC Council Committee members only. All society filings, annual returns, meeting minutes, and financial archives are hosted locally under protected access.'}
             </p>
           </div>
 
@@ -169,7 +312,7 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
             <button
               type="button"
               onClick={handleLock}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD7CE] px-4 py-2 text-xs font-medium text-[#4A4640] hover:border-[#C42026] hover:text-[#C42026] cursor-pointer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#DDD7CE] px-4 py-2 text-xs font-medium text-[#4A4640] hover:border-[#C42026] hover:text-[#C42026] cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
               {zh ? '退出锁定' : 'Lock Portal'}
@@ -178,7 +321,7 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
         </div>
       </section>
 
-      {/* Tasks & Roster + Shared Drive */}
+      {/* Tasks & Roster + Local Events & Fees Shortcut */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-[#E6E1D9] bg-white p-6 sm:p-7">
           <div className="flex items-center gap-2 text-sm font-semibold text-[#181715]">
@@ -202,24 +345,236 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
         <section className="rounded-2xl border border-[#E6E1D9] bg-white p-6 sm:p-7">
           <div className="flex items-center gap-2 text-sm font-semibold text-[#181715]">
             <FolderOpen className="h-4.5 w-4.5 text-[#C42026]" />
-            {zh ? '活动资料与财务云盘' : 'Events & Fees Cloud Drive'}
+            {zh ? '活动资料、财务与云端备份' : 'Events, Finance & Board Archives'}
           </div>
           <p className="mt-2.5 text-sm text-[#5E5952]">
-            {zh
-              ? '历史活动记录、财务收支及共享文件夹存档于协会 Google Drive。'
-              : 'Event records, fee ledgers, and shared archives are accessible via the HunanAsso Google Drive.'}
+            {docsSource === 'drive'
+              ? zh
+                ? '当前文档库已切换为 Google Drive 云端模式，请通过下方链接直接访问协会理事会共享云盘。'
+                : 'Council archives are currently configured to use the Google Drive cloud repository directly.'
+              : docsSource === 'both'
+                ? zh
+                  ? `本地服务器已归档全部 5 大目录（共 ${totalFiles} 份文档），同时保留 Google Drive 云端备份并行访问。`
+                  : `All 5 folders (${totalFiles} files) are archived locally on this server alongside the Google Drive cloud backup.`
+                : zh
+                  ? `原 Google Drive 全部 5 大目录（共 ${totalFiles} 份文档）已完整下载至本地 ./media/docs/drive/，点击下方直接浏览。`
+                  : `All 5 folders (${totalFiles} files) from the Council Google Drive are archived locally under ./media/docs/drive/ — browse directly below.`}
           </p>
-          <a
-            href="https://drive.google.com/drive/folders/1LuR9z6K310mDJMRJ34tDSaiAEEl7lFCQ"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-sm font-medium text-[#181715] hover:border-[#181715] transition-colors"
-          >
-            HunanAsso Google Drive
-            <ExternalLink className="h-4 w-4" />
-          </a>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {showLocal && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => jumpToLocalFolder('4_Events & Expenses')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
+                >
+                  <HardDrive className="h-4 w-4 text-[#C42026]" />
+                  4_Events &amp; Expenses
+                </button>
+                <button
+                  type="button"
+                  onClick={() => jumpToLocalFolder('')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-white px-4 py-2 text-sm font-medium text-[#4A4640] hover:border-[#181715] transition-colors cursor-pointer"
+                >
+                  {zh ? '浏览本地目录 ↓' : 'Browse Local Archive ↓'}
+                </button>
+              </>
+            )}
+            {showDrive && (
+              <a
+                href={driveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors"
+              >
+                <Cloud className="h-4 w-4 text-sky-700" />
+                {zh ? 'Google Drive 云端备份' : 'Google Drive Backup'}
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
+          </div>
+          {showDrive && driveAccount && (
+            <p className="mt-2.5 text-xs text-[#7B746B]">
+              {zh ? 'Google Drive 关联管理账号：' : 'Google Drive account:'}{' '}
+              <span className="font-medium text-[#4A4640]">{driveAccount}</span>
+            </p>
+          )}
         </section>
       </div>
+
+      {/* Interactive Local Council Document Explorer (or Google Drive Cloud Card) */}
+      {showLocal ? (
+        <section ref={explorerRef} className="scroll-mt-24 rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EFEBE4] pb-5">
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
+                  {zh ? '理事会本地文档库' : 'Local Council Document Archive'}
+                </h2>
+                {showDrive && (
+                  <a
+                    href={driveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-3 py-1 text-xs font-medium text-sky-800 ring-1 ring-sky-200/70 hover:bg-sky-100 transition-colors"
+                  >
+                    <Cloud className="h-3.5 w-3.5" />
+                    {zh ? 'Google Drive 备份' : 'Google Drive Backup'}
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+              <p className="mt-1 text-xs text-[#6B655D] tabular-nums">
+                {zh
+                  ? `本地安全归档目录：./media/docs/drive/ · 共 ${totalFiles} 个文件`
+                  : `Hosted locally at ./media/docs/drive/ · ${totalFiles} archived files`}
+                {showDrive && driveAccount ? ` · Backup: ${driveAccount}` : ''}
+              </p>
+            </div>
+
+            <div className="relative w-full max-w-xs">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8A8379]" />
+              <input
+                type="text"
+                value={fileQuery}
+                onChange={(e) => setFileQuery(e.target.value)}
+                placeholder={zh ? '搜索本地文档文件名...' : 'Search archived files...'}
+                className="w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] py-2 pr-8 pl-9 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+              />
+              {fileQuery && (
+                <button
+                  type="button"
+                  onClick={() => setFileQuery('')}
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#8A8379] hover:text-[#181715] cursor-pointer"
+                  aria-label="Clear file search"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Breadcrumb Trail */}
+          {!fileQuery.trim() && (
+            <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setCurrentFolderPath('')}
+                className={`rounded-lg px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                  !currentFolderPath
+                    ? 'bg-[#181715] text-white'
+                    : 'bg-[#FAF8F5] text-[#4A4640] hover:bg-[#EFEBE4]'
+                }`}
+              >
+                {zh ? '全部目录 (Root)' : 'All Folders (Root)'}
+              </button>
+              {breadcrumbs.map((bc, idx) => (
+                <span key={bc.path} className="inline-flex items-center gap-1.5">
+                  <ChevronRight className="h-3.5 w-3.5 text-[#A39C92]" />
+                  <button
+                    type="button"
+                    onClick={() => setCurrentFolderPath(bc.path)}
+                    className={`rounded-lg px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                      idx === breadcrumbs.length - 1
+                        ? 'bg-[#C42026]/10 text-[#C42026]'
+                        : 'bg-[#FAF8F5] text-[#4A4640] hover:bg-[#EFEBE4]'
+                    }`}
+                  >
+                    {bc.name}
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Folder & File List */}
+          <div className="mt-4 overflow-hidden rounded-xl border border-[#ECE6DD]">
+            {treeLoading ? (
+              <div className="p-8 text-center text-sm text-[#7B746B]">Loading local archive...</div>
+            ) : visibleNodes.length === 0 ? (
+              <div className="p-8 text-center text-sm text-[#7B746B]">
+                {zh ? '该目录下暂无匹配文件。' : 'No files or folders found.'}
+              </div>
+            ) : (
+              <div className="divide-y divide-[#F2EEE8]">
+                {visibleNodes.map((node) =>
+                  node.kind === 'folder' ? (
+                    <button
+                      key={node.relPath}
+                      type="button"
+                      onClick={() => setCurrentFolderPath(node.relPath)}
+                      className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left hover:bg-[#FAF8F5] transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Folder className="h-4.5 w-4.5 shrink-0 text-amber-600" />
+                        <span className="text-sm font-medium text-[#181715] truncate">{node.name}</span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 text-xs text-[#7B746B] tabular-nums">
+                        <span>{countFiles(node.children || [])} {zh ? '个文件' : 'files'}</span>
+                        <ChevronRight className="h-4 w-4 text-[#A39C92]" />
+                      </div>
+                    </button>
+                  ) : (
+                    <a
+                      key={node.relPath}
+                      href={node.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-[#FAF8F5] transition-colors group"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {fileIcon(node.ext)}
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium text-[#181715] group-hover:text-[#C42026] truncate">
+                            {node.name}
+                          </div>
+                          {fileQuery.trim() && (
+                            <div className="text-[11px] text-[#8A8379] truncate">{node.relPath}</div>
+                          )}
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-xs text-[#7B746B] tabular-nums">
+                        {formatBytes(node.size_bytes || 0)}
+                      </span>
+                    </a>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      ) : showDrive ? (
+        <section className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
+                {zh ? '理事会 Google Drive 云端文档库' : 'Council Google Drive Cloud Archive'}
+              </h2>
+              <p className="mt-1.5 text-sm text-[#5E5952]">
+                {zh
+                  ? '管理员当前设置为仅使用 Google Drive 云端文档库。可随时在 Admin → Council Access 切换为本地或并行模式。'
+                  : 'Currently set to Google Drive Only mode. Admins can switch back to Local or Parallel mode anytime in Admin → Council Access.'}
+              </p>
+              {driveAccount && (
+                <p className="mt-1.5 text-xs text-[#7B746B]">
+                  {zh ? '关联 Google 账号：' : 'Associated Google Account:'}{' '}
+                  <span className="font-medium text-[#4A4640]">{driveAccount}</span>
+                </p>
+              )}
+            </div>
+            <a
+              href={driveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-6 py-3 text-sm font-medium text-white hover:bg-[#9E181D] transition-colors"
+            >
+              <Cloud className="h-4 w-4" />
+              {zh ? '打开 Google Drive 文件夹' : 'Open Google Drive Folder'}
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        </section>
+      ) : null}
 
       {/* 2017 Registration Documents Grid */}
       <section className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-8">
@@ -273,12 +628,34 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026]"
                 >
-                  {item.local ? <FileText className="h-3.5 w-3.5" /> : <ExternalLink className="h-3.5 w-3.5" />}
-                  {item.local ? (zh ? '查看 PDF' : 'View PDF') : zh ? '打开云盘' : 'Open Drive'}
+                  <FileText className="h-3.5 w-3.5" />
+                  {zh ? '查看 PDF' : 'View PDF'}
                 </a>
-              ) : (
-                <span className="text-xs text-[#8E877D]">{zh ? '待归档' : 'Pending archive'}</span>
-              )}
+              ) : item.localFolder ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {showLocal && (
+                    <button
+                      type="button"
+                      onClick={() => jumpToLocalFolder(item.localFolder!)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] cursor-pointer"
+                    >
+                      <Folder className="h-3.5 w-3.5 text-amber-600" />
+                      {zh ? '打开本地目录' : 'Open Local Folder'}
+                    </button>
+                  )}
+                  {showDrive && (
+                    <a
+                      href={driveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD7CE] bg-white px-3.5 py-1.5 text-xs font-medium text-[#4A4640] hover:border-sky-600 hover:text-sky-700"
+                    >
+                      <Cloud className="h-3.5 w-3.5 text-sky-600" />
+                      Drive <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              ) : null}
             </div>
           ))}
         </div>

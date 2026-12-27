@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import {
@@ -45,6 +47,12 @@ function formatTerm(row: CouncilTermRow) {
   };
 }
 
+export type CouncilDocsSource = 'local' | 'drive' | 'both';
+
+export const DEFAULT_COUNCIL_DRIVE_URL =
+  'https://drive.google.com/drive/folders/1gy9hTs3xrxR3RGJSKbV3p3WnOMrW4hD0';
+export const DEFAULT_COUNCIL_DRIVE_ACCOUNT = 'HunanAsso@gmail.com';
+
 function getCouncilSecuritySettings(db: DatabaseSync): { requirePasscode: boolean; passcode: string } {
   const reqRow = db
     .prepare("SELECT value FROM site_settings WHERE key = 'council_require_passcode'")
@@ -58,6 +66,41 @@ function getCouncilSecuritySettings(db: DatabaseSync): { requirePasscode: boolea
   };
 }
 
+function getCouncilDocsSettings(db: DatabaseSync): {
+  docsSource: CouncilDocsSource;
+  driveUrl: string;
+  driveAccount: string;
+} {
+  const srcRow = db
+    .prepare("SELECT value FROM site_settings WHERE key = 'council_docs_source'")
+    .get() as { value: string } | undefined;
+  const urlRow = db
+    .prepare("SELECT value FROM site_settings WHERE key = 'council_drive_url'")
+    .get() as { value: string } | undefined;
+  const accRow = db
+    .prepare("SELECT value FROM site_settings WHERE key = 'council_drive_account'")
+    .get() as { value: string } | undefined;
+
+  const rawSource = srcRow?.value || 'both';
+  const docsSource: CouncilDocsSource =
+    rawSource === 'local' || rawSource === 'drive' || rawSource === 'both' ? rawSource : 'both';
+
+  return {
+    docsSource,
+    driveUrl: urlRow !== undefined ? urlRow.value : DEFAULT_COUNCIL_DRIVE_URL,
+    driveAccount: accRow !== undefined ? accRow.value : DEFAULT_COUNCIL_DRIVE_ACCOUNT,
+  };
+}
+
+function countTreeFiles(nodes: CouncilDriveNode[]): number {
+  let total = 0;
+  for (const n of nodes) {
+    if (n.kind === 'file') total += 1;
+    else if (n.children) total += countTreeFiles(n.children);
+  }
+  return total;
+}
+
 function csvCell(val: unknown): string {
   const str = String(val ?? '');
   if (/[",\r\n]/.test(str)) {
@@ -66,7 +109,53 @@ function csvCell(val: unknown): string {
   return str;
 }
 
-export function createPublicAssociationRouter(db: DatabaseSync): Router {
+export interface CouncilDriveNode {
+  name: string;
+  relPath: string;
+  kind: 'folder' | 'file';
+  url?: string;
+  ext?: string;
+  size_bytes?: number;
+  children?: CouncilDriveNode[];
+}
+
+function scanDriveTree(absDir: string, relParts: string[]): CouncilDriveNode[] {
+  if (!fs.existsSync(absDir)) return [];
+  const entries = fs.readdirSync(absDir, { withFileTypes: true });
+  const folders: CouncilDriveNode[] = [];
+  const files: CouncilDriveNode[] = [];
+
+  for (const entry of entries) {
+    if (entry.name.startsWith('.') || entry.name.endsWith('.part')) continue;
+    const nextParts = [...relParts, entry.name];
+    const relPath = nextParts.join('/');
+    const full = path.join(absDir, entry.name);
+    if (entry.isDirectory()) {
+      folders.push({
+        name: entry.name,
+        relPath,
+        kind: 'folder',
+        children: scanDriveTree(full, nextParts),
+      });
+    } else if (entry.isFile()) {
+      const stat = fs.statSync(full);
+      files.push({
+        name: entry.name,
+        relPath,
+        kind: 'file',
+        ext: path.extname(entry.name).toLowerCase(),
+        size_bytes: stat.size,
+        url: '/media/docs/drive/' + nextParts.map((s) => encodeURIComponent(s)).join('/'),
+      });
+    }
+  }
+
+  folders.sort((a, b) => a.name.localeCompare(b.name));
+  files.sort((a, b) => a.name.localeCompare(b.name));
+  return [...folders, ...files];
+}
+
+export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string): Router {
   const router = Router();
 
   // Public Council term cards
@@ -187,10 +276,28 @@ export function createPublicAssociationRouter(db: DatabaseSync): Router {
     res.json({ ok: true });
   });
 
+  // Protected local Council Drive document tree & backup source settings
+  router.get('/council-portal/files', (req, res) => {
+    const access = hasCouncilAccess(db, req);
+    if (!access.authorized) {
+      res.status(401).json({ error: 'Council Portal authorization required' });
+      return;
+    }
+    const docsSettings = getCouncilDocsSettings(db);
+    const driveRoot = path.join(path.resolve(mediaDir), 'docs', 'drive');
+    const tree = docsSettings.docsSource === 'drive' ? [] : scanDriveTree(driveRoot, []);
+    res.json({
+      items: tree,
+      docsSource: docsSettings.docsSource,
+      driveUrl: docsSettings.driveUrl,
+      driveAccount: docsSettings.driveAccount,
+    });
+  });
+
   return router;
 }
 
-export function createAdminAssociationRouter(db: DatabaseSync): Router {
+export function createAdminAssociationRouter(db: DatabaseSync, mediaDir?: string): Router {
   const router = Router();
 
   // --- Council Terms CRUD ---
@@ -384,10 +491,18 @@ export function createAdminAssociationRouter(db: DatabaseSync): Router {
       .all()
       .map((r) => ({ ...(r as Record<string, unknown>), is_active: Boolean((r as Record<string, unknown>).is_active) }));
     const sec = getCouncilSecuritySettings(db);
+    const docs = getCouncilDocsSettings(db);
+    const localFileCount = mediaDir
+      ? countTreeFiles(scanDriveTree(path.join(path.resolve(mediaDir), 'docs', 'drive'), []))
+      : 0;
     res.json({
       items,
       requirePasscode: sec.requirePasscode,
       hasPasscode: Boolean(sec.passcode),
+      docsSource: docs.docsSource,
+      driveUrl: docs.driveUrl,
+      driveAccount: docs.driveAccount,
+      localFileCount,
     });
   });
 
@@ -464,6 +579,23 @@ export function createAdminAssociationRouter(db: DatabaseSync): Router {
     }
     const sec = getCouncilSecuritySettings(db);
     res.json({ requirePasscode: sec.requirePasscode, hasPasscode: Boolean(sec.passcode) });
+  });
+
+  router.put('/council-access/docs-settings', (req, res) => {
+    const rawSource = String(req.body?.docsSource || '').trim();
+    if (!['local', 'drive', 'both'].includes(rawSource)) {
+      res.status(400).json({ error: 'Invalid docsSource. Must be local, drive, or both.' });
+      return;
+    }
+    const driveUrl = String(req.body?.driveUrl ?? '').trim();
+    const driveAccount = String(req.body?.driveAccount ?? '').trim();
+    const upsert = db.prepare(
+      'INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+    );
+    upsert.run('council_docs_source', rawSource);
+    upsert.run('council_drive_url', driveUrl);
+    upsert.run('council_drive_account', driveAccount);
+    res.json(getCouncilDocsSettings(db));
   });
 
   return router;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { KeyRound, Plus, ShieldCheck, Trash2 } from 'lucide-react';
-import { api, formatDate, type CouncilAccessEmail } from '../lib/api';
+import { Cloud, ExternalLink, HardDrive, KeyRound, Layers, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { api, formatDate, type CouncilAccessEmail, type CouncilDocsSource } from '../lib/api';
 
 export function CouncilAccessAdminPage() {
   const [items, setItems] = useState<CouncilAccessEmail[]>([]);
@@ -8,6 +8,13 @@ export function CouncilAccessAdminPage() {
   const [hasPasscode, setHasPasscode] = useState(false);
   const [newPasscode, setNewPasscode] = useState('');
   const [secMsg, setSecMsg] = useState('');
+
+  // Document Storage & Google Drive Backup settings
+  const [docsSource, setDocsSource] = useState<CouncilDocsSource>('both');
+  const [driveUrl, setDriveUrl] = useState('');
+  const [driveAccount, setDriveAccount] = useState('');
+  const [localFileCount, setLocalFileCount] = useState(0);
+  const [docsMsg, setDocsMsg] = useState('');
 
   const [email, setEmail] = useState('');
   const [memberName, setMemberName] = useState('');
@@ -18,6 +25,10 @@ export function CouncilAccessAdminPage() {
     setItems(res.items);
     setRequirePasscode(res.requirePasscode);
     setHasPasscode(res.hasPasscode);
+    setDocsSource(res.docsSource);
+    setDriveUrl(res.driveUrl);
+    setDriveAccount(res.driveAccount);
+    setLocalFileCount(res.localFileCount);
   };
 
   useEffect(() => {
@@ -61,14 +72,150 @@ export function CouncilAccessAdminPage() {
     setSecMsg('Council Portal security settings saved.');
   };
 
+  const saveDocsSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDocsMsg('');
+    const res = await api.updateCouncilDocsSettings({
+      docsSource,
+      driveUrl: driveUrl.trim(),
+      driveAccount: driveAccount.trim(),
+    });
+    setDocsSource(res.docsSource);
+    setDriveUrl(res.driveUrl);
+    setDriveAccount(res.driveAccount);
+    setDocsMsg('Document storage & Google Drive backup settings saved.');
+  };
+
   return (
     <div className="space-y-8 max-w-4xl">
       <div>
         <h1 className="font-editorial text-3xl font-semibold text-[#181715]">Council Portal Access</h1>
         <p className="mt-1 text-sm text-[#6B655D]">
-          Control which Council members can unlock <code>/page/council</code> and download protected internal PDFs in <code>/media/docs/council/</code>. Logged-in site Admins always have access automatically.
+          Control which Council members can unlock <code>/page/council</code>, access protected internal files in <code>/media/docs/</code>, and switch between the Local Server Archive and Google Drive Backup. Logged-in site Admins always have access automatically.
         </p>
       </div>
+
+      {/* Document Archive Storage & Google Drive Backup */}
+      <form onSubmit={saveDocsSettings} className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-[#181715]">
+              <Layers className="h-4.5 w-4.5 text-[#C42026]" />
+              Document Storage Source &amp; Google Drive Backup
+            </h2>
+            <p className="mt-1 text-xs text-[#6B655D]">
+              Keep Council records hosted locally alongside this server, link the Google Drive cloud backup, or run both in parallel.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 tabular-nums ring-1 ring-emerald-200/70">
+            <HardDrive className="h-3.5 w-3.5" />
+            {localFileCount} local files in ./media/docs/drive/
+          </span>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            {
+              value: 'local' as CouncilDocsSource,
+              title: 'Local Server Only',
+              desc: 'Serve all documents strictly from ./media/docs/drive/ on this server.',
+              icon: HardDrive,
+            },
+            {
+              value: 'both' as CouncilDocsSource,
+              title: 'Parallel (Local + Drive)',
+              desc: 'Show the local file explorer AND Google Drive backup links side by side.',
+              icon: Layers,
+            },
+            {
+              value: 'drive' as CouncilDocsSource,
+              title: 'Google Drive Only',
+              desc: 'Hide the local file explorer and direct members to Google Drive.',
+              icon: Cloud,
+            },
+          ].map((opt) => {
+            const Icon = opt.icon;
+            const active = docsSource === opt.value;
+            return (
+              <label
+                key={opt.value}
+                className={`flex flex-col gap-1.5 rounded-xl border p-4 cursor-pointer transition-colors ${
+                  active
+                    ? 'border-[#C42026] bg-[#FDF2F2]/60 ring-1 ring-[#C42026]/20'
+                    : 'border-[#E5E0D8] bg-[#FAF8F5] hover:border-[#C4B8A9]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-sm font-semibold text-[#181715]">
+                    <Icon className={`h-4 w-4 ${active ? 'text-[#C42026]' : 'text-[#6B655D]'}`} />
+                    {opt.title}
+                  </span>
+                  <input
+                    type="radio"
+                    name="docsSource"
+                    value={opt.value}
+                    checked={active}
+                    onChange={() => setDocsSource(opt.value)}
+                    className="h-4 w-4 accent-[#C42026]"
+                  />
+                </div>
+                <span className="text-xs leading-relaxed text-[#5E5952]">{opt.desc}</span>
+              </label>
+            );
+          })}
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-12">
+          <div className="sm:col-span-8">
+            <label className="block text-xs font-medium text-[#4A4640]">
+              Google Drive Backup Folder URL
+            </label>
+            <div className="mt-1 flex gap-2">
+              <input
+                type="url"
+                value={driveUrl}
+                onChange={(e) => setDriveUrl(e.target.value)}
+                placeholder="https://drive.google.com/drive/folders/..."
+                className="min-w-0 flex-1 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
+              {driveUrl && (
+                <a
+                  href={driveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#DDD7CE] bg-white px-3 py-2 text-xs font-medium text-[#3A3733] hover:border-[#C42026] hover:text-[#C42026]"
+                  title="Open Google Drive backup folder"
+                >
+                  Open <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </div>
+          </div>
+
+          <div className="sm:col-span-4">
+            <label className="block text-xs font-medium text-[#4A4640]">
+              Associated Google Account
+            </label>
+            <input
+              type="email"
+              value={driveAccount}
+              onChange={(e) => setDriveAccount(e.target.value)}
+              placeholder="HunanAsso@gmail.com"
+              className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between pt-1">
+          <span className="text-xs font-medium text-emerald-700">{docsMsg}</span>
+          <button
+            type="submit"
+            className="rounded-xl bg-[#181715] px-5 py-2 text-sm font-medium text-white hover:bg-[#C42026] cursor-pointer"
+          >
+            Save Storage Setting
+          </button>
+        </div>
+      </form>
 
       {/* Add Authorized Email */}
       <form onSubmit={handleAdd} className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-4">

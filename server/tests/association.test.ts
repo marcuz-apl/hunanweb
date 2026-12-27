@@ -28,6 +28,8 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     tmpMediaDir = path.join(tmpDir, 'media');
     fs.mkdirSync(path.join(tmpMediaDir, 'docs', 'council'), { recursive: true });
     fs.writeFileSync(path.join(tmpMediaDir, 'docs', 'council', 'secret.pdf'), 'PDF-TEST');
+    fs.mkdirSync(path.join(tmpMediaDir, 'docs', 'drive', '0_Admin'), { recursive: true });
+    fs.writeFileSync(path.join(tmpMediaDir, 'docs', 'drive', '0_Admin', 'roster.xlsx'), 'XLSX-TEST');
 
     seedDatabase({ dbPath, rawDir, mediaDir: realMediaDir, adminPassword: 'admin-test-password' });
     db = openDatabase(dbPath);
@@ -144,6 +146,10 @@ describe('Association modules: Council cards, Member Registrations, and Council 
 
     const lockedPdf = await fetch(`${baseUrl}/media/docs/council/secret.pdf`);
     assert.equal(lockedPdf.status, 401);
+    const lockedDriveFiles = await fetch(`${baseUrl}/api/public/council-portal/files`);
+    assert.equal(lockedDriveFiles.status, 401);
+    const lockedDriveFile = await fetch(`${baseUrl}/media/docs/drive/0_Admin/roster.xlsx`);
+    assert.equal(lockedDriveFile.status, 401);
 
     // 2. Unlisted email rejected
     const badUnlock = await fetch(`${baseUrl}/api/public/council-portal/unlock`, {
@@ -182,6 +188,63 @@ describe('Association modules: Council cards, Member Registrations, and Council 
       headers: { Cookie: councilCookie },
     });
     assert.equal(unlockedPdf.status, 200);
+    const unlockedDriveTree = await fetch(`${baseUrl}/api/public/council-portal/files`, {
+      headers: { Cookie: councilCookie },
+    });
+    assert.equal(unlockedDriveTree.status, 200);
+    const treeJson = (await unlockedDriveTree.json()) as {
+      items: Array<{ name: string }>;
+      docsSource: string;
+      driveUrl: string;
+      driveAccount: string;
+    };
+    assert.equal(treeJson.items[0].name, '0_Admin');
+    assert.equal(treeJson.docsSource, 'both');
+    assert.equal(treeJson.driveAccount, 'HunanAsso@gmail.com');
+    assert.ok(treeJson.driveUrl.includes('1gy9hTs3xrxR3RGJSKbV3p3WnOMrW4hD0'));
+    const unlockedDriveFile = await fetch(`${baseUrl}/media/docs/drive/0_Admin/roster.xlsx`, {
+      headers: { Cookie: councilCookie },
+    });
+    assert.equal(unlockedDriveFile.status, 200);
+
+    // 4b. Admin can switch document storage mode between local, drive, and both, and private council_* settings are never leaked on /api/public/site
+    const adminAccessRes = await fetch(`${baseUrl}/api/admin/council-access`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(adminAccessRes.status, 200);
+    const adminAccessJson = (await adminAccessRes.json()) as {
+      docsSource: string;
+      driveUrl: string;
+      driveAccount: string;
+      localFileCount: number;
+    };
+    assert.equal(adminAccessJson.docsSource, 'both');
+    assert.equal(adminAccessJson.driveAccount, 'HunanAsso@gmail.com');
+    assert.equal(adminAccessJson.localFileCount, 1);
+
+    const switchDriveRes = await fetch(`${baseUrl}/api/admin/council-access/docs-settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        docsSource: 'drive',
+        driveUrl: 'https://drive.google.com/drive/folders/1gy9hTs3xrxR3RGJSKbV3p3WnOMrW4hD0',
+        driveAccount: 'HunanAsso@gmail.com',
+      }),
+    });
+    assert.equal(switchDriveRes.status, 200);
+
+    const driveModeTree = await fetch(`${baseUrl}/api/public/council-portal/files`, {
+      headers: { Cookie: councilCookie },
+    });
+    const driveModeJson = (await driveModeTree.json()) as { items: unknown[]; docsSource: string };
+    assert.equal(driveModeJson.docsSource, 'drive');
+    assert.equal(driveModeJson.items.length, 0);
+
+    const publicSiteRes = await fetch(`${baseUrl}/api/public/site`);
+    const publicSiteJson = (await publicSiteRes.json()) as { settings: Record<string, string> };
+    assert.equal(publicSiteJson.settings.council_drive_url, undefined);
+    assert.equal(publicSiteJson.settings.council_drive_account, undefined);
+    assert.equal(publicSiteJson.settings.council_passcode, undefined);
 
     // 5. Admin revokes email -> existing council session immediately loses access!
     const revokeRes = await fetch(`${baseUrl}/api/admin/council-access/${added.id}`, {
