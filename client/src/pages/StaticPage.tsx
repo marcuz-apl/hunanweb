@@ -102,10 +102,10 @@ export function StaticPage() {
   const specialized = page ? renderSpecialized() : null;
 
   return (
-    <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-8 lg:px-12 xl:px-16">
-      <div className="grid gap-10 lg:grid-cols-12">
-        {/* Sidebar Association Page Switcher */}
-        <aside className="lg:col-span-3 xl:col-span-2">
+    <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-6 lg:px-8 xl:px-10 2xl:px-16">
+      <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10">
+        {/* Sidebar Association Page Switcher — aligned edge-to-edge with Header banner */}
+        <aside className="w-full lg:w-[228px] xl:w-[266px] 2xl:w-[304px] lg:shrink-0">
           <div className="sticky top-26 rounded-2xl border border-[#E6E1D9] bg-white p-4">
             <h2 className="px-3 pb-2 font-sans text-xs font-semibold uppercase tracking-wider text-[#7B746B]">
               {t.page.sidebarTitle}
@@ -117,7 +117,7 @@ export function StaticPage() {
                   <Link
                     key={pg.id}
                     to={`/page/${encodeURIComponent(pg.slug)}`}
-                    className={`block rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                    className={`block rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                       active
                         ? 'bg-[#C42026]/10 text-[#C42026]'
                         : 'text-[#3A3733] hover:bg-[#FAF8F5] hover:text-[#181715]'
@@ -132,7 +132,7 @@ export function StaticPage() {
         </aside>
 
         {/* Page Content */}
-        <div className="lg:col-span-9 xl:col-span-10">
+        <div className="min-w-0 flex-1">
           {loading ? (
             <div className="h-96 animate-pulse rounded-2xl bg-[#EFEBE4]" />
           ) : error || !page ? (
