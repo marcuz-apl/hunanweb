@@ -160,6 +160,29 @@ export interface CouncilDriveNode {
   children?: CouncilDriveNode[];
 }
 
+export interface CouncilPreviewSheet {
+  name: string;
+  rows: string[][];
+  totalRows: number;
+  truncated: boolean;
+}
+
+export type CouncilDocPreview = {
+  relPath: string;
+  filename: string;
+  ext: string;
+  size_bytes: number;
+  downloadUrl: string;
+} & (
+  | { kind: 'pdf'; xfaWarning?: boolean }
+  | { kind: 'image' }
+  | { kind: 'video' }
+  | { kind: 'docx'; html: string }
+  | { kind: 'sheet'; sheets: CouncilPreviewSheet[] }
+  | { kind: 'text'; text: string; truncated: boolean }
+  | { kind: 'unsupported'; reason?: string }
+);
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     credentials: 'include',
@@ -238,6 +261,8 @@ export const api = {
       driveUrl: string;
       driveAccount: string;
     }>('/api/public/council-portal/files'),
+  getCouncilDocPreview: (relPath: string) =>
+    request<CouncilDocPreview>(`/api/public/council-portal/preview?path=${encodeURIComponent(relPath)}`),
   getGallery: (params: {
     kind: 'video' | 'image';
     year?: string;

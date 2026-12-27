@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
+import mammoth from 'mammoth';
+import * as XLSX from 'xlsx';
 import {
   COUNCIL_COOKIE_NAME,
   createCouncilSession,
@@ -9,6 +11,7 @@ import {
   hasCouncilAccess,
 } from '../auth.js';
 import type { CouncilRoleEntry } from '../db.js';
+import { sanitizeRichHtml } from '../sanitize.js';
 
 interface CouncilTermRow {
   id: number;
@@ -333,6 +336,155 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
       docsSource: docsSettings.docsSource,
       driveUrl: docsSettings.driveUrl,
       driveAccount: docsSettings.driveAccount,
+    });
+  });
+
+  // Protected inline document preview (DOCX, XLSX/XLS/CSV, TXT, PDF, images, video)
+  router.get('/council-portal/preview', async (req, res) => {
+    const access = hasCouncilAccess(db, req);
+    if (!access.authorized) {
+      res.status(401).json({ error: 'Council Portal authorization required' });
+      return;
+    }
+
+    const rawPath = String(req.query.path || '').trim();
+    const cleaned = rawPath.replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!cleaned || cleaned.includes('\0')) {
+      res.status(400).json({ error: 'Invalid file path' });
+      return;
+    }
+
+    const driveRoot = path.resolve(mediaDir, 'docs', 'drive');
+    const absFile = path.resolve(driveRoot, cleaned);
+    const drivePrefix = driveRoot.endsWith(path.sep) ? driveRoot : driveRoot + path.sep;
+    if (!absFile.startsWith(drivePrefix)) {
+      res.status(400).json({ error: 'Invalid file path' });
+      return;
+    }
+    if (!fs.existsSync(absFile)) {
+      res.status(404).json({ error: 'Document not found' });
+      return;
+    }
+
+    const stat = fs.statSync(absFile);
+    if (!stat.isFile()) {
+      res.status(400).json({ error: 'Target path is not a file' });
+      return;
+    }
+
+    const relPath = path.relative(driveRoot, absFile).split(path.sep).join('/');
+    const filename = path.basename(absFile);
+    const ext = path.extname(filename).toLowerCase();
+    const size_bytes = stat.size;
+    const downloadUrl = '/media/docs/drive/' + relPath.split('/').map((s) => encodeURIComponent(s)).join('/');
+    const base = { relPath, filename, ext, size_bytes, downloadUrl };
+
+    if (ext === '.pdf') {
+      let xfaWarning = false;
+      try {
+        const buf = fs.readFileSync(absFile);
+        xfaWarning = buf.includes('/NeedsRendering') || buf.includes('/XFA');
+      } catch {
+        xfaWarning = false;
+      }
+      res.json({ ...base, kind: 'pdf', xfaWarning });
+      return;
+    }
+    if (['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext)) {
+      res.json({ ...base, kind: 'image' });
+      return;
+    }
+    if (['.mp4', '.webm'].includes(ext)) {
+      res.json({ ...base, kind: 'video' });
+      return;
+    }
+    if (['.txt', '.md', '.json', '.log'].includes(ext)) {
+      try {
+        const MAX_TEXT_BYTES = 256 * 1024;
+        const buf = fs.readFileSync(absFile);
+        const truncated = buf.length > MAX_TEXT_BYTES;
+        const text = (truncated ? buf.subarray(0, MAX_TEXT_BYTES) : buf).toString('utf8');
+        res.json({ ...base, kind: 'text', text, truncated });
+      } catch {
+        res.json({
+          ...base,
+          kind: 'unsupported',
+          reason: 'Unable to read this text file inline. Please download it instead.',
+        });
+      }
+      return;
+    }
+    if (ext === '.docx') {
+      try {
+        const buf = fs.readFileSync(absFile);
+        const result = await mammoth.convertToHtml({ buffer: buf });
+        const html = sanitizeRichHtml(result.value || '');
+        res.json({ ...base, kind: 'docx', html });
+      } catch {
+        res.json({
+          ...base,
+          kind: 'unsupported',
+          reason: 'Could not render this Word document inline. Please download it to open locally.',
+        });
+      }
+      return;
+    }
+    if (['.xlsx', '.xls', '.csv'].includes(ext)) {
+      try {
+        const MAX_ROWS = 500;
+        const MAX_COLS = 50;
+        const buf = fs.readFileSync(absFile);
+        const wb = XLSX.read(buf, { type: 'buffer', cellDates: true });
+        const sheets = wb.SheetNames.map((name) => {
+          const sheet = wb.Sheets[name];
+          const rawRows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+            header: 1,
+            defval: '',
+            blankrows: false,
+            raw: false,
+          });
+          const totalRows = rawRows.length;
+          const truncated = totalRows > MAX_ROWS;
+          const sliced = rawRows.slice(0, MAX_ROWS).map((row) =>
+            (Array.isArray(row) ? row : []).slice(0, MAX_COLS).map((cell) => String(cell ?? '').trim())
+          );
+          // Determine last non-empty column across visible rows
+          let maxCol = 0;
+          for (const r of sliced) {
+            for (let c = r.length - 1; c >= 0; c--) {
+              if (r[c] !== '') {
+                if (c + 1 > maxCol) maxCol = c + 1;
+                break;
+              }
+            }
+          }
+          const rows =
+            maxCol === 0
+              ? []
+              : sliced
+                  .map((r) => {
+                    const out = r.slice(0, maxCol);
+                    while (out.length < maxCol) out.push('');
+                    return out;
+                  })
+                  .filter((r) => r.some((cell) => cell !== ''));
+          return { name, rows, totalRows, truncated };
+        });
+        res.json({ ...base, kind: 'sheet', sheets });
+      } catch {
+        res.json({
+          ...base,
+          kind: 'unsupported',
+          reason: 'Could not render this spreadsheet inline. Please download it to open locally.',
+        });
+      }
+      return;
+    }
+
+    res.json({
+      ...base,
+      kind: 'unsupported',
+      reason: 'Inline preview is not supported for this file format. Please download to view locally.',
     });
   });
 

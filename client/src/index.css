@@ -199,6 +199,33 @@
   display: block;
 }
 
+/* Document Preview (.docx) table & prose polish */
+.doc-preview-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.925rem;
+  line-height: 1.55;
+}
+.doc-preview-prose th,
+.doc-preview-prose td {
+  border: 1px solid #DDD6CC;
+  padding: 0.55rem 0.75rem;
+  vertical-align: top;
+  text-align: left;
+}
+.doc-preview-prose th {
+  background: #F5F1EA;
+  font-weight: 600;
+  color: #181715;
+}
+.doc-preview-prose tr:nth-child(even) td {
+  background: #FCFBF8;
+}
+.doc-preview-prose img {
+  cursor: default;
+}
+
 /* TipTap editor styling */
 .tiptap {
   min-height: 420px;

@@ -4,10 +4,13 @@ import {
   ChevronRight,
   ClipboardList,
   Cloud,
+  Download,
   ExternalLink,
+  Eye,
   File,
   FileSpreadsheet,
   FileText,
+  Film,
   Folder,
   FolderOpen,
   HardDrive,
@@ -25,6 +28,7 @@ import {
   type CouncilDriveNode,
   type CouncilPortalStatus,
 } from '../../lib/api';
+import { DocumentPreviewModal } from '../../components/DocumentPreviewModal';
 import { useI18n } from '../../lib/i18n';
 
 interface CouncilPortalViewProps {
@@ -32,72 +36,70 @@ interface CouncilPortalViewProps {
   onAccessChanged: () => void;
 }
 
-function driveFileUrl(relPath: string): string {
-  return '/media/docs/drive/' + relPath.split('/').map((s) => encodeURIComponent(s)).join('/');
-}
-
 const REGISTRATION_DOCS = [
   {
     title: 'Certificate of Incorporation',
     date: '2017-11-24',
-    href: driveFileUrl('1_Reg-n-Annual-Return/1_Registration_Nov2017/11_HAWC_Certificate of Incorporation_2017.11.24.pdf'),
+    relPath: '1_Reg-n-Annual-Return/1_Registration_Nov2017/11_HAWC_Certificate of Incorporation_2017.11.24.pdf',
   },
   {
     title: 'Notice of Address',
     date: '2017-11-24',
-    href: driveFileUrl('1_Reg-n-Annual-Return/1_Registration_Nov2017/12_HAWC_Notice of Address_2017.11.24.pdf'),
+    relPath: '1_Reg-n-Annual-Return/1_Registration_Nov2017/12_HAWC_Notice of Address_2017.11.24.pdf',
   },
   {
     title: 'Application Form',
     date: '2017-11-24',
-    href: driveFileUrl('1_Reg-n-Annual-Return/1_Registration_Nov2017/13_HAWC_Application Form_2017.11.24.pdf'),
+    relPath: '1_Reg-n-Annual-Return/1_Registration_Nov2017/13_HAWC_Application Form_2017.11.24.pdf',
   },
   {
     title: 'NAICS Alberta Reservation Report',
     date: '2017-11-24',
-    href: driveFileUrl('1_Reg-n-Annual-Return/1_Registration_Nov2017/14_HAWC_NAICS Alberta Reservation Report_2017.11.24.pdf'),
+    relPath: '1_Reg-n-Annual-Return/1_Registration_Nov2017/14_HAWC_NAICS Alberta Reservation Report_2017.11.24.pdf',
   },
   {
     title: 'Association Bylaws',
     date: '2017-11-24',
-    href: driveFileUrl('1_Reg-n-Annual-Return/1_Registration_Nov2017/15_HAWC_Bylaws_2017.11.24.pdf'),
+    relPath: '1_Reg-n-Annual-Return/1_Registration_Nov2017/15_HAWC_Bylaws_2017.11.24.pdf',
   },
   {
     title: 'Corporate Non-Profit Search',
     date: '2018-03-09',
-    href: driveFileUrl('1_Reg-n-Annual-Return/1_Registration_Nov2017/16_HAWC_Corporation Non-profit Search_2018.03.09.pdf'),
+    relPath: '1_Reg-n-Annual-Return/1_Registration_Nov2017/16_HAWC_Corporation Non-profit Search_2018.03.09.pdf',
   },
 ];
 
-const TEAM_ROSTER_URL = driveFileUrl('0_Admin/HAWC Team Roster & Schedule 2020-2025.xlsx');
+const TEAM_ROSTER_REL_PATH = '0_Admin/HAWC Team Roster & Schedule 2020-2025.xlsx';
 
 const ANNUAL_RETURNS: Array<{
   year: string;
   label: string;
   note?: string;
-  href?: string;
+  relPath?: string;
   localFolder?: string;
 }> = [
   {
     year: '2018',
     label: 'Society Annual Return — 30 Nov 2018',
-    href: driveFileUrl('1_Reg-n-Annual-Return/3_Society_Annual_Return_Filed/HAWC_Society_Annual_Return_2018.11.30.pdf'),
+    relPath: '1_Reg-n-Annual-Return/3_Society_Annual_Return_Filed/HAWC_Society_Annual_Return_2018.11.30.pdf',
   },
   {
     year: '2019',
     label: 'Society Annual Return — 30 Nov 2019',
-    href: driveFileUrl('1_Reg-n-Annual-Return/3_Society_Annual_Return_Filed/HAWC_Society_Annual_Return_2019.11.30.pdf'),
+    note: 'Signed & scanned filing copy (browser-ready PDF)',
+    relPath: '1_Reg-n-Annual-Return/4 Society Revival (Completed 2022.7.8)/2022.6.15 Submitted/HAWC_Society_Annual_Return_2019.11.30.pdf',
   },
   {
     year: '2020',
     label: 'Society Annual Return — 30 Nov 2020',
-    href: driveFileUrl('1_Reg-n-Annual-Return/3_Society_Annual_Return_Filed/HAWC_Society_Annual_Return_2020.11.30.pdf'),
+    note: 'Signed & scanned filing copy (browser-ready PDF)',
+    relPath: '1_Reg-n-Annual-Return/4 Society Revival (Completed 2022.7.8)/2022.6.15 Submitted/HAWC_Society_Annual_Return_2020.11.30.pdf',
   },
   {
     year: '2021',
     label: 'Society Annual Return — 30 Nov 2021',
     note: 'Mailed & emailed to Service Alberta (2022-01-03)',
-    href: driveFileUrl('1_Reg-n-Annual-Return/3_Society_Annual_Return_Filed/HAWC_Society_Annual_Return_2021.11.30.pdf'),
+    relPath: '1_Reg-n-Annual-Return/3_Society_Annual_Return_Filed/HAWC_Society_Annual_Return_2021.11.30.pdf',
   },
   {
     year: '2022',
@@ -161,6 +163,7 @@ function fileIcon(ext?: string) {
   const e = (ext || '').toLowerCase();
   if (['.xlsx', '.xls', '.csv'].includes(e)) return <FileSpreadsheet className="h-4 w-4 text-emerald-700 shrink-0" />;
   if (['.jpg', '.jpeg', '.png', '.gif', '.webp'].includes(e)) return <ImageIcon className="h-4 w-4 text-sky-700 shrink-0" />;
+  if (['.mp4', '.webm'].includes(e)) return <Film className="h-4 w-4 text-amber-700 shrink-0" />;
   if (['.pdf', '.doc', '.docx', '.txt'].includes(e)) return <FileText className="h-4 w-4 text-[#C42026] shrink-0" />;
   return <File className="h-4 w-4 text-[#6B655D] shrink-0" />;
 }
@@ -181,6 +184,7 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
   const [treeLoading, setTreeLoading] = useState(false);
   const [currentFolderPath, setCurrentFolderPath] = useState('');
   const [fileQuery, setFileQuery] = useState('');
+  const [previewRelPath, setPreviewRelPath] = useState<string | null>(null);
   const explorerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -388,13 +392,14 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
               ? '请理事成员及时更新 Team Roster 通讯名册及年度活动排期表。'
               : 'Council members: please keep your details updated in the Team Roster and Annual Schedule workbook.'}
           </p>
-          <a
-            href={TEAM_ROSTER_URL}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors"
+          <button
+            type="button"
+            onClick={() => setPreviewRelPath(TEAM_ROSTER_REL_PATH)}
+            className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
             HAWC Team Roster &amp; Schedule 2020-2025.xlsx
-          </a>
+          </button>
         </section>
 
         <section className="rounded-2xl border border-[#E6E1D9] bg-white p-6 sm:p-7">
@@ -561,14 +566,15 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
                       </div>
                     </button>
                   ) : (
-                    <a
+                    <div
                       key={node.relPath}
-                      href={node.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-[#FAF8F5] transition-colors group"
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[#FAF8F5] transition-colors group"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewRelPath(node.relPath)}
+                        className="flex min-w-0 flex-1 items-center gap-3 py-0.5 text-left cursor-pointer"
+                      >
                         {fileIcon(node.ext)}
                         <div className="min-w-0">
                           <div className="text-sm font-medium text-[#181715] group-hover:text-[#C42026] truncate">
@@ -578,11 +584,33 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
                             <div className="text-[11px] text-[#8A8379] truncate">{node.relPath}</div>
                           )}
                         </div>
+                      </button>
+                      <div className="flex shrink-0 items-center gap-3">
+                        <span className="text-xs text-[#7B746B] tabular-nums">
+                          {formatBytes(node.size_bytes || 0)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewRelPath(node.relPath)}
+                          title={zh ? '在线预览' : 'Preview'}
+                          aria-label={`${zh ? '预览' : 'Preview'} ${node.name}`}
+                          className="rounded-lg p-1.5 text-[#7B746B] hover:bg-[#EFEBE4] hover:text-[#C42026] transition-colors cursor-pointer"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                        {node.url && (
+                          <a
+                            href={node.url}
+                            download={node.name}
+                            title={zh ? '下载文件' : 'Download'}
+                            aria-label={`${zh ? '下载' : 'Download'} ${node.name}`}
+                            className="rounded-lg p-1.5 text-[#7B746B] hover:bg-[#EFEBE4] hover:text-[#181715] transition-colors"
+                          >
+                            <Download className="h-4 w-4" />
+                          </a>
+                        )}
                       </div>
-                      <span className="shrink-0 text-xs text-[#7B746B] tabular-nums">
-                        {formatBytes(node.size_bytes || 0)}
-                      </span>
-                    </a>
+                    </div>
                   )
                 )}
               </div>
@@ -629,12 +657,11 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
         </h2>
         <div className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           {REGISTRATION_DOCS.map((doc) => (
-            <a
-              key={doc.href}
-              href={doc.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex items-start gap-3.5 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-4 hover:border-[#C42026] hover:bg-white transition-colors"
+            <button
+              key={doc.relPath}
+              type="button"
+              onClick={() => setPreviewRelPath(doc.relPath)}
+              className="group flex items-start gap-3.5 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-4 text-left hover:border-[#C42026] hover:bg-white transition-colors cursor-pointer"
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FDF2F2] text-[#C42026]">
                 <FileText className="h-5 w-5" />
@@ -645,7 +672,7 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
                 </div>
                 <div className="mt-1 text-xs text-[#7B746B] tabular-nums">PDF · {doc.date}</div>
               </div>
-            </a>
+            </button>
           ))}
         </div>
       </section>
@@ -667,16 +694,15 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
                 </div>
                 {item.note && <div className="mt-1 text-xs text-[#6B655D]">{item.note}</div>}
               </div>
-              {item.href ? (
-                <a
-                  href={item.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026]"
+              {item.relPath ? (
+                <button
+                  type="button"
+                  onClick={() => setPreviewRelPath(item.relPath!)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] cursor-pointer"
                 >
                   <FileText className="h-3.5 w-3.5" />
-                  {zh ? '查看 PDF' : 'View PDF'}
-                </a>
+                  {zh ? '在线预览 PDF' : 'Preview PDF'}
+                </button>
               ) : item.localFolder ? (
                 <div className="flex flex-wrap items-center gap-2">
                   {showLocal && (
@@ -770,6 +796,8 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
           </div>
         </div>
       </section>
+
+      <DocumentPreviewModal relPath={previewRelPath} onClose={() => setPreviewRelPath(null)} />
     </div>
   );
 }

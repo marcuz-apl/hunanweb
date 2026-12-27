@@ -6,6 +6,7 @@ import path from 'node:path';
 import type http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import type { DatabaseSync } from 'node:sqlite';
+import * as XLSX from 'xlsx';
 import { openDatabase } from '../src/db.js';
 import { seedDatabase } from '../src/seed.js';
 import { createApp } from '../src/app.js';
@@ -27,9 +28,22 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     const dbPath = path.join(tmpDir, 'assoc.db');
     tmpMediaDir = path.join(tmpDir, 'media');
     fs.mkdirSync(path.join(tmpMediaDir, 'docs', 'drive', '0_Admin'), { recursive: true });
-    fs.writeFileSync(path.join(tmpMediaDir, 'docs', 'drive', '0_Admin', 'roster.xlsx'), 'XLSX-TEST');
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([
+      ['Name', 'Role'],
+      ['Rena Hu', 'President'],
+    ]);
+    XLSX.utils.book_append_sheet(wb, ws, 'Roster');
+    const xlsxBuf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+    fs.writeFileSync(path.join(tmpMediaDir, 'docs', 'drive', '0_Admin', 'roster.xlsx'), xlsxBuf);
+    fs.writeFileSync(path.join(tmpMediaDir, 'docs', 'drive', '0_Admin', 'notes.txt'), 'Hello Council');
+    fs.writeFileSync(path.join(tmpMediaDir, 'docs', 'drive', '0_Admin', 'slides.pptx'), 'PPTX-BYTES');
     fs.mkdirSync(path.join(tmpMediaDir, 'docs', 'drive', '1_Reg-n-Annual-Return'), { recursive: true });
-    fs.writeFileSync(path.join(tmpMediaDir, 'docs', 'drive', '1_Reg-n-Annual-Return', 'secret.pdf'), 'PDF-TEST');
+    fs.writeFileSync(path.join(tmpMediaDir, 'docs', 'drive', '1_Reg-n-Annual-Return', 'secret.pdf'), '%PDF-1.7\nnormal');
+    fs.writeFileSync(
+      path.join(tmpMediaDir, 'docs', 'drive', '1_Reg-n-Annual-Return', 'xfa.pdf'),
+      '%PDF-1.7\n/NeedsRendering true\n'
+    );
 
     seedDatabase({ dbPath, rawDir, mediaDir: realMediaDir, adminPassword: 'admin-test-password' });
     db = openDatabase(dbPath);
@@ -220,7 +234,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     };
     assert.equal(adminAccessJson.docsSource, 'both');
     assert.equal(adminAccessJson.driveAccount, 'HunanAsso@gmail.com');
-    assert.equal(adminAccessJson.localFileCount, 2);
+    assert.equal(adminAccessJson.localFileCount, 5);
 
     const switchDriveRes = await fetch(`${baseUrl}/api/admin/council-access/docs-settings`, {
       method: 'PUT',
@@ -264,6 +278,50 @@ describe('Association modules: Council cards, Member Registrations, and Council 
       headers: { Cookie: adminCookie },
     });
     assert.equal(adminPdf.status, 200);
+
+    // 7. Inline Document Preview API enforces auth, blocks traversal, parses XLSX/TXT/PDF(XFA), and falls back for PPTX
+    const unauthPreview = await fetch(`${baseUrl}/api/public/council-portal/preview?path=0_Admin/roster.xlsx`);
+    assert.equal(unauthPreview.status, 401);
+
+    const traversalPreview = await fetch(`${baseUrl}/api/public/council-portal/preview?path=../secret.txt`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(traversalPreview.status, 400);
+
+    const xlsxPreview = await fetch(`${baseUrl}/api/public/council-portal/preview?path=0_Admin/roster.xlsx`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(xlsxPreview.status, 200);
+    const xlsxJson = (await xlsxPreview.json()) as {
+      kind: string;
+      sheets: Array<{ name: string; rows: string[][] }>;
+    };
+    assert.equal(xlsxJson.kind, 'sheet');
+    assert.equal(xlsxJson.sheets[0].name, 'Roster');
+    assert.equal(xlsxJson.sheets[0].rows[1][0], 'Rena Hu');
+
+    const txtPreview = await fetch(`${baseUrl}/api/public/council-portal/preview?path=0_Admin/notes.txt`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(txtPreview.status, 200);
+    const txtJson = (await txtPreview.json()) as { kind: string; text: string };
+    assert.equal(txtJson.kind, 'text');
+    assert.equal(txtJson.text, 'Hello Council');
+
+    const xfaPreview = await fetch(`${baseUrl}/api/public/council-portal/preview?path=1_Reg-n-Annual-Return/xfa.pdf`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(xfaPreview.status, 200);
+    const xfaJson = (await xfaPreview.json()) as { kind: string; xfaWarning: boolean };
+    assert.equal(xfaJson.kind, 'pdf');
+    assert.equal(xfaJson.xfaWarning, true);
+
+    const pptxPreview = await fetch(`${baseUrl}/api/public/council-portal/preview?path=0_Admin/slides.pptx`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(pptxPreview.status, 200);
+    const pptxJson = (await pptxPreview.json()) as { kind: string };
+    assert.equal(pptxJson.kind, 'unsupported');
   });
 
   it('accepts public Contact Us messages and manages them in Admin Messages inbox', async () => {
