@@ -55,21 +55,21 @@ export function GalleryPage({ site }: GalleryPageProps) {
   const photoItems = tab === 'image' ? data?.items || [] : [];
 
   return (
-    <div>
+    <div className="border-b border-[#E2D8C8] bg-[#EFE7DA] text-[#181715]">
       {/* Gallery Header */}
-      <section className={tab === 'video' ? 'bg-[#141312] text-white' : 'border-b border-[#E6E1D9] bg-[#FAF8F5]'}>
+      <section className="border-b border-[#E2D8C8]/75">
         <div className="mx-auto w-full max-w-[1680px] px-4 py-12 sm:px-8 lg:px-12 xl:px-16">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div>
-              <h1 className={`font-editorial text-4xl font-semibold ${tab === 'video' ? 'text-white' : 'text-[#181715]'}`}>
+              <h1 className="font-editorial text-4xl font-semibold text-[#181715]">
                 {tab === 'video' ? t.gallery.videoTitle : t.gallery.photoTitle}
               </h1>
-              <p className={`mt-2 text-sm sm:text-base ${tab === 'video' ? 'text-[#B5AEA4]' : 'text-[#5E5952]'}`}>
+              <p className="mt-2 text-sm sm:text-base text-[#5E574E]">
                 {tab === 'video' ? t.gallery.videoDesc : t.gallery.photoDesc}
               </p>
             </div>
 
-            <div className="inline-flex rounded-full border border-[#D8D1C6]/30 bg-black/5 p-1 self-start">
+            <div className="inline-flex self-start rounded-full border border-[#D8CFC2] bg-white/90 p-1 shadow-2xs">
               <button
                 type="button"
                 onClick={() => setParams({ tab: 'video', page: null })}
@@ -88,9 +88,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
                 className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
                   tab === 'image'
                     ? 'bg-[#181715] text-white'
-                    : tab === 'video'
-                      ? 'text-[#C8C2B8] hover:text-white'
-                      : 'text-[#4A4640] hover:text-[#181715]'
+                    : 'text-[#4A4640] hover:text-[#181715]'
                 }`}
               >
                 <ImageIcon className="h-4 w-4" />
@@ -107,9 +105,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
               className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 !year
                   ? 'bg-[#C42026] text-white'
-                  : tab === 'video'
-                    ? 'border border-white/15 text-[#D2CCC2] hover:bg-white/10'
-                    : 'border border-[#E2DCD2] bg-white text-[#4A4640] hover:border-[#181715]'
+                  : 'border border-[#DDD3C5] bg-white/90 text-[#4A4640] hover:border-[#181715] hover:text-[#181715]'
               }`}
             >
               {t.gallery.allYears}
@@ -122,9 +118,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
                 className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer tabular-nums ${
                   year === y.year
                     ? 'bg-[#C42026] text-white'
-                    : tab === 'video'
-                      ? 'border border-white/15 text-[#D2CCC2] hover:bg-white/10'
-                      : 'border border-[#E2DCD2] bg-white text-[#4A4640] hover:border-[#181715]'
+                    : 'border border-[#DDD3C5] bg-white/90 text-[#4A4640] hover:border-[#181715] hover:text-[#181715]'
                 }`}
               >
                 {y.year}
@@ -135,19 +129,19 @@ export function GalleryPage({ site }: GalleryPageProps) {
       </section>
 
       {/* Main Content */}
-      <section className={tab === 'video' ? 'bg-[#141312] pb-16 text-white' : 'py-12'}>
+      <section className="py-12 pb-16">
         <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-8 lg:px-12 xl:px-16">
           {loading ? (
             <div className="grid gap-8 lg:gap-10 sm:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3, 4, 5, 6].map((i) => (
                 <div
                   key={i}
-                  className={`aspect-video animate-pulse rounded-2xl ${tab === 'video' ? 'bg-white/10' : 'bg-[#EFEBE4]'}`}
+                  className="aspect-video animate-pulse rounded-2xl bg-[#E4DACB]"
                 />
               ))}
             </div>
           ) : !data || data.items.length === 0 ? (
-            <div className="py-16 text-center text-sm opacity-75">
+            <div className="py-16 text-center text-sm text-[#5E574E]">
               {tab === 'video' ? t.gallery.emptyVideos : t.gallery.emptyPhotos}
             </div>
           ) : tab === 'video' ? (
@@ -155,44 +149,44 @@ export function GalleryPage({ site }: GalleryPageProps) {
               {data.items.map((v) => (
                 <div
                   key={v.id}
-                  className="group overflow-hidden rounded-2xl border border-white/10 bg-[#1D1B19] hover:border-white/25 transition-colors"
+                  className="group overflow-hidden rounded-2xl border border-[#E2D8C8] bg-white shadow-xs transition-all hover:border-[#C42026]/40 hover:shadow-md"
                 >
                   <button
                     type="button"
                     onClick={() => setActiveVideo(v)}
-                    className="relative block aspect-video w-full overflow-hidden bg-black cursor-pointer"
+                    className="relative block aspect-video w-full overflow-hidden bg-[#2C2722] cursor-pointer"
                   >
                     {v.poster_path ? (
                       <img
                         src={v.poster_path}
                         alt={v.post_title || v.title}
                         loading="lazy"
-                        className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105 group-hover:opacity-100"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-[#25221F]">
-                        <Film className="h-10 w-10 text-white/30" />
+                      <div className="flex h-full w-full items-center justify-center bg-[#3A332D]">
+                        <Film className="h-10 w-10 text-white/40" />
                       </div>
                     )}
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/25 group-hover:bg-black/10 transition-colors">
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/15 group-hover:bg-black/5 transition-colors">
                       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#C42026] text-white shadow-lg transition-transform group-hover:scale-110">
                         <Play className="h-5 w-5 fill-current ml-0.5" />
                       </span>
                     </div>
                   </button>
-                  <div className="p-4">
-                    <div className="flex items-center justify-between gap-2 text-xs text-[#A39C92] tabular-nums">
+                  <div className="p-4.5">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#7B746B] tabular-nums">
                       <span>{fmtDate(v.post_date || v.uploaded_at)}</span>
                       {v.post_id && v.post_slug && (
                         <Link
                           to={`/post/${v.post_id}/${encodeURIComponent(v.post_slug)}`}
-                          className="inline-flex items-center gap-1 text-[#D8D2C8] hover:text-white"
+                          className="inline-flex items-center gap-1 font-medium text-[#5E574E] hover:text-[#C42026] transition-colors"
                         >
                           {t.gallery.storyLink} <ExternalLink className="h-3 w-3" />
                         </Link>
                       )}
                     </div>
-                    <h3 className="mt-1 font-editorial text-base font-semibold text-white line-clamp-1">
+                    <h3 className="mt-1 font-editorial text-base font-semibold text-[#181715] line-clamp-1 group-hover:text-[#C42026] transition-colors">
                       {v.post_title || v.title}
                     </h3>
                   </div>
@@ -206,7 +200,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
                   key={img.id}
                   type="button"
                   onClick={() => setLightboxIdx(idx)}
-                  className="group relative block w-full break-inside-avoid overflow-hidden rounded-xl border border-[#E6E1D9] bg-white cursor-zoom-in"
+                  className="group relative block w-full break-inside-avoid overflow-hidden rounded-xl border border-[#E2D8C8] bg-white shadow-xs cursor-zoom-in"
                 >
                   <img
                     src={img.file_path}
@@ -233,27 +227,19 @@ export function GalleryPage({ site }: GalleryPageProps) {
                 type="button"
                 disabled={data.page <= 1}
                 onClick={() => setParams({ page: String(data.page - 1) })}
-                className={`inline-flex items-center gap-1 rounded-full border px-4 py-2 text-sm font-medium disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed ${
-                  tab === 'video'
-                    ? 'border-white/20 text-white hover:bg-white/10'
-                    : 'border-[#DFD9D0] bg-white text-[#181715] hover:border-[#181715]'
-                }`}
+                className="inline-flex items-center gap-1 rounded-full border border-[#D4C8B8] bg-white px-4 py-2 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
                 <ChevronLeft className="h-4 w-4" />
                 {t.archive.previous}
               </button>
-              <span className="px-4 text-sm opacity-80 tabular-nums">
+              <span className="px-4 text-sm text-[#4A453E] tabular-nums">
                 {t.archive.pageOf(data.page, data.totalPages)}
               </span>
               <button
                 type="button"
                 disabled={data.page >= data.totalPages}
                 onClick={() => setParams({ page: String(data.page + 1) })}
-                className={`inline-flex items-center gap-1 rounded-full border px-4 py-2 text-sm font-medium disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed ${
-                  tab === 'video'
-                    ? 'border-white/20 text-white hover:bg-white/10'
-                    : 'border-[#DFD9D0] bg-white text-[#181715] hover:border-[#181715]'
-                }`}
+                className="inline-flex items-center gap-1 rounded-full border border-[#D4C8B8] bg-white px-4 py-2 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
                 {t.archive.next}
                 <ChevronRight className="h-4 w-4" />
