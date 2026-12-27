@@ -16,11 +16,12 @@ function safeDiskFilename(originalName: string): string {
   const ext = path.extname(originalName).toLowerCase();
   const base = path
     .basename(originalName, path.extname(originalName))
-    .replace(/[<>:"/\\|?*\x00-\x1f\s]+/g, '-')
-    .replace(/-{2,}/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .toLowerCase()
+    .replace(/[<>:"/\\|?*\x00-\x1f\s\-]+/g, '_')
+    .replace(/_{2,}/g, '_')
+    .replace(/^_+|_+$/g, '')
     .slice(0, 80);
-  return `${base || 'upload'}-${Date.now().toString(36)}${ext}`;
+  return `${base || 'upload'}_${Date.now().toString(36)}${ext}`;
 }
 
 export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Router {

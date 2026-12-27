@@ -53,8 +53,8 @@ describe('SQLite3 archive seeder', () => {
 
         // VideoPress embed rewritten to local /media/video/YYYY/MM/
         const p698 = db.prepare('SELECT content_html FROM posts WHERE id = 698').get() as { content_html: string };
-        assert.ok(p698.content_html.includes('/media/video/2018/03/vid20180224201722.mp4'));
-        assert.ok(p698.content_html.includes('/media/video/2018/03/vid20180224201444.mp4'));
+        assert.ok(p698.content_html.includes('/media/video/2018/03/mom_far_away_part_2.mp4'));
+        assert.ok(p698.content_html.includes('/media/video/2018/03/mom_far_away_part_1.mp4'));
         assert.ok(!p698.content_html.includes('videos.files.wordpress.com'));
 
         // Zero leftover wp-content/uploads or videos.files.wordpress.com across all posts
