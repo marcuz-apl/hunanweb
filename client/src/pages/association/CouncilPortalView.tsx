@@ -362,7 +362,7 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
           <button
             type="button"
             onClick={handleLock}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#DDD7CE] px-4 py-2 text-xs font-medium text-[#4A4640] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#CFC7BC] bg-[#EAE3D8] px-4 py-2 text-xs font-semibold text-[#262320] shadow-xs hover:border-[#C42026] hover:bg-[#C42026] hover:text-white transition-colors cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             {access.isAdmin
