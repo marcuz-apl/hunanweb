@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ExternalLink, FilePlus2, Pencil, Search, Star, Trash2 } from 'lucide-react';
 import { api, formatDate, postPath, type PostSummary, type Taxonomy } from '../lib/api';
 
@@ -8,10 +8,14 @@ interface PostsListPageProps {
 }
 
 export function PostsListPage({ type }: PostsListPageProps) {
-  const [status, setStatus] = useState('');
-  const [category, setCategory] = useState('');
-  const [q, setQ] = useState('');
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+
+  const status = searchParams.get('status') || '';
+  const category = searchParams.get('category') || '';
+  const q = searchParams.get('q') || '';
+  const page = Math.max(1, Number(searchParams.get('page') || 1) || 1);
+
   const [items, setItems] = useState<PostSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -20,6 +24,27 @@ export function PostsListPage({ type }: PostsListPageProps) {
 
   const base = type === 'page' ? '/admin/pages' : '/admin/posts';
   const label = type === 'page' ? 'Pages' : 'Posts';
+  const currentListUrl = `${location.pathname}${location.search}`;
+
+  const updateQuery = (updates: Record<string, string | number | null>) => {
+    const next = new URLSearchParams(searchParams);
+    for (const [k, v] of Object.entries(updates)) {
+      if (v === null || v === '' || (k === 'page' && Number(v) <= 1)) {
+        next.delete(k);
+      } else {
+        next.set(k, String(v));
+      }
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(`admin_list_return_${type}`, currentListUrl);
+    } catch {
+      // ignore storage errors
+    }
+  }, [type, currentListUrl]);
 
   const load = async () => {
     setLoading(true);
@@ -35,14 +60,13 @@ export function PostsListPage({ type }: PostsListPageProps) {
       setItems(res.items);
       setTotal(res.total);
       setTotalPages(res.totalPages);
+      if (page > res.totalPages && res.totalPages >= 1) {
+        updateQuery({ page: res.totalPages });
+      }
     } finally {
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-    setPage(1);
-  }, [type]);
 
   useEffect(() => {
     if (type === 'post') {
@@ -74,6 +98,7 @@ export function PostsListPage({ type }: PostsListPageProps) {
         </div>
         <Link
           to={`${base}/new`}
+          state={{ returnTo: currentListUrl }}
           className="inline-flex items-center gap-2 rounded-xl bg-[#C42026] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#9E181D]"
         >
           <FilePlus2 className="h-4 w-4" />
@@ -93,10 +118,7 @@ export function PostsListPage({ type }: PostsListPageProps) {
             <button
               key={tab.label}
               type="button"
-              onClick={() => {
-                setStatus(tab.val);
-                setPage(1);
-              }}
+              onClick={() => updateQuery({ status: tab.val || null, page: null })}
               className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
                 status === tab.val
                   ? 'bg-[#181715] text-white'
@@ -110,10 +132,7 @@ export function PostsListPage({ type }: PostsListPageProps) {
           {type === 'post' && categories.length > 0 && (
             <select
               value={category}
-              onChange={(e) => {
-                setCategory(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => updateQuery({ category: e.target.value || null, page: null })}
               className="rounded-full border border-[#E2DCD2] bg-white px-3.5 py-1.5 text-xs text-[#3A3733]"
             >
               <option value="">All Categories</option>
@@ -131,10 +150,7 @@ export function PostsListPage({ type }: PostsListPageProps) {
           <input
             type="text"
             value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => updateQuery({ q: e.target.value || null, page: null })}
             placeholder={`Search ${label.toLowerCase()}...`}
             className="w-full rounded-xl border border-[#DDD7CE] bg-white py-2 pr-3 pl-9 text-sm focus:border-[#C42026] focus:outline-none"
           />
@@ -146,7 +162,7 @@ export function PostsListPage({ type }: PostsListPageProps) {
           <button
             type="button"
             disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
+            onClick={() => updateQuery({ page: page - 1 })}
             className="rounded-xl border border-[#DDD7CE] bg-white px-4 py-2 text-xs font-medium disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:border-[#181715]"
           >
             Previous
@@ -157,7 +173,7 @@ export function PostsListPage({ type }: PostsListPageProps) {
           <button
             type="button"
             disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
+            onClick={() => updateQuery({ page: page + 1 })}
             className="rounded-xl border border-[#DDD7CE] bg-white px-4 py-2 text-xs font-medium disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:border-[#181715]"
           >
             Next
@@ -215,6 +231,7 @@ export function PostsListPage({ type }: PostsListPageProps) {
                       <td className="px-4 py-3">
                         <Link
                           to={`${base}/${item.id}/edit`}
+                          state={{ returnTo: currentListUrl }}
                           className="font-medium text-[#181715] hover:text-[#C42026] line-clamp-1"
                         >
                           {item.title}
@@ -265,6 +282,7 @@ export function PostsListPage({ type }: PostsListPageProps) {
                           )}
                           <Link
                             to={`${base}/${item.id}/edit`}
+                            state={{ returnTo: currentListUrl }}
                             title="Edit"
                             className="rounded-lg p-1.5 text-[#6B655D] hover:bg-[#EFECE6] hover:text-[#181715]"
                           >

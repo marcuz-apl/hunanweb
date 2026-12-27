@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, Image as ImageIcon, Save, Trash2 } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Check, ExternalLink, Image as ImageIcon, Save, Trash2 } from 'lucide-react';
 import { api, postPath, type Taxonomy } from '../lib/api';
 import { TipTapEditor } from './TipTapEditor';
 import { MediaPickerModal } from './MediaPickerModal';
@@ -21,7 +21,17 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
+  const location = useLocation();
   const listBase = type === 'page' ? '/admin/pages' : '/admin/posts';
+  const returnTo =
+    (location.state as { returnTo?: string } | null)?.returnTo ||
+    (() => {
+      try {
+        return sessionStorage.getItem(`admin_list_return_${type}`) || listBase;
+      } catch {
+        return listBase;
+      }
+    })();
 
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
@@ -75,8 +85,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
   const toggleId = (list: number[], val: number) =>
     list.includes(val) ? list.filter((x) => x !== val) : [...list, val];
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const persistPost = async (returnAfterSave: boolean) => {
     if (!title.trim()) {
       alert('Title is required');
       return;
@@ -102,10 +111,18 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
       if (isEdit && id) {
         const res = await api.updateAdminPost(id, payload);
         setSlug(res.post.slug);
+        if (returnAfterSave) {
+          navigate(returnTo);
+          return;
+        }
         setMessage('Saved changes.');
       } else {
         const res = await api.createAdminPost(payload);
-        navigate(`${listBase}/${res.post.id}/edit`, { replace: true });
+        if (returnAfterSave) {
+          navigate(returnTo);
+          return;
+        }
+        navigate(`${listBase}/${res.post.id}/edit`, { replace: true, state: { returnTo } });
       }
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Save failed');
@@ -114,10 +131,15 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
     }
   };
 
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await persistPost(true);
+  };
+
   const handleDelete = async () => {
     if (!id || !confirm(`Delete "${title}" permanently?`)) return;
     await api.deleteAdminPost(id);
-    navigate(listBase);
+    navigate(returnTo);
   };
 
   if (loading) {
@@ -136,7 +158,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
-            to={listBase}
+            to={returnTo}
             className="rounded-xl border border-[#DDD7CE] bg-white p-2 text-[#4A4640] hover:border-[#181715]"
             aria-label="Back to list"
           >
@@ -172,12 +194,21 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
             </button>
           )}
           <button
+            type="button"
+            disabled={saving}
+            onClick={() => persistPost(false)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-white px-4 py-2 text-sm font-medium text-[#181715] hover:border-[#181715] disabled:opacity-60 cursor-pointer"
+          >
+            <Check className="h-4 w-4" />
+            Save
+          </button>
+          <button
             type="submit"
             disabled={saving}
             className="inline-flex items-center gap-2 rounded-xl bg-[#C42026] px-5 py-2 text-sm font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 cursor-pointer"
           >
             <Save className="h-4 w-4" />
-            {saving ? 'Saving...' : 'Save'}
+            {saving ? 'Saving...' : 'Save & Return'}
           </button>
         </div>
       </div>
