@@ -235,36 +235,36 @@ export function PostPage() {
           </section>
         )}
 
-        {/* Prev / Next Navigation */}
+        {/* Newer (Left) / Older (Right) Navigation */}
         {(prev || next) && (
           <nav className="mt-14 grid gap-4 border-t border-[#E6E1D9] pt-8 sm:grid-cols-2">
-            {prev ? (
+            {next ? (
               <Link
-                to={postPath(prev)}
+                to={postPath(next)}
                 className="group flex flex-col justify-between rounded-2xl border border-[#E6E1D9] bg-white p-5 hover:border-[#C42026]/50 transition-colors"
               >
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-[#7B746B]">
                   <ChevronLeft className="h-3.5 w-3.5" />
-                  {t.post.olderStory} · {fmtDate(prev.published_at)}
+                  {t.post.newerStory} · {fmtDate(next.published_at)}
                 </span>
                 <span className="mt-2 font-editorial text-base font-semibold text-[#181715] group-hover:text-[#C42026] line-clamp-2">
-                  {prev.title}
+                  {next.title}
                 </span>
               </Link>
             ) : (
               <div />
             )}
-            {next && (
+            {prev && (
               <Link
-                to={postPath(next)}
+                to={postPath(prev)}
                 className="group flex flex-col justify-between rounded-2xl border border-[#E6E1D9] bg-white p-5 text-right hover:border-[#C42026]/50 transition-colors"
               >
                 <span className="inline-flex items-center justify-end gap-1 text-xs font-medium text-[#7B746B]">
-                  {t.post.newerStory} · {fmtDate(next.published_at)}
+                  {t.post.olderStory} · {fmtDate(prev.published_at)}
                   <ChevronRight className="h-3.5 w-3.5" />
                 </span>
                 <span className="mt-2 font-editorial text-base font-semibold text-[#181715] group-hover:text-[#C42026] line-clamp-2">
-                  {next.title}
+                  {prev.title}
                 </span>
               </Link>
             )}
