@@ -149,12 +149,12 @@ export function ContactSection() {
                   {zh ? '留言内容 *' : 'Message *'}
                 </label>
                 <textarea
-                  rows={7}
+                  rows={4}
                   required
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={zh ? '请输入您想咨询或分享的内容...' : 'How can we help?'}
-                  className="mt-1.5 min-h-[200px] w-full flex-1 resize-none rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-3 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  className="mt-1.5 min-h-[120px] w-full flex-1 resize-none rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-3 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
                 />
               </div>
 
@@ -178,9 +178,9 @@ export function ContactSection() {
           )}
         </div>
 
-        {/* Right Card: Square Inline Google Maps (Calgary) + Direct Contact Strip */}
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white lg:col-span-5">
-          <div className="relative aspect-square w-full bg-[#EFEBE4]">
+        {/* Right Card: Square Card (Google Maps + Direct Contact Strip combined = square) */}
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white lg:col-span-5 lg:aspect-square">
+          <div className="relative min-h-[280px] flex-1 bg-[#EFEBE4]">
             <iframe
               title="Calgary, Alberta — Western Canada Hunan Association"
               src="https://maps.google.com/maps?q=Calgary,%20AB,%20Canada&t=&z=11&ie=UTF8&iwloc=&output=embed"
@@ -190,45 +190,30 @@ export function ContactSection() {
             />
           </div>
 
-          <div className="grid gap-4 border-t border-[#EFEBE4] bg-[#FAF8F5] p-5 sm:grid-cols-3">
-            <div className="flex items-start gap-2">
+          <div className="grid shrink-0 gap-4 border-t border-[#EFEBE4] bg-[#FAF8F5] px-6 py-4 sm:grid-cols-2">
+            <div className="flex items-start gap-2.5">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C42026]" />
               <div className="min-w-0">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7B746B]">
                   {zh ? '所在地' : 'Location'}
                 </div>
-                <div className="mt-0.5 text-[13px] font-medium text-[#181715]">
-                  {zh ? '加拿大 · 卡尔加里' : 'Calgary, AB'}
+                <div className="mt-0.5 text-sm font-medium text-[#181715]">
+                  {zh ? '加拿大 · 卡尔加里' : 'Calgary, Alberta'}
                 </div>
               </div>
             </div>
 
-            <div className="flex items-start gap-2">
+            <div className="flex items-start gap-2.5">
               <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#C42026]" />
               <div className="min-w-0">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7B746B]">
-                  {zh ? '综合咨询' : 'General'}
+                  {zh ? '联系邮箱' : 'Email'}
                 </div>
                 <a
                   href="mailto:info@hunan.ca"
-                  className="mt-0.5 block truncate text-[13px] font-medium text-[#181715] hover:text-[#C42026] transition-colors"
+                  className="mt-0.5 block truncate text-sm font-medium text-[#181715] hover:text-[#C42026] transition-colors"
                 >
                   info@hunan.ca
-                </a>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2">
-              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#C42026]" />
-              <div className="min-w-0">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7B746B]">
-                  {zh ? '财务与会费' : 'Finance'}
-                </div>
-                <a
-                  href="mailto:finance@hunan.ca"
-                  className="mt-0.5 block truncate text-[13px] font-medium text-[#181715] hover:text-[#C42026] transition-colors"
-                >
-                  finance@hunan.ca
                 </a>
               </div>
             </div>
