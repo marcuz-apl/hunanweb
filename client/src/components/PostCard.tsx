@@ -5,7 +5,7 @@ import { useI18n } from '../lib/i18n';
 
 interface PostCardProps {
   post: PostSummary;
-  variant?: 'standard' | 'lead' | 'compact';
+  variant?: 'standard' | 'lead' | 'compact' | 'minimal';
 }
 
 export function PostCard({ post, variant = 'standard' }: PostCardProps) {
@@ -74,7 +74,7 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
             <h3 className="mt-3 font-editorial text-2xl font-semibold leading-snug text-[#181715] group-hover:text-[#C42026] transition-colors">
               {post.title}
             </h3>
-            <p className="mt-3 text-sm leading-relaxed text-[#5E5952] line-clamp-4">{post.excerpt}</p>
+            <p className="mt-3 text-sm leading-relaxed text-[#5E5952] line-clamp-2">{post.excerpt}</p>
           </div>
           <div className="mt-6 flex items-center justify-between border-t border-[#F0ECE5] pt-4 text-xs font-medium text-[#6B655D]">
             <span className="inline-flex items-center gap-1 tabular-nums">
@@ -87,6 +87,8 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
       </Link>
     );
   }
+
+  const isMinimal = variant === 'minimal';
 
   return (
     <Link
@@ -107,7 +109,7 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
           </div>
         )}
       </div>
-      <div className="flex flex-1 flex-col justify-between p-6">
+      <div className={`flex flex-1 flex-col justify-between ${isMinimal ? 'p-5 sm:p-6' : 'p-6'}`}>
         <div>
           <div className="flex items-center justify-between gap-2 text-xs text-[#6B655D]">
             {primaryCat ? (
@@ -122,14 +124,16 @@ export function PostCard({ post, variant = 'standard' }: PostCardProps) {
           <h3 className="mt-3 font-editorial text-lg font-semibold leading-snug text-[#181715] group-hover:text-[#C42026] transition-colors line-clamp-2">
             {post.title}
           </h3>
-          {post.excerpt && (
+          {!isMinimal && post.excerpt && (
             <p className="mt-2 text-sm leading-relaxed text-[#5E5952] line-clamp-3">{post.excerpt}</p>
           )}
         </div>
-        <div className="mt-4 flex items-center justify-between pt-3 text-xs text-[#7B746B]">
-          <span className="tabular-nums">{t.card.minRead(post.reading_minutes)}</span>
-          <span className="font-medium text-[#181715] group-hover:text-[#C42026] transition-colors">{t.card.read}</span>
-        </div>
+        {!isMinimal && (
+          <div className="mt-4 flex items-center justify-between pt-3 text-xs text-[#7B746B]">
+            <span className="tabular-nums">{t.card.minRead(post.reading_minutes)}</span>
+            <span className="font-medium text-[#181715] group-hover:text-[#C42026] transition-colors">{t.card.read}</span>
+          </div>
+        )}
       </div>
     </Link>
   );

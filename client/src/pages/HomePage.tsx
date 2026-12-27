@@ -96,7 +96,7 @@ export function HomePage({ site }: HomePageProps) {
     ...(data?.recent || []).filter((p) => p.id !== data?.featured?.id),
   ];
   const leadPost = allStories[0] || null;
-  const gridPosts = allStories.slice(1, 7);
+  const gridPosts = allStories.slice(1, 4);
 
   return (
     <div>
@@ -233,7 +233,7 @@ export function HomePage({ site }: HomePageProps) {
             {leadPost && <PostCard post={leadPost} variant="lead" />}
             <div className="grid gap-8 lg:gap-10 sm:grid-cols-2 lg:grid-cols-3">
               {gridPosts.map((p) => (
-                <PostCard key={p.id} post={p} />
+                <PostCard key={p.id} post={p} variant="minimal" />
               ))}
             </div>
           </div>
