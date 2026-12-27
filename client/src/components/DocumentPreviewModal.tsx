@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   Download,
   ExternalLink,
@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { api, formatBytes, type CouncilDocPreview } from '../lib/api';
 import { useI18n } from '../lib/i18n';
+
+const XfaPdfViewer = lazy(() => import('./XfaPdfViewer'));
 
 interface DocumentPreviewModalProps {
   relPath: string | null;
@@ -181,40 +183,16 @@ export function DocumentPreviewModal({ relPath, onClose }: DocumentPreviewModalP
             </div>
           ) : !data ? null : data.kind === 'pdf' ? (
             data.xfaWarning ? (
-              <div className="flex flex-1 items-center justify-center p-6 sm:p-10">
-                <div className="max-w-lg rounded-2xl border border-amber-200 bg-white p-7 sm:p-8 text-center shadow-xs">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-200">
-                    <FileText className="h-6 w-6" />
+              <Suspense
+                fallback={
+                  <div className="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-[#6B655D]">
+                    <Loader2 className="h-6 w-6 animate-spin text-[#C42026]" />
+                    <span>{zh ? '正在加载 XFA PDF 渲染引擎...' : 'Loading XFA PDF engine...'}</span>
                   </div>
-                  <h4 className="mt-4 font-editorial text-xl font-semibold text-[#181715]">
-                    {zh ? 'Adobe XFA 动态政府表单 PDF' : 'Adobe XFA Dynamic Form PDF'}
-                  </h4>
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#5E5952]">
-                    {zh
-                      ? '该文件为阿尔伯塔省政府专用的 Adobe LiveCycle XFA 动态表单（如 REG3185 / REG0022 / REG3069）。Chrome、Edge 与 Safari 内置阅读器均不支持 XFA，因此在线打开会仅显示“Please wait...”。请下载后使用 Adobe Acrobat Reader 打开（或使用 Firefox 浏览器直接打开）。'
-                      : 'This file is an Adobe LiveCycle XFA dynamic government form (such as Alberta REG3185 / REG0022 / REG3069). Chrome, Edge, and Safari cannot render XFA forms inline and only show a "Please wait..." stub. Please download it to open in Adobe Acrobat Reader (or open in Firefox).'}
-                  </p>
-                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                    <a
-                      href={data.downloadUrl}
-                      download={data.filename}
-                      className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#9E181D] transition-colors"
-                    >
-                      <Download className="h-4 w-4" />
-                      {zh ? '下载并用 Adobe Reader 打开' : 'Download for Adobe Reader'}
-                    </a>
-                    <a
-                      href={data.downloadUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-sm font-medium text-[#3A3733] hover:border-[#181715] transition-colors"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                      {zh ? '新标签页尝试打开' : 'Try in Browser Tab'}
-                    </a>
-                  </div>
-                </div>
-              </div>
+                }
+              >
+                <XfaPdfViewer url={data.downloadUrl} filename={data.filename} zh={zh} />
+              </Suspense>
             ) : (
               <iframe
                 src={data.downloadUrl}

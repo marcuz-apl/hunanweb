@@ -1,0 +1,260 @@
+/* Scoped XFA layer styles derived from Mozilla pdf.js (Apache-2.0) */
+.xfa-viewer-root {
+  --xfa-unfocused-field-background: linear-gradient(rgb(196 32 38 / 0.03), rgb(196 32 38 / 0.03));
+  --xfa-focus-outline: 1.5px solid #C42026;
+}
+
+.xfa-viewer-root .xfaPage {
+  overflow: hidden;
+  position: relative;
+}
+
+.xfa-viewer-root .xfaContentarea {
+  position: absolute;
+}
+
+.xfa-viewer-root .xfaPrintOnly {
+  display: none;
+}
+
+.xfa-viewer-root .xfaLayer {
+  color-scheme: only light;
+  background-color: transparent;
+  position: absolute;
+  text-align: initial;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  line-height: 1.2;
+}
+
+.xfa-viewer-root .xfaLayer * {
+  color: inherit;
+  font: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+  font-kerning: inherit;
+  letter-spacing: -0.01px;
+  text-align: inherit;
+  text-decoration: inherit;
+  box-sizing: border-box;
+  background-color: transparent;
+  padding: 0;
+  margin: 0;
+  pointer-events: auto;
+  line-height: inherit;
+}
+
+.xfa-viewer-root .xfaLayer div,
+.xfa-viewer-root .xfaLayer svg,
+.xfa-viewer-root .xfaLayer svg * {
+  pointer-events: none;
+}
+
+.xfa-viewer-root .xfaLayer a {
+  color: #1d4ed8;
+}
+
+.xfa-viewer-root .xfaRich li {
+  margin-left: 3em;
+}
+
+.xfa-viewer-root .xfaFont {
+  color: #111111;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: normal;
+  font-kerning: none;
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: 0;
+  text-decoration: none;
+  vertical-align: 0;
+}
+
+.xfa-viewer-root .xfaCaption {
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.xfa-viewer-root .xfaCaptionForCheckButton {
+  overflow: hidden;
+  flex: 1 1 auto;
+}
+
+.xfa-viewer-root .xfaLabel {
+  height: 100%;
+  width: 100%;
+}
+
+.xfa-viewer-root .xfaLeft {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.xfa-viewer-root .xfaRight {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+}
+
+.xfa-viewer-root :is(.xfaLeft, .xfaRight) > :is(.xfaCaption, .xfaCaptionForCheckButton) {
+  max-height: 100%;
+}
+
+.xfa-viewer-root .xfaTop {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.xfa-viewer-root .xfaBottom {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+}
+
+.xfa-viewer-root :is(.xfaTop, .xfaBottom) > :is(.xfaCaption, .xfaCaptionForCheckButton) {
+  width: 100%;
+}
+
+.xfa-viewer-root .xfaBorder {
+  background-color: transparent;
+  position: absolute;
+  pointer-events: none;
+}
+
+.xfa-viewer-root .xfaWrapped {
+  width: 100%;
+  height: 100%;
+}
+
+.xfa-viewer-root :is(.xfaTextfield, .xfaSelect):focus {
+  background-image: none;
+  background-color: transparent;
+  outline: var(--xfa-focus-outline);
+  outline-offset: -1px;
+}
+
+.xfa-viewer-root :is(.xfaCheckbox, .xfaRadio):focus {
+  outline: var(--xfa-focus-outline);
+}
+
+.xfa-viewer-root .xfaTextfield,
+.xfa-viewer-root .xfaSelect {
+  height: 100%;
+  width: 100%;
+  flex: 1 1 auto;
+  border: none;
+  resize: none;
+  background-image: var(--xfa-unfocused-field-background);
+}
+
+.xfa-viewer-root .xfaSelect {
+  padding-inline: 2px;
+}
+
+.xfa-viewer-root :is(.xfaTop, .xfaBottom) > :is(.xfaTextfield, .xfaSelect) {
+  flex: 0 1 auto;
+}
+
+.xfa-viewer-root .xfaButton {
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  border: none;
+  text-align: center;
+}
+
+.xfa-viewer-root .xfaLink {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.xfa-viewer-root .xfaCheckbox,
+.xfa-viewer-root .xfaRadio {
+  width: 100%;
+  height: 100%;
+  flex: 0 0 auto;
+  border: none;
+}
+
+.xfa-viewer-root .xfaRich {
+  white-space: pre-wrap;
+  width: 100%;
+  height: 100%;
+}
+
+.xfa-viewer-root .xfaImage {
+  object-position: left top;
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+}
+
+.xfa-viewer-root .xfaLrTb,
+.xfa-viewer-root .xfaRlTb,
+.xfa-viewer-root .xfaTb {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.xfa-viewer-root .xfaLr {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.xfa-viewer-root .xfaRl {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: stretch;
+}
+
+.xfa-viewer-root .xfaTb > div {
+  justify-content: left;
+}
+
+.xfa-viewer-root .xfaPosition {
+  position: relative;
+}
+
+.xfa-viewer-root .xfaArea {
+  position: relative;
+}
+
+.xfa-viewer-root .xfaValignMiddle {
+  display: flex;
+  align-items: center;
+}
+
+.xfa-viewer-root .xfaTable {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.xfa-viewer-root .xfaTable .xfaRow {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.xfa-viewer-root .xfaTable .xfaRlRow {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: stretch;
+  flex: 1;
+}
+
+.xfa-viewer-root .xfaTable .xfaRlRow > div {
+  flex: 1;
+}
+
+.xfa-viewer-root :is(.xfaNonInteractive, .xfaDisabled, .xfaReadOnly) :is(input, textarea) {
+  background: initial;
+}
