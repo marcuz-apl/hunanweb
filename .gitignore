@@ -4,6 +4,7 @@ server/dist/
 client/node_modules/
 client/dist/
 media/video/
+media/docs/
 media/images/**/*.mov
 media/images/**/*.mp4
 media/images/**/*.m4v
