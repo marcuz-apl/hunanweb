@@ -289,22 +289,22 @@ export function HomePage({ site }: HomePageProps) {
         </section>
       )}
 
-      {/* Dark Obsidian Cinema Video Reel */}
+      {/* Warm Sandstone Video Archive Band */}
       {!loading && data && data.videos.length > 0 && (
-        <section className="bg-[#141312] text-[#FAF8F5]">
+        <section className="border-b border-[#E2D8C8] bg-[#EFE7DA] text-[#181715]">
           <div className="mx-auto w-full max-w-[1680px] px-4 py-16 sm:px-8 lg:px-12 xl:px-16">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="font-editorial text-3xl font-semibold text-white">
+                <h2 className="font-editorial text-3xl font-semibold text-[#181715]">
                   {t.home.videoArchive}
                 </h2>
-                <p className="mt-2 max-w-2xl text-sm text-[#B3ACA2]">
+                <p className="mt-2 max-w-2xl text-sm text-[#5E574E]">
                   {t.home.videoArchiveDesc}
                 </p>
               </div>
               <Link
                 to="/gallery?tab=video"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-sm font-medium text-white hover:bg-white/10 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#D4C8B8] bg-white/85 px-4 py-2 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:bg-[#C42026] hover:text-white transition-colors"
               >
                 {t.home.allVideos}
                 <ArrowRight className="h-4 w-4" />
@@ -317,32 +317,32 @@ export function HomePage({ site }: HomePageProps) {
                   key={v.id}
                   type="button"
                   onClick={() => setActiveVideo(v)}
-                  className="group text-left overflow-hidden rounded-2xl border border-white/10 bg-[#1D1B19] transition-colors hover:border-white/25 cursor-pointer"
+                  className="group text-left overflow-hidden rounded-2xl border border-[#E2D8C8] bg-white shadow-xs transition-all hover:border-[#C42026]/40 hover:shadow-md cursor-pointer"
                 >
-                  <div className="relative aspect-video w-full overflow-hidden bg-black">
+                  <div className="relative aspect-video w-full overflow-hidden bg-[#2C2722]">
                     {v.poster_path ? (
                       <img
                         src={v.poster_path}
                         alt={v.post_title || v.title}
                         loading="lazy"
-                        className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105 group-hover:opacity-100"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-[#24211E]">
-                        <Film className="h-10 w-10 text-white/30" />
+                      <div className="flex h-full w-full items-center justify-center bg-[#3A332D]">
+                        <Film className="h-10 w-10 text-white/40" />
                       </div>
                     )}
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/25 group-hover:bg-black/10 transition-colors">
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/15 group-hover:bg-black/5 transition-colors">
                       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#C42026] text-white shadow-lg transition-transform group-hover:scale-110">
                         <Play className="h-5 w-5 fill-current ml-0.5" />
                       </span>
                     </div>
                   </div>
-                  <div className="p-4">
-                    <div className="text-xs text-[#A39C92] tabular-nums">
+                  <div className="p-4.5">
+                    <div className="text-xs text-[#7B746B] tabular-nums">
                       {fmtDate(v.post_date || v.uploaded_at)}
                     </div>
-                    <h3 className="mt-1 font-editorial text-base font-semibold text-white line-clamp-1 group-hover:text-[#F6D5D6] transition-colors">
+                    <h3 className="mt-1 font-editorial text-base font-semibold text-[#181715] line-clamp-1 group-hover:text-[#C42026] transition-colors">
                       {v.post_title || v.title}
                     </h3>
                   </div>
