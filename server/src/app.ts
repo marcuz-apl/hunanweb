@@ -58,8 +58,18 @@ export function createApp({ db, mediaDir, clientDistDir }: AppOptions): express.
 
   // Built React SPA static files + fallback
   if (clientDistDir && fs.existsSync(clientDistDir)) {
-    app.use(express.static(clientDistDir, { maxAge: '1d' }));
+    app.use(
+      express.static(clientDistDir, {
+        maxAge: '1d',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('index.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
     app.get(/^(?!\/api\/|\/media\/).*/, (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(clientDistDir, 'index.html'));
     });
   }
