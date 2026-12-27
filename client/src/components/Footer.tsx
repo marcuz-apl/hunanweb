@@ -26,9 +26,9 @@ export function Footer({ site }: FooterProps) {
         {/* Center: Emblem + Dynamic Copyright + Bilingual Association Title */}
         <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-self-center">
           <img
-            src="/hawc_icon.png"
+            src="/hawc_icon.png?v=2"
             alt={`${siteName} ${siteNameZh}`}
-            className="h-7 w-7 shrink-0 rounded-md object-contain bg-white p-0.5 ring-1 ring-black/10"
+            className="h-7 w-7 shrink-0 rounded-md object-cover ring-1 ring-black/10"
           />
           <div className="text-xs sm:text-sm text-[#4A453E] leading-snug">
             <span className="font-semibold text-[#181715] tabular-nums">© 2017–{currentYear}</span>
