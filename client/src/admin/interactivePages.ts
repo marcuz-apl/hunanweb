@@ -12,9 +12,9 @@ export const INTERACTIVE_PAGES: Record<string, InteractivePageMeta> = {
       'Rendered with the custom bilingual Who We Are page (history, mission, and community overview).',
   },
   orgchart: {
-    label: 'Council Committee',
+    label: 'Board Directory',
     description:
-      'Rendered with interactive Council Committee term cards — add, edit, reorder, or delete Council Cards directly below.',
+      'Rendered with interactive Board Directory / Council term cards — add, edit, reorder, or delete Council Cards directly below.',
   },
   members: {
     label: 'Join Us',
@@ -34,9 +34,9 @@ export const INTERACTIVE_PAGES: Record<string, InteractivePageMeta> = {
       'Rendered with the custom bilingual Support & E-Transfer guide (finance@hunan.ca).',
   },
   council: {
-    label: 'Council Portal',
+    label: 'Internal Archive',
     description:
-      'Rendered with the protected Council Committee Portal, inline document previewer, and Google Drive backup.',
+      'Rendered with the restricted Internal Archive (Council Portal), inline document previewer, and Google Drive backup.',
     manageTo: '/admin/council-access',
     manageLabel: 'Manage Council Access & Drive',
   },

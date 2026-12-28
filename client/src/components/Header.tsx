@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Menu, Search, X } from 'lucide-react';
+import { ChevronDown, Lock, Menu, Search, X } from 'lucide-react';
 import type { Announcement, SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { AnnouncementBell } from './AnnouncementBell';
@@ -116,16 +116,20 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
                 <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${orgOpen ? 'rotate-180' : ''}`} />
               </button>
               {orgOpen && (
-                <div className="absolute right-0 mt-2 w-52 rounded-xl border border-[#E6E1D9] bg-white py-1.5 shadow-lg shadow-black/5">
-                  {assocPages.map((pg) => (
-                    <Link
-                      key={pg.id}
-                      to={`/page/${encodeURIComponent(pg.slug)}`}
-                      className="block px-4 py-2 text-sm text-[#2E2B28] hover:bg-[#FAF8F5] hover:text-[#C42026] transition-colors"
-                    >
-                      {pageLabel(pg.slug, pg.title)}
-                    </Link>
-                  ))}
+                <div className="absolute right-0 mt-2 w-56 rounded-xl border border-[#E6E1D9] bg-white py-1.5 shadow-lg shadow-black/5">
+                  {assocPages.map((pg) => {
+                    const isRestricted = pg.slug.toLowerCase() === 'council';
+                    return (
+                      <Link
+                        key={pg.id}
+                        to={`/page/${encodeURIComponent(pg.slug)}`}
+                        className="flex items-center justify-between gap-2 px-4 py-2 text-sm text-[#2E2B28] hover:bg-[#FAF8F5] hover:text-[#C42026] transition-colors"
+                      >
+                        <span>{pageLabel(pg.slug, pg.title)}</span>
+                        {isRestricted && <Lock className="h-3.5 w-3.5 shrink-0 text-[#8A8379]" aria-label="Restricted" />}
+                      </Link>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -204,6 +208,7 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
                 to: `/page/${encodeURIComponent(pg.slug)}`,
                 label: pageLabel(pg.slug, pg.title),
                 isContact: false,
+                isRestricted: pg.slug.toLowerCase() === 'council',
               })),
             ].map((item) =>
               'isContact' in item && item.isContact ? (
@@ -219,9 +224,12 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#2E2B28] hover:bg-white hover:text-[#C42026]"
+                  className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-[#2E2B28] hover:bg-white hover:text-[#C42026]"
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {'isRestricted' in item && item.isRestricted && (
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-[#8A8379]" aria-label="Restricted" />
+                  )}
                 </Link>
               )
             )}

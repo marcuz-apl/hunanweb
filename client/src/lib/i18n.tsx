@@ -13,20 +13,20 @@ const CATEGORY_ZH: Record<string, string> = {
 
 const PAGE_EN: Record<string, string> = {
   about: 'Who We Are',
-  orgchart: 'Council Committee',
+  orgchart: 'Board Directory',
   members: 'Join Us',
   partnership: 'Partners',
   support: 'Support Us',
-  council: 'Council Portal',
+  council: 'Internal Archive',
 };
 
 const PAGE_ZH: Record<string, string> = {
   about: '关于我们',
-  orgchart: '理事会',
+  orgchart: '理事会名录',
   members: '加入我们',
   partnership: '合作伙伴',
   support: '支持我们',
-  council: '理事专区',
+  council: '内部档案',
 };
 
 const EN = {

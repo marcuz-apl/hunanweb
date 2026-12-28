@@ -185,8 +185,8 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {[
             {
-              step: '1. Council Cards',
-              body: 'Open Pages → Council Committee to add the newly elected Council term card and mark it as Current.',
+              step: '1. Board Directory',
+              body: 'Open Pages → Board Directory to add the newly elected Council term card and mark it as Current.',
               to: '/admin/pages',
             },
             {
@@ -263,7 +263,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
           <div className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-4 space-y-1.5">
             <div className="text-sm font-semibold text-[#181715]">Pages &amp; Visual Editors</div>
             <p>Drag rows on the <strong>Pages</strong> table to reorder the live Header <strong>Association ▾</strong> menu and sidebar.</p>
-            <p>Built-in pages (<em>Who We Are</em>, <em>Join Us</em>, <em>Support Us</em>, <em>Partners</em>, <em>Council Committee</em>) use structured bilingual forms; <strong>+ New Page</strong> supports Visual, Markdown, and HTML editing.</p>
+            <p>Built-in pages (<em>Who We Are</em>, <em>Join Us</em>, <em>Support Us</em>, <em>Partners</em>, <em>Board Directory</em>) use structured bilingual forms; <strong>+ New Page</strong> supports Visual, Markdown, and HTML editing.</p>
           </div>
           <div className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-4 space-y-1.5">
             <div className="text-sm font-semibold text-[#181715]">Media Library &amp; Gallery</div>

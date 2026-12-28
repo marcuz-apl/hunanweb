@@ -273,7 +273,7 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
             <Lock className="h-6 w-6" />
           </div>
           <h1 className="mt-4 font-editorial text-3xl font-semibold text-[#181715]">
-            {zh ? '理事会内部专区' : 'Council Portal'}
+            {zh ? '内部档案' : 'Internal Archive'}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[#5E5952]">
             {zh
@@ -326,7 +326,7 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
             className="flex w-full items-center justify-center gap-2 rounded-full bg-[#C42026] px-6 py-3 text-sm font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 transition-colors cursor-pointer"
           >
             <ShieldCheck className="h-4 w-4" />
-            {submitting ? (zh ? '验证中...' : 'Verifying...') : zh ? '进入理事专区' : 'Unlock Council Portal'}
+            {submitting ? (zh ? '验证中...' : 'Verifying...') : zh ? '进入内部档案' : 'Unlock Internal Archive'}
           </button>
         </form>
 
@@ -354,7 +354,7 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
                 : `${zh ? '已验证理事：' : 'Authorized:'} ${access.email}`}
             </div>
             <h1 className="mt-3 font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
-              {zh ? '理事会内部工作台' : 'Council Committee Portal'}
+              {zh ? '理事会内部档案' : 'Internal Archive'}
             </h1>
             <p className="mt-2 text-sm text-[#5E5952]">
               {zh

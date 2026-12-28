@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Calendar } from 'lucide-react';
+import { Calendar, Lock } from 'lucide-react';
 import { api, type CouncilPortalStatus, type PostDetail } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { Lightbox, type LightboxImage } from '../components/Lightbox';
@@ -114,17 +114,21 @@ export function StaticPage() {
             <nav className="space-y-1">
               {pages.map((pg) => {
                 const active = pg.slug.toLowerCase() === normalizedSlug;
+                const isRestricted = pg.slug.toLowerCase() === 'council';
                 return (
                   <Link
                     key={pg.id}
                     to={`/page/${encodeURIComponent(pg.slug)}`}
-                    className={`block rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                    className={`flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                       active
                         ? 'bg-[#C42026]/10 text-[#C42026]'
                         : 'text-[#3A3733] hover:bg-[#FAF8F5] hover:text-[#181715]'
                     }`}
                   >
-                    {pageLabel(pg.slug, pg.title)}
+                    <span>{pageLabel(pg.slug, pg.title)}</span>
+                    {isRestricted && (
+                      <Lock className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[#C42026]' : 'text-[#8A8379]'}`} aria-label="Restricted" />
+                    )}
                   </Link>
                 );
               })}

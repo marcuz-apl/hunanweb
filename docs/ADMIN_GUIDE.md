@@ -37,7 +37,7 @@ npm run admin:reset-mfa -- sitemgr
 ## 2. Council Term Handover Checklist (Every 2 Years)
 
 When a new Council Committee is elected at the AGM:
-1. **Update Council Cards:** Open **Admin Panel → Pages → Council Committee** (`/admin/pages` → edit *Council Committee*) to add the new Council term card and mark it as **Current**.
+1. **Update Board Directory:** Open **Admin Panel → Pages → Board Directory** (`/admin/pages` → edit *Board Directory*) to add the new Council term card and mark it as **Current**.
 2. **Update Council Portal Access:** Open **Admin Panel → Council Access** to add incoming Council member emails and disable or remove departing members (revoking access immediately terminates their sessions).
 3. **Rotate Admin Credentials & MFA:** In **Admin Panel → Security**, update `admin` / `sitemgr` passwords, revoke departing officers' 2FA, and verify **Force MFA** is enabled on managed accounts.
 4. **Update Donor Honor Roll:** Open **Admin Panel → Pages → Support Us** to add new annual contributions.
@@ -55,7 +55,7 @@ When a new Council Committee is elected at the AGM:
   - Posts without an uploaded photo automatically receive a cover image (YouTube HD snapshot for video posts, or a bespoke warm editorial SVG cover).
 - **Pages (`Admin Panel → Pages`):**
   - Drag rows by the **grip handle** (or `▲`/`▼` arrows) to arrange the live **Association ▾** dropdown and sidebar order.
-  - Clicking **Edit** on built-in Association pages (`Who We Are`, `Join Us`, `Support Us`, `Partners`, `Council Committee`) opens structured bilingual visual editors — no raw HTML required.
+  - Clicking **Edit** on built-in Association pages (`Who We Are`, `Join Us`, `Support Us`, `Partners`, `Board Directory`) opens structured bilingual visual editors — no raw HTML required.
   - Click **+ New Page** to create any custom page using the Visual / Markdown / HTML editor.
 - **Announcements & Notifier (`Admin Panel → Announcements`):**
   - Publish bilingual **Events**, **Training**, **Committee Meetings**, or general **Notices** directly to the Header **Bell** icon (right before Search) with unread count badge, clickable popover, optional auto-expiry schedule, and optional **Highlight as Top Banner** toggle.
