@@ -50,7 +50,7 @@ When a new Council Committee is elected at the AGM:
 
 - **Posts (`Admin Panel → Posts`):**
   - Supports inline **Categories** and **Status** filters directly in the table headers (plus clickable category/status chips on every row).
-  - **3-Mode Post & Page Editor:** Switch freely between **Visual (TipTap WYSIWYG)**, **Markdown** (full GitHub-Flavored Markdown with toolbar, live split preview, tables, fenced code blocks, task lists, and Media Library image/video insert), and **Raw HTML**.
+  - **3-Mode Post & Page Editor:** Switch freely between **Visual (TipTap WYSIWYG)**, **Markdown** (full GitHub-Flavored Markdown with toolbar, live split preview, tables, fenced code blocks, task lists, and Media Library image/video insert), and **Raw HTML**. Click **`›`** on the **Publishing** card to collapse it into a slim vertical right-edge rail for double-width writing space.
   - Click the **Star (`★`)** icon to pin a story to the Homepage Hero spotlight.
   - Posts without an uploaded photo automatically receive a cover image (YouTube HD snapshot for video posts, or a bespoke warm editorial SVG cover).
 - **Pages (`Admin Panel → Pages`):**
