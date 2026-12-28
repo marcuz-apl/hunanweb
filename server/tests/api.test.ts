@@ -440,6 +440,7 @@ describe('Express REST API integration', () => {
       body: JSON.stringify({ username: 'sitemgr', password: 'sitemgr-recovered-2026' }),
     });
     assert.equal(smNewLogin.status, 200);
+    const smNewCookie = (smNewLogin.headers.get('set-cookie') || '').split(';')[0];
     const smNewData = (await smNewLogin.json()) as { user: { mfa_enabled: boolean; mfa_required: boolean } };
     assert.equal(smNewData.user.mfa_enabled, false);
     assert.equal(smNewData.user.mfa_required, true);
@@ -459,5 +460,50 @@ describe('Express REST API integration', () => {
     });
     assert.equal(afterSelfRevoke.status, 200);
     assert.ok((afterSelfRevoke.headers.get('set-cookie') || '').includes('hunan_session='));
+
+    // 10. Only primary admin can create and delete admin-role accounts (and cannot delete itself)
+    const smCreateFail = await fetch(`${baseUrl}/api/auth/security/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: smNewCookie },
+      body: JSON.stringify({
+        username: 'treasurer',
+        display_name: 'Treasurer',
+        password: 'treasurer-password',
+        currentPassword: 'sitemgr-recovered-2026',
+      }),
+    });
+    assert.equal(smCreateFail.status, 403);
+
+    const createAdminRes = await fetch(`${baseUrl}/api/auth/security/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({
+        username: 'treasurer',
+        display_name: 'Association Treasurer',
+        password: 'treasurer-password',
+        mfa_required: true,
+        currentPassword: 'secret-test-password',
+      }),
+    });
+    assert.equal(createAdminRes.status, 201);
+    const createdAcc = ((await createAdminRes.json()) as { account: { id: number; username: string; mfa_required: boolean } }).account;
+    assert.equal(createdAcc.username, 'treasurer');
+    assert.equal(createdAcc.mfa_required, true);
+
+    // Primary admin cannot delete itself
+    const delSelfRes = await fetch(`${baseUrl}/api/auth/security/users/${adminAcc.id}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({ currentPassword: 'secret-test-password' }),
+    });
+    assert.equal(delSelfRes.status, 400);
+
+    // Primary admin deletes created account
+    const delCreatedRes = await fetch(`${baseUrl}/api/auth/security/users/${createdAcc.id}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({ currentPassword: 'secret-test-password' }),
+    });
+    assert.equal(delCreatedRes.status, 200);
   });
 });

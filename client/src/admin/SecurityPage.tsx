@@ -12,7 +12,9 @@ import {
   ShieldCheck,
   Smartphone,
   Terminal,
+  Trash2,
   UserCog,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { api, formatDate, type AdminAccountSecurity, type AuthUser } from '../lib/api';
@@ -57,9 +59,9 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
   // Revoke other sessions
   const [sessionMsg, setSessionMsg] = useState('');
 
-  // Peer-admin action modal (Reset Password or Reset MFA for another admin account)
+  // Peer-admin action modal (Reset Password, Revoke 2FA, or Delete Account)
   const [peerModal, setPeerModal] = useState<{
-    action: 'password' | 'mfa';
+    action: 'password' | 'mfa' | 'delete';
     account: AdminAccountSecurity;
   } | null>(null);
   const [peerActorPassword, setPeerActorPassword] = useState('');
@@ -67,6 +69,16 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
   const [peerErr, setPeerErr] = useState('');
   const [peerBusy, setPeerBusy] = useState(false);
   const [accountsMsg, setAccountsMsg] = useState('');
+
+  // Create new Admin Role Account modal (primary admin only)
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newUsername, setNewUsername] = useState('');
+  const [newDisplayName, setNewDisplayName] = useState('');
+  const [newAccPassword, setNewAccPassword] = useState('');
+  const [newAccMfaRequired, setNewAccMfaRequired] = useState(true);
+  const [createActorPassword, setCreateActorPassword] = useState('');
+  const [createErr, setCreateErr] = useState('');
+  const [createBusy, setCreateBusy] = useState(false);
 
   const loadSecurity = useCallback(async () => {
     setLoading(true);
@@ -228,6 +240,9 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
         setAccountsMsg(
           `Password updated for "${peerModal.account.username}" and its active sessions were signed out.`
         );
+      } else if (peerModal.action === 'delete') {
+        await api.deleteAdminUser(peerModal.account.id, peerActorPassword);
+        setAccountsMsg(`Admin account "${peerModal.account.username}" has been permanently deleted.`);
       } else {
         await api.resetAdminUserMfa(peerModal.account.id, peerActorPassword);
         const isSelfTarget = peerModal.account.id === user.id;
@@ -249,6 +264,36 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
       setPeerErr(err instanceof Error ? err.message : 'Action failed');
     } finally {
       setPeerBusy(false);
+    }
+  };
+
+  const handleCreateAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreateErr('');
+    setAccountsMsg('');
+    setCreateBusy(true);
+    try {
+      const res = await api.createAdminUser({
+        username: newUsername.trim().toLowerCase(),
+        display_name: newDisplayName.trim() || newUsername.trim(),
+        password: newAccPassword,
+        mfa_required: newAccMfaRequired,
+        currentPassword: createActorPassword,
+      });
+      setCreateOpen(false);
+      setNewUsername('');
+      setNewDisplayName('');
+      setNewAccPassword('');
+      setNewAccMfaRequired(true);
+      setCreateActorPassword('');
+      setAccountsMsg(
+        `Created admin account "${res.account.username}"${res.account.mfa_required ? ' (MFA required on sign-in)' : ''}.`
+      );
+      await loadSecurity();
+    } catch (err) {
+      setCreateErr(err instanceof Error ? err.message : 'Could not create account');
+    } finally {
+      setCreateBusy(false);
     }
   };
 
@@ -326,14 +371,30 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
               Admin Role Accounts
             </h2>
             <p className="mt-1 text-xs text-[#6B655D]">
-              Both accounts hold full Admin privileges and can enroll independent TOTP Authenticator apps.
+              Admin-role accounts hold CMS access and can enroll independent TOTP Authenticator apps.
             </p>
           </div>
-          {accountsMsg && (
-            <div className="rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200/70">
-              {accountsMsg}
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {accountsMsg && (
+              <div className="rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200/70">
+                {accountsMsg}
+              </div>
+            )}
+            {canManageOtherAdmins && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateErr('');
+                  setCreateActorPassword('');
+                  setCreateOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#C42026] px-4 py-2 text-xs font-medium text-white hover:bg-[#9E181D] transition-colors cursor-pointer"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                Add Admin Account
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="mt-5 overflow-x-auto rounded-xl border border-[#ECE6DD]">
@@ -456,6 +517,22 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                             <span className="text-xs text-[#7B746B]">Primary Admin</span>
                           ) : (
                             isSelf && <span className="text-xs text-[#7B746B]">Set up below</span>
+                          )}
+                          {!isSelf && canManageOtherAdmins && acc.username.toLowerCase() !== 'admin' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPeerErr('');
+                                setPeerActorPassword('');
+                                setPeerNewPassword('');
+                                setPeerModal({ action: 'delete', account: acc });
+                              }}
+                              title={`Delete ${acc.username}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Delete
+                            </button>
                           )}
                         </div>
                       </td>
@@ -883,7 +960,9 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
               <h3 className="font-editorial text-xl font-semibold text-[#181715]">
                 {peerModal.action === 'password'
                   ? `Reset Password for ${peerModal.account.username}`
-                  : `Revoke 2FA for ${peerModal.account.username}`}
+                  : peerModal.action === 'delete'
+                    ? `Delete Admin Account "${peerModal.account.username}"`
+                    : `Revoke 2FA for ${peerModal.account.username}`}
               </h3>
               <button
                 type="button"
@@ -896,9 +975,11 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
             <p className="mt-2 text-xs leading-relaxed text-[#5E5952]">
               {peerModal.action === 'password'
                 ? `Set a new password for "${peerModal.account.username}" (${peerModal.account.display_name}). All active sessions for that account will be signed out immediately.`
-                : peerModal.account.id === user.id
-                  ? `Lost your cellphone? Revoke 2FA on your own account ("${peerModal.account.username}") using your password. Other devices will be signed out while this session stays open so you can re-enroll immediately.`
-                  : `Revoke 2FA on "${peerModal.account.username}" so they can sign in with their password and re-enroll on a new authenticator device.`}
+                : peerModal.action === 'delete'
+                  ? `Permanently delete the "${peerModal.account.username}" (${peerModal.account.display_name}) admin account and revoke all its active sessions. This cannot be undone.`
+                  : peerModal.account.id === user.id
+                    ? `Lost your cellphone? Revoke 2FA on your own account ("${peerModal.account.username}") using your password. Other devices will be signed out while this session stays open so you can re-enroll immediately.`
+                    : `Revoke 2FA on "${peerModal.account.username}" so they can sign in with their password and re-enroll on a new authenticator device.`}
             </p>
 
             <form onSubmit={handlePeerSubmit} className="mt-5 space-y-4">
@@ -952,7 +1033,121 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                     ? 'Saving...'
                     : peerModal.action === 'password'
                       ? 'Confirm Password Reset'
-                      : 'Confirm Revoke 2FA'}
+                      : peerModal.action === 'delete'
+                        ? 'Confirm Delete Account'
+                        : 'Confirm Revoke 2FA'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Create New Admin Role Account Modal (Primary Admin Only) */}
+      {createOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setCreateOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-[#E5E0D8] bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-editorial text-xl font-semibold text-[#181715]">Add Admin Role Account</h3>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="rounded-lg p-1 text-[#7B746B] hover:bg-[#F5F1EA] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-1.5 text-xs text-[#5E5952]">
+              Create a new CMS administrator account (e.g. <code>treasurer</code> or <code>media</code>). Only{' '}
+              <code>admin</code> can create, reset, or delete other admin accounts.
+            </p>
+
+            <form onSubmit={handleCreateAccount} className="mt-5 space-y-3.5">
+              {createErr && (
+                <div className="rounded-xl bg-red-50 px-3.5 py-2 text-xs text-red-700">{createErr}</div>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4640]">Username *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newUsername}
+                    onChange={(e) => setNewUsername(e.target.value)}
+                    placeholder="e.g., treasurer"
+                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 font-mono text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4640]">Display Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newDisplayName}
+                    onChange={(e) => setNewDisplayName(e.target.value)}
+                    placeholder="e.g., Treasurer"
+                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Initial Password (min 6 chars) *</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={newAccPassword}
+                  onChange={(e) => setNewAccPassword(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-medium text-[#3A3733] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newAccMfaRequired}
+                  onChange={(e) => setNewAccMfaRequired(e.target.checked)}
+                  className="h-4 w-4 accent-[#C42026]"
+                />
+                Force MFA enrollment on first sign-in (Recommended)
+              </label>
+
+              <div className="border-t border-[#EFEBE4] pt-3">
+                <label className="block text-xs font-medium text-[#4A4640]">
+                  Your Password ({user.username}) to Confirm *
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={createActorPassword}
+                  onChange={(e) => setCreateActorPassword(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(false)}
+                  className="rounded-xl border border-[#DDD7CE] px-4 py-2 text-xs font-medium text-[#5E5952] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createBusy}
+                  className="rounded-xl bg-[#C42026] px-4 py-2 text-xs font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 cursor-pointer"
+                >
+                  {createBusy ? 'Creating...' : 'Create Account'}
                 </button>
               </div>
             </form>

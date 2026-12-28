@@ -116,8 +116,8 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             <ul className="list-disc space-y-2 pl-4 text-xs leading-relaxed text-[#4A4640]">
               <li>
                 <strong><code>admin</code> (Primary Administrator):</strong> Full CMS access plus exclusive authority to
-                manage <code>sitemgr</code> (<strong>Force MFA</strong>, <strong>Revoke 2FA</strong>, and{' '}
-                <strong>Reset Password</strong>).
+                <strong>create or delete</strong> other admin-role accounts and manage them (<strong>Force MFA</strong>,{' '}
+                <strong>Revoke 2FA</strong>, and <strong>Reset Password</strong>).
               </li>
               <li>
                 <strong><code>sitemgr</code> (Site Manager):</strong> Full CMS access; manages its own password, MFA,

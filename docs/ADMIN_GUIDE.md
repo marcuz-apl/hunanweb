@@ -22,7 +22,7 @@
 ## 2. Security, Admin Accounts & Emergency Recovery
 
 ### Account Hierarchy
-- **`admin` (Primary Administrator):** Full CMS access **plus** exclusive control over `sitemgr` (**Force MFA**, **Revoke 2FA**, **Reset Password**).
+- **`admin` (Primary Administrator):** Full CMS access **plus** exclusive control to **create/delete** additional admin-role accounts and manage them (**Force MFA**, **Revoke 2FA**, **Reset Password**).
 - **`sitemgr` (Site Manager):** Full CMS access (`admin` role) and manages their own password, own MFA, and own sessions. Cannot modify `admin`.
 
 ### TOTP Multi-Factor Authentication (MFA)

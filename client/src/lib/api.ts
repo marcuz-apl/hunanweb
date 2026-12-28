@@ -385,6 +385,22 @@ export const api = {
         body: JSON.stringify({ required }),
       }
     ),
+  createAdminUser: (payload: {
+    username: string;
+    display_name: string;
+    password: string;
+    mfa_required?: boolean;
+    currentPassword: string;
+  }) =>
+    request<{ account: AdminAccountSecurity }>('/api/auth/security/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminUser: (userId: number, currentPassword: string) =>
+    request<{ ok: boolean; username: string }>(`/api/auth/security/users/${userId}`, {
+      method: 'DELETE',
+      body: JSON.stringify({ currentPassword }),
+    }),
 
   // Admin
   getAdminStats: () =>

@@ -398,6 +398,111 @@ export function createAuthRouter(db: DatabaseSync): Router {
     res.json({ ok: true, revoked });
   });
 
+  // Primary admin creates a new admin-role account
+  router.post('/security/users', requireAuth(db), (req: AuthedRequest, res) => {
+    if (!isPrimaryAdmin(req.user)) {
+      res.status(403).json({ error: 'Only the primary admin account can create admin accounts.' });
+      return;
+    }
+
+    const currentPassword = String(req.body?.currentPassword || '');
+    const username = String(req.body?.username || '').trim().toLowerCase();
+    const displayName = String(req.body?.display_name || '').trim() || username;
+    const password = String(req.body?.password || '');
+    const mfaRequired = Boolean(req.body?.mfa_required);
+
+    if (!/^[a-z][a-z0-9._-]{2,31}$/.test(username)) {
+      res.status(400).json({
+        error: 'Username must be 3–32 characters, start with a letter, and use only letters, numbers, ., _, or -.',
+      });
+      return;
+    }
+    if (password.length < 6) {
+      res.status(400).json({ error: 'Initial password must be at least 6 characters.' });
+      return;
+    }
+
+    const actor = db
+      .prepare('SELECT password_hash FROM users WHERE id = ?')
+      .get(req.user!.id) as { password_hash: string } | undefined;
+    if (!actor || !verifyPassword(currentPassword, actor.password_hash)) {
+      res.status(400).json({ error: 'Your current password is incorrect.' });
+      return;
+    }
+
+    const exists = db.prepare('SELECT id FROM users WHERE lower(username) = lower(?)').get(username);
+    if (exists) {
+      res.status(409).json({ error: `Username "${username}" already exists.` });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const info = db
+      .prepare(
+        `INSERT INTO users (username, display_name, password_hash, role, mfa_required, created_at)
+         VALUES (?, ?, ?, 'admin', ?, ?)`
+      )
+      .run(username, displayName, hashPassword(password), mfaRequired ? 1 : 0, now);
+
+    res.status(201).json({
+      account: {
+        id: Number(info.lastInsertRowid),
+        username,
+        display_name: displayName,
+        role: 'admin',
+        mfa_enabled: false,
+        mfa_required: mfaRequired,
+        mfa_enabled_at: '',
+        recovery_codes_remaining: 0,
+        active_sessions: 0,
+        created_at: now,
+      },
+    });
+  });
+
+  // Primary admin deletes a non-primary admin account
+  router.delete('/security/users/:id', requireAuth(db), (req: AuthedRequest, res) => {
+    if (!isPrimaryAdmin(req.user)) {
+      res.status(403).json({ error: 'Only the primary admin account can delete admin accounts.' });
+      return;
+    }
+
+    const targetId = Number(req.params.id);
+    const currentPassword = String(req.body?.currentPassword || '');
+    if (!Number.isInteger(targetId)) {
+      res.status(400).json({ error: 'Invalid user ID' });
+      return;
+    }
+    if (targetId === req.user!.id) {
+      res.status(400).json({ error: 'You cannot delete the primary admin account.' });
+      return;
+    }
+
+    const actor = db
+      .prepare('SELECT password_hash FROM users WHERE id = ?')
+      .get(req.user!.id) as { password_hash: string } | undefined;
+    if (!actor || !verifyPassword(currentPassword, actor.password_hash)) {
+      res.status(400).json({ error: 'Your current password is incorrect.' });
+      return;
+    }
+
+    const target = db.prepare('SELECT id, username FROM users WHERE id = ?').get(targetId) as
+      | { id: number; username: string }
+      | undefined;
+    if (!target) {
+      res.status(404).json({ error: 'Admin account not found' });
+      return;
+    }
+    if (target.username.toLowerCase() === 'admin') {
+      res.status(400).json({ error: 'You cannot delete the primary admin account.' });
+      return;
+    }
+
+    revokeAllUserSessions(db, targetId);
+    db.prepare('DELETE FROM users WHERE id = ?').run(targetId);
+    res.json({ ok: true, username: target.username });
+  });
+
   // Primary admin sets or clears Force MFA policy for another account (e.g. sitemgr)
   router.post('/security/users/:id/mfa-policy', requireAuth(db), (req: AuthedRequest, res) => {
     const targetId = Number(req.params.id);
