@@ -145,13 +145,18 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
       categoryCounts.__none__ = Number(uncatRow?.c || 0);
     }
 
+    const orderBySql =
+      type === 'page'
+        ? 'ORDER BY CASE WHEN p.sort_order > 0 THEN p.sort_order ELSE 999 END ASC, p.id ASC'
+        : 'ORDER BY p.published_at DESC, p.id DESC';
+
     const rows = db
       .prepare(
         `SELECT p.id, p.type, p.slug, p.title, p.status, p.cover_image, p.featured_image,
-                p.author_name, p.published_at, p.updated_at, p.is_featured, p.reading_minutes
+                p.author_name, p.published_at, p.updated_at, p.is_featured, p.reading_minutes, p.sort_order
          FROM posts p
          WHERE ${whereSql}
-         ORDER BY p.published_at DESC, p.id DESC
+         ${orderBySql}
          LIMIT ? OFFSET ?`
       )
       .all(...params, limit, offset) as Array<Record<string, unknown>>;
@@ -174,6 +179,31 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
       statusCounts,
       categoryCounts,
     });
+  });
+
+  router.put('/reorder', (req, res) => {
+    const rawIds = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds : [];
+    const orderedIds = rawIds
+      .map((v: unknown) => Number(v))
+      .filter((n: number) => Number.isInteger(n) && n > 0);
+    if (orderedIds.length === 0) {
+      res.status(400).json({ error: 'orderedIds must be a non-empty array of page IDs' });
+      return;
+    }
+
+    db.exec('BEGIN;');
+    try {
+      const upd = db.prepare("UPDATE posts SET sort_order = ? WHERE id = ? AND type = 'page'");
+      orderedIds.forEach((id: number, idx: number) => {
+        upd.run(idx + 1, id);
+      });
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
+
+    res.json({ ok: true, orderedIds });
   });
 
   router.get('/:id', (req, res) => {
@@ -220,13 +250,23 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
       if (isFeatured && type === 'post') {
         db.prepare("UPDATE posts SET is_featured = 0 WHERE type = 'post'").run();
       }
+      const nextSortOrder =
+        type === 'page'
+          ? Number(
+              (
+                db
+                  .prepare("SELECT COALESCE(MAX(sort_order), 0) AS m FROM posts WHERE type = 'page'")
+                  .get() as { m: number }
+              ).m
+            ) + 1
+          : 0;
       const result = db
         .prepare(
           `INSERT INTO posts (
             type, slug, title, excerpt, content_html, plain_text, status,
             featured_image, cover_image, author_name, published_at, updated_at,
-            original_url, is_featured, reading_minutes
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?)`
+            original_url, is_featured, reading_minutes, sort_order
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?)`
         )
         .run(
           type,
@@ -242,7 +282,8 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
           publishedAt,
           now,
           isFeatured,
-          readingMinutes
+          readingMinutes,
+          nextSortOrder
         );
       newId = Number(result.lastInsertRowid);
 

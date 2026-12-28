@@ -230,6 +230,32 @@ describe('Express REST API integration', () => {
     assert.equal(setRes.status, 200);
     const setJson = (await setRes.json()) as { settings: Record<string, string> };
     assert.equal(setJson.settings.site_tagline, 'Updated tagline for 2026');
+    // 5. Reordering pages updates live public nav order
+    const pagesBeforeRes = await fetch(`${baseUrl}/api/admin/posts?type=page&limit=50`, {
+      headers: { Cookie: authCookie },
+    });
+    assert.equal(pagesBeforeRes.status, 200);
+    const pagesBefore = ((await pagesBeforeRes.json()) as { items: Array<{ id: number; slug: string }> }).items;
+    assert.ok(pagesBefore.length >= 2);
+    const reversedIds = [...pagesBefore].reverse().map((p) => p.id);
+
+    const reorderRes = await fetch(`${baseUrl}/api/admin/posts/reorder`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({ orderedIds: reversedIds }),
+    });
+    assert.equal(reorderRes.status, 200);
+
+    const siteAfterRes = await fetch(`${baseUrl}/api/public/site`);
+    const siteAfter = (await siteAfterRes.json()) as { pages: Array<{ id: number }> };
+    assert.equal(siteAfter.pages[0].id, reversedIds[0]);
+
+    // Restore original order
+    await fetch(`${baseUrl}/api/admin/posts/reorder`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({ orderedIds: pagesBefore.map((p) => p.id) }),
+    });
   });
 
   it('seeds both admin and sitemgr accounts and supports full TOTP MFA + recovery codes + peer MFA reset', async () => {

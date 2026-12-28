@@ -198,7 +198,39 @@ export function initSchema(db: DatabaseSync): void {
   `);
 
   ensureUsersMfaColumns(db);
+  ensurePostsSortOrderColumn(db);
   seedDefaultCouncilTerms(db);
+}
+
+function ensurePostsSortOrderColumn(db: DatabaseSync): void {
+  const cols = new Set(
+    (db.prepare('PRAGMA table_info(posts)').all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  if (!cols.has('sort_order')) {
+    db.exec('ALTER TABLE posts ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0');
+  }
+  // Initialize default sequence for existing pages if none have been ordered yet
+  const orderedCount = (
+    db.prepare("SELECT COUNT(*) AS c FROM posts WHERE type = 'page' AND sort_order > 0").get() as { c: number }
+  ).c;
+  if (orderedCount === 0) {
+    const pages = db
+      .prepare(
+        `SELECT id, slug FROM posts WHERE type = 'page'
+         ORDER BY CASE slug
+           WHEN 'about' THEN 1
+           WHEN 'orgchart' THEN 2
+           WHEN 'members' THEN 3
+           WHEN 'partnership' THEN 4
+           WHEN 'support' THEN 5
+           WHEN 'council' THEN 6
+           ELSE 99
+         END, title ASC`
+      )
+      .all() as Array<{ id: number; slug: string }>;
+    const upd = db.prepare('UPDATE posts SET sort_order = ? WHERE id = ?');
+    pages.forEach((p, idx) => upd.run(idx + 1, p.id));
+  }
 }
 
 function ensureUsersMfaColumns(db: DatabaseSync): void {

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, ExternalLink, Image as ImageIcon, Save, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ExternalLink, Image as ImageIcon, Layers, Save, Trash2 } from 'lucide-react';
 import { api, postPath, type Taxonomy } from '../lib/api';
 import { TipTapEditor } from './TipTapEditor';
 import { MediaPickerModal } from './MediaPickerModal';
+import { getInteractivePageMeta } from './interactivePages';
 
 interface PostEditorPageProps {
   type: 'post' | 'page';
@@ -51,6 +52,9 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [showLegacyHtml, setShowLegacyHtml] = useState(false);
+
+  const interactivePageMeta = type === 'page' && isEdit ? getInteractivePageMeta(slug) : null;
 
   useEffect(() => {
     Promise.all([api.getAdminCategories(), api.getAdminTags()])
@@ -225,7 +229,72 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
             className="w-full rounded-2xl border border-[#DDD7CE] bg-white px-5 py-3.5 font-editorial text-2xl font-semibold text-[#181715] placeholder:text-[#A39C92] focus:border-[#C42026] focus:outline-none"
           />
 
-          <TipTapEditor value={contentHtml} onChange={setContentHtml} />
+          {interactivePageMeta ? (
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-[#E5D7C6] bg-[#FAF6F0] p-6 space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F2] text-[#C42026] ring-1 ring-[#F4DADA]">
+                    <Layers className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-editorial text-xl font-semibold text-[#181715]">
+                      Modern Interactive Association Page ({interactivePageMeta.label})
+                    </h2>
+                    <p className="mt-1 text-sm leading-relaxed text-[#5E5952]">
+                      {interactivePageMeta.description}
+                    </p>
+                    <p className="mt-2 text-xs text-[#6B655D]">
+                      This page uses a bespoke interactive layout rather than the archived 2017–2021 WordPress HTML.
+                      Changes here update its <strong>Title</strong>, <strong>Status</strong>, <strong>URL Slug</strong>,
+                      and <strong>Excerpt</strong>; drag-and-drop on the <strong>Pages</strong> table controls its
+                      menu sequence.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  {liveHref && (
+                    <Link
+                      to={liveHref}
+                      target="_blank"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#181715] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C42026] transition-colors"
+                    >
+                      Open Live Interactive Page
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                  {interactivePageMeta.manageTo && (
+                    <Link
+                      to={interactivePageMeta.manageTo}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#C42026] bg-white px-4 py-2 text-xs font-semibold text-[#C42026] hover:bg-[#FDF2F2] transition-colors"
+                    >
+                      {interactivePageMeta.manageLabel} →
+                    </Link>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[#E5E0D8] bg-white overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowLegacyHtml((v) => !v)}
+                  className="flex w-full items-center justify-between px-5 py-3.5 text-left text-xs font-semibold text-[#5E5952] hover:bg-[#FAF8F5] cursor-pointer"
+                >
+                  <span>Archived Legacy WordPress HTML (Reference Only — Not Rendered on Live Page)</span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform ${showLegacyHtml ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                {showLegacyHtml && (
+                  <div className="border-t border-[#EFEBE4] p-4">
+                    <TipTapEditor value={contentHtml} onChange={setContentHtml} />
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <TipTapEditor value={contentHtml} onChange={setContentHtml} />
+          )}
 
           <div className="rounded-2xl border border-[#E5E0D8] bg-white p-5">
             <label className="block text-xs font-semibold text-[#4A4640]">Excerpt (optional)</label>

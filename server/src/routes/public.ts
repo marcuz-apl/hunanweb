@@ -83,18 +83,10 @@ export function createPublicRouter(db: DatabaseSync): Router {
 
     const pages = db
       .prepare(
-        `SELECT id, slug, title, published_at
+        `SELECT id, slug, title, published_at, sort_order
          FROM posts
          WHERE type = 'page' AND status = 'published'
-         ORDER BY CASE slug
-           WHEN 'about' THEN 1
-           WHEN 'orgchart' THEN 2
-           WHEN 'members' THEN 3
-           WHEN 'partnership' THEN 4
-           WHEN 'support' THEN 5
-           WHEN 'council' THEN 6
-           ELSE 99
-         END, title ASC`
+         ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999 END ASC, id ASC`
       )
       .all();
 
@@ -371,18 +363,10 @@ export function createPublicRouter(db: DatabaseSync): Router {
 
     const allPages = db
       .prepare(
-        `SELECT id, slug, title
+        `SELECT id, slug, title, sort_order
          FROM posts
          WHERE type = 'page' AND status = 'published'
-         ORDER BY CASE slug
-           WHEN 'about' THEN 1
-           WHEN 'orgchart' THEN 2
-           WHEN 'members' THEN 3
-           WHEN 'partnership' THEN 4
-           WHEN 'support' THEN 5
-           WHEN 'council' THEN 6
-           ELSE 99
-         END, title ASC`
+         ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999 END ASC, id ASC`
       )
       .all();
 

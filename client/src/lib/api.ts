@@ -21,6 +21,7 @@ export interface PostSummary {
   original_url: string;
   is_featured: boolean;
   reading_minutes: number;
+  sort_order?: number;
   categories: Taxonomy[];
   tags: Taxonomy[];
 }
@@ -399,6 +400,11 @@ export const api = {
     }),
   deleteAdminPost: (id: number | string) =>
     request<{ ok: boolean }>(`/api/admin/posts/${id}`, { method: 'DELETE' }),
+  reorderAdminPages: (orderedIds: number[]) =>
+    request<{ ok: boolean; orderedIds: number[] }>('/api/admin/posts/reorder', {
+      method: 'PUT',
+      body: JSON.stringify({ orderedIds }),
+    }),
 
   // Admin Media
   getAdminMedia: (params: Record<string, string | number | undefined>) => {

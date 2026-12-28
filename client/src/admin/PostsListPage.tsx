@@ -1,7 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { ExternalLink, FilePlus2, Filter, Pencil, Search, Star, Trash2, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  FilePlus2,
+  Filter,
+  GripVertical,
+  Layers,
+  Pencil,
+  Search,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { api, formatDate, postPath, type PostSummary, type Taxonomy } from '../lib/api';
+import { getInteractivePageMeta } from './interactivePages';
 
 interface PostsListPageProps {
   type: 'post' | 'page';
@@ -24,10 +38,17 @@ export function PostsListPage({ type }: PostsListPageProps) {
   const [categories, setCategories] = useState<Taxonomy[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Drag-and-drop state for Pages sequence reordering
+  const [draggedId, setDraggedId] = useState<number | null>(null);
+  const [dragOverId, setDragOverId] = useState<number | null>(null);
+  const [orderNotice, setOrderNotice] = useState('');
+  const [savingOrder, setSavingOrder] = useState(false);
+
   const base = type === 'page' ? '/admin/pages' : '/admin/posts';
   const label = type === 'page' ? 'Pages' : 'Posts';
   const currentListUrl = `${location.pathname}${location.search}`;
   const hasActiveFilters = Boolean(status || category || q.trim());
+  const canReorder = type === 'page' && !hasActiveFilters && totalPages === 1 && items.length > 1;
 
   const updateQuery = (updates: Record<string, string | number | null>) => {
     const next = new URLSearchParams(searchParams);
@@ -58,7 +79,7 @@ export function PostsListPage({ type }: PostsListPageProps) {
         category: category || undefined,
         q: q.trim() || undefined,
         page,
-        limit: 10,
+        limit: type === 'page' ? 50 : 10,
       });
       setItems(res.items);
       setTotal(res.total);
@@ -94,6 +115,45 @@ export function PostsListPage({ type }: PostsListPageProps) {
     load();
   };
 
+  const persistPageOrder = async (nextItems: PostSummary[]) => {
+    const prev = items;
+    setItems(nextItems.map((it, idx) => ({ ...it, sort_order: idx + 1 })));
+    setSavingOrder(true);
+    setOrderNotice('');
+    try {
+      await api.reorderAdminPages(nextItems.map((it) => it.id));
+      setOrderNotice('Page sequence saved — Association menu & sidebar updated.');
+    } catch (err) {
+      setItems(prev);
+      setOrderNotice(err instanceof Error ? err.message : 'Failed to save page sequence');
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
+  const movePage = (fromIndex: number, toIndex: number) => {
+    if (!canReorder || fromIndex === toIndex || toIndex < 0 || toIndex >= items.length) return;
+    const next = [...items];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    persistPageOrder(next);
+  };
+
+  const handleDropOnRow = (targetId: number) => {
+    if (!canReorder || draggedId === null || draggedId === targetId) {
+      setDraggedId(null);
+      setDragOverId(null);
+      return;
+    }
+    const fromIdx = items.findIndex((it) => it.id === draggedId);
+    const toIdx = items.findIndex((it) => it.id === targetId);
+    setDraggedId(null);
+    setDragOverId(null);
+    if (fromIdx !== -1 && toIdx !== -1) {
+      movePage(fromIdx, toIdx);
+    }
+  };
+
   const visibleCategories = categories.filter(
     (c) => (categoryCounts[c.slug] ?? c.post_count ?? 0) > 0 || category === c.slug
   );
@@ -105,6 +165,11 @@ export function PostsListPage({ type }: PostsListPageProps) {
           <h1 className="font-editorial text-3xl font-semibold text-[#181715]">{label}</h1>
           <p className="mt-1 text-sm text-[#6B655D] tabular-nums">
             {total} {hasActiveFilters ? 'matching' : 'total'} {label.toLowerCase()}
+            {type === 'page' && (
+              <span className="ml-2 text-xs text-[#8A8379]">
+                · Drag rows by the grip handle to arrange the live Association menu order
+              </span>
+            )}
           </p>
         </div>
         <Link
@@ -197,6 +262,19 @@ export function PostsListPage({ type }: PostsListPageProps) {
         </div>
       </div>
 
+      {type === 'page' && (orderNotice || (hasActiveFilters && items.length > 0)) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E6E1D9] bg-[#FAF8F5] px-4 py-2.5 text-xs">
+          {orderNotice ? (
+            <span className="font-medium text-emerald-700">{orderNotice}</span>
+          ) : (
+            <span className="text-[#6B655D]">
+              Clear active filters to drag-and-drop reorder the live page sequence.
+            </span>
+          )}
+          {savingOrder && <span className="text-[#8A8379]">Saving order...</span>}
+        </div>
+      )}
+
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-3">
           <button
@@ -221,15 +299,19 @@ export function PostsListPage({ type }: PostsListPageProps) {
         </div>
       )}
 
-      {/* Table with Inline Column Filters on Categories & Status */}
+      {/* Table */}
       <div className="overflow-hidden rounded-2xl border border-[#E5E0D8] bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[#EFEBE4] bg-[#FAF8F5] text-xs uppercase text-[#6B655D]">
               <tr>
-                {type === 'post' && <th className="w-10 px-4 py-3 text-center">Pin</th>}
+                {type === 'post' ? (
+                  <th className="w-10 px-4 py-3 text-center">Pin</th>
+                ) : (
+                  <th className="w-28 px-4 py-3">Order</th>
+                )}
                 <th className="px-4 py-3">Title</th>
-                {type === 'post' && (
+                {type === 'post' ? (
                   <th className="px-4 py-2.5">
                     <div className="flex items-center gap-1.5">
                       <Filter className={`h-3.5 w-3.5 shrink-0 ${category ? 'text-[#C42026]' : 'text-[#8A8379]'}`} />
@@ -255,6 +337,8 @@ export function PostsListPage({ type }: PostsListPageProps) {
                       </select>
                     </div>
                   </th>
+                ) : (
+                  <th className="px-4 py-3">Layout</th>
                 )}
                 <th className="px-4 py-2.5">
                   <div className="flex items-center gap-1.5">
@@ -294,12 +378,50 @@ export function PostsListPage({ type }: PostsListPageProps) {
                   </td>
                 </tr>
               ) : (
-                items.map((item) => {
+                items.map((item, idx) => {
                   const publicHref =
                     type === 'page' ? `/page/${encodeURIComponent(item.slug)}` : postPath(item);
+                  const interactiveMeta = type === 'page' ? getInteractivePageMeta(item.slug) : null;
+                  const isDragged = draggedId === item.id;
+                  const isDragOver = dragOverId === item.id && draggedId !== item.id;
+
                   return (
-                    <tr key={item.id} className="hover:bg-[#FAF8F5]">
-                      {type === 'post' && (
+                    <tr
+                      key={item.id}
+                      draggable={canReorder}
+                      onDragStart={(e) => {
+                        if (!canReorder) return;
+                        setDraggedId(item.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', String(item.id));
+                      }}
+                      onDragOver={(e) => {
+                        if (!canReorder) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        if (dragOverId !== item.id) setDragOverId(item.id);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverId === item.id) setDragOverId(null);
+                      }}
+                      onDrop={(e) => {
+                        if (!canReorder) return;
+                        e.preventDefault();
+                        handleDropOnRow(item.id);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedId(null);
+                        setDragOverId(null);
+                      }}
+                      className={`transition-colors ${
+                        isDragged
+                          ? 'opacity-45 bg-[#FAF8F5]'
+                          : isDragOver
+                            ? 'bg-[#FDF2F2] ring-2 ring-inset ring-[#C42026]/50'
+                            : 'hover:bg-[#FAF8F5]'
+                      }`}
+                    >
+                      {type === 'post' ? (
                         <td className="px-4 py-3 text-center">
                           <button
                             type="button"
@@ -312,7 +434,48 @@ export function PostsListPage({ type }: PostsListPageProps) {
                             <Star className={`h-4 w-4 ${item.is_featured ? 'fill-current' : ''}`} />
                           </button>
                         </td>
+                      ) : (
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              title={canReorder ? 'Drag to reorder page' : 'Clear filters to reorder'}
+                              className={`inline-flex items-center rounded p-1 ${
+                                canReorder
+                                  ? 'cursor-grab active:cursor-grabbing text-[#8A8379] hover:bg-[#EFEBE4] hover:text-[#181715]'
+                                  : 'text-[#D6D0C7]'
+                              }`}
+                            >
+                              <GripVertical className="h-4 w-4" />
+                            </span>
+                            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-[#F3EFE9] px-1.5 text-xs font-semibold text-[#3A3733] tabular-nums">
+                              {idx + 1}
+                            </span>
+                            {canReorder && (
+                              <div className="flex flex-col">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0 || savingOrder}
+                                  onClick={() => movePage(idx, idx - 1)}
+                                  aria-label={`Move ${item.title} up`}
+                                  className="text-[#8A8379] hover:text-[#181715] disabled:opacity-25 cursor-pointer disabled:cursor-default"
+                                >
+                                  <ChevronUp className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === items.length - 1 || savingOrder}
+                                  onClick={() => movePage(idx, idx + 1)}
+                                  aria-label={`Move ${item.title} down`}
+                                  className="text-[#8A8379] hover:text-[#181715] disabled:opacity-25 cursor-pointer disabled:cursor-default"
+                                >
+                                  <ChevronDown className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </td>
                       )}
+
                       <td className="px-4 py-3">
                         <Link
                           to={`${base}/${item.id}/edit`}
@@ -321,9 +484,12 @@ export function PostsListPage({ type }: PostsListPageProps) {
                         >
                           {item.title}
                         </Link>
-                        <div className="text-xs text-[#8A8379] truncate max-w-xl">/{item.slug}</div>
+                        <div className="text-xs text-[#8A8379] truncate max-w-xl">
+                          {type === 'page' ? `/page/${item.slug}` : `/${item.slug}`}
+                        </div>
                       </td>
-                      {type === 'post' && (
+
+                      {type === 'post' ? (
                         <td className="px-4 py-3">
                           <div className="flex flex-wrap gap-1">
                             {item.categories.map((c) => {
@@ -348,7 +514,31 @@ export function PostsListPage({ type }: PostsListPageProps) {
                             })}
                           </div>
                         </td>
+                      ) : (
+                        <td className="whitespace-nowrap px-4 py-3">
+                          {interactiveMeta ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF2F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#C42026] ring-1 ring-[#F4DADA]">
+                                <Layers className="h-3 w-3" />
+                                Interactive App Page
+                              </span>
+                              {interactiveMeta.manageTo && (
+                                <Link
+                                  to={interactiveMeta.manageTo}
+                                  className="text-xs font-medium text-[#5E5952] underline decoration-[#CFC8BE] hover:text-[#C42026]"
+                                >
+                                  {interactiveMeta.manageLabel}
+                                </Link>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="rounded-full bg-[#F3EFE9] px-2.5 py-0.5 text-[11px] font-medium text-[#5E5952]">
+                              Custom Rich Text
+                            </span>
+                          )}
+                        </td>
                       )}
+
                       <td className="px-4 py-3">
                         <button
                           type="button"
@@ -389,7 +579,7 @@ export function PostsListPage({ type }: PostsListPageProps) {
                           <Link
                             to={`${base}/${item.id}/edit`}
                             state={{ returnTo: currentListUrl }}
-                            title="Edit"
+                            title={interactiveMeta ? 'Edit page settings' : 'Edit'}
                             className="rounded-lg p-1.5 text-[#6B655D] hover:bg-[#EFECE6] hover:text-[#181715]"
                           >
                             <Pencil className="h-4 w-4" />
