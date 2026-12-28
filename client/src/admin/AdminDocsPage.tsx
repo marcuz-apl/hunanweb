@@ -255,12 +255,12 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
           <div className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-4 space-y-1.5">
             <div className="text-sm font-semibold text-[#181715]">Posts (Stories, Events, Training)</div>
             <p>Filter inline by <strong>Categories</strong> and <strong>Status</strong> directly in the table headers or by clicking row chips.</p>
-            <p>Click <strong>★ Pin</strong> to spotlight a story in the Homepage Hero. Text-only or YouTube posts automatically generate cover images.</p>
+            <p>Write using <strong>Visual (WYSIWYG)</strong>, full <strong>GitHub-Flavored Markdown</strong> (with live split preview &amp; Media Library insert), or <strong>Raw HTML</strong>. Click <strong>★ Pin</strong> to spotlight a story in the Hero.</p>
           </div>
           <div className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-4 space-y-1.5">
             <div className="text-sm font-semibold text-[#181715]">Pages &amp; Visual Editors</div>
             <p>Drag rows on the <strong>Pages</strong> table to reorder the live Header <strong>Association ▾</strong> menu and sidebar.</p>
-            <p>Built-in pages (<em>Who We Are</em>, <em>Join Us</em>, <em>Support Us</em>, <em>Partners</em>, <em>Council Committee</em>) use structured bilingual forms; <strong>+ New Page</strong> uses TipTap rich text.</p>
+            <p>Built-in pages (<em>Who We Are</em>, <em>Join Us</em>, <em>Support Us</em>, <em>Partners</em>, <em>Council Committee</em>) use structured bilingual forms; <strong>+ New Page</strong> supports Visual, Markdown, and HTML editing.</p>
           </div>
           <div className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-4 space-y-1.5">
             <div className="text-sm font-semibold text-[#181715]">Media Library &amp; Gallery</div>
@@ -453,12 +453,13 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
           <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-950">
             <div className="flex items-center gap-1.5 font-semibold">
               <ShieldCheck className="h-4 w-4 text-amber-700" />
-              Private Host Data (Gitignored — Back Up Regularly!)
+              Private Repository &amp; Host Backups
             </div>
             <p className="mt-1.5">
-              These paths live only on the server host and are never pushed to GitHub:{' '}
-              <code>data/hunanweb.db</code>, <code>.env</code>, <code>media/docs/</code>, and <code>media/video/</code>.
-              Always back them up before migrating servers.
+              <code>data/hunanweb.db</code> and <code>legacy_wp/</code> are tracked in the <strong>private</strong>{' '}
+              GitHub repo (flush WAL via <code>PRAGMA wal_checkpoint(TRUNCATE)</code> before committing DB snapshots).{' '}
+              Always back up host-only gitignored paths separately: <code>.env</code>, <code>media/docs/</code>, and{' '}
+              <code>media/video/</code>.
             </p>
           </div>
           <div className="space-y-2.5">

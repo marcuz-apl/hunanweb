@@ -18,6 +18,7 @@ const realMediaDir = path.join(rootDir, 'media');
 describe('Express REST API integration', () => {
   let tmpDir: string;
   let tmpMediaDir: string;
+  let coversBefore: Set<string>;
   let db: DatabaseSync;
   let server: http.Server;
   let baseUrl: string;
@@ -30,6 +31,8 @@ describe('Express REST API integration', () => {
     fs.mkdirSync(path.join(tmpMediaDir, 'images'), { recursive: true });
     fs.mkdirSync(path.join(tmpMediaDir, 'video'), { recursive: true });
 
+    const coversDir = path.join(realMediaDir, 'images', 'covers');
+    coversBefore = new Set(fs.existsSync(coversDir) ? fs.readdirSync(coversDir) : []);
     seedDatabase({ dbPath, rawDir, mediaDir: realMediaDir, adminPassword: 'secret-test-password' });
     db = openDatabase(dbPath);
     const app = createApp({ db, mediaDir: tmpMediaDir });
@@ -46,6 +49,12 @@ describe('Express REST API integration', () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     db.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
+    const coversDir = path.join(realMediaDir, 'images', 'covers');
+    if (fs.existsSync(coversDir)) {
+      for (const f of fs.readdirSync(coversDir)) {
+        if (!coversBefore.has(f)) fs.rmSync(path.join(coversDir, f), { force: true });
+      }
+    }
   });
 
   it('serves public site metadata, home feed, pagination, and bilingual search', async () => {

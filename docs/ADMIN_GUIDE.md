@@ -1,35 +1,21 @@
 # Western Canada Hunan Association (HAWC) — Admin Operations Handbook
 
-> **Audience:** Authorized Site Administrators (`admin` and `sitemgr` accounts).
-> **Note:** Never commit real passwords, `.env`, `data/*.db`, `media/docs/`, or `media/video/` to Git.
+> **Audience:** Authorized Site Administrators (`admin`, `sitemgr`, and any admin-role accounts).
+> **Repository Privacy:** `marcuz-apl/hunanweb` is a **private** repository. Never commit `.env`, `data/*.db-wal`, `data/*.db-shm`, `media/docs/`, or `media/video/` to Git.
 
 ---
 
-## 1. Official Society Reference
-
-| Field | Value |
-| --- | --- |
-| Legal Name | `HUNAN ASSOCIATION OF WESTERN CANADA` |
-| Alberta Corporate Access Number | `5021045017` |
-| Incorporation Date | `2017-11-24` (Alberta Societies Act) |
-| Annual Return Filing | Due after November 30 each year (Service Alberta Form `REG3185`) |
-| General & Contact Email | `info@hunan.ca` |
-| Finance & E-Transfer Email | `finance@hunan.ca` |
-| Council Google Drive Backup Account | `HunanAsso@gmail.com` |
-
----
-
-## 2. Security, Admin Accounts & Emergency Recovery
+## 1. Security, Admin Accounts & Emergency Recovery
 
 ### Account Hierarchy
 - **`admin` (Primary Administrator):** Full CMS access **plus** exclusive control to **create/delete** additional admin-role accounts and manage them (**Force MFA**, **Revoke 2FA**, **Reset Password**).
-- **`sitemgr` (Site Manager):** Full CMS access (`admin` role) and manages their own password, own MFA, and own sessions. Cannot modify `admin`.
+- **`sitemgr` (Site Manager) & Additional Admin Accounts:** Full CMS access (`admin` role) and manage their own password, own MFA, and own sessions. Cannot modify `admin` or other admin accounts.
 
 ### TOTP Multi-Factor Authentication (MFA)
 - Compatible with **Google Authenticator**, **Microsoft Authenticator**, **Apple Passwords**, and **1Password**.
 - Activating MFA generates **8 single-use Recovery Codes** (download `.txt` or store in a password manager).
-- **Force MFA on `sitemgr`:** In **Admin Panel → Security**, `admin` can click **Force MFA** on `sitemgr`. Until `sitemgr` enrolls an authenticator app, both the UI and `/api/admin/*` lock `sitemgr` to `/admin/security`, and `sitemgr` cannot self-disable MFA.
-- **If `sitemgr` loses their phone or forgets their password:** `admin` opens **Admin Panel → Security** and clicks **Revoke 2FA** or **Reset Password** on `sitemgr`'s row (confirmed with `admin`'s password). All active `sitemgr` sessions are immediately invalidated.
+- **Force MFA:** In **Admin Panel → Security**, `admin` can click **Force MFA** on `sitemgr` or any managed admin account. Until they enroll an authenticator app, both the UI and `/api/admin/*` lock them to `/admin/security`, and they cannot self-disable MFA.
+- **Lost Phone / Forgotten Password:** On every managed admin row in **Admin Panel → Security**, **`Revoke 2FA`** (active once enrolled) and **`Reset Password`** let `admin` restore access immediately (confirmed with `admin`'s password, invalidating all active target sessions).
 
 ### Emergency Host Recovery Scripts (for `admin`)
 If **`admin`** ever forgets their password or loses both their phone and recovery codes, run these commands directly on the server host from the project root:
@@ -48,35 +34,36 @@ npm run admin:reset-mfa -- sitemgr
 
 ---
 
-## 3. Council Term Handover Checklist (Every 2 Years)
+## 2. Council Term Handover Checklist (Every 2 Years)
 
 When a new Council Committee is elected at the AGM:
 1. **Update Council Cards:** Open **Admin Panel → Pages → Council Committee** (`/admin/pages` → edit *Council Committee*) to add the new Council term card and mark it as **Current**.
 2. **Update Council Portal Access:** Open **Admin Panel → Council Access** to add incoming Council member emails and disable or remove departing members (revoking access immediately terminates their sessions).
-3. **Rotate Admin Credentials & MFA:** In **Admin Panel → Security**, update `admin` / `sitemgr` passwords, revoke departing officers' 2FA, and verify **Force MFA** is enabled on `sitemgr`.
+3. **Rotate Admin Credentials & MFA:** In **Admin Panel → Security**, update `admin` / `sitemgr` passwords, revoke departing officers' 2FA, and verify **Force MFA** is enabled on managed accounts.
 4. **Update Donor Honor Roll:** Open **Admin Panel → Pages → Support Us** to add new annual contributions.
 5. **Review Member Registrations:** Open **Admin Panel → Registrations** to review pending applicants, approve paid/volunteer members, or move lapsed renewals to **Observer**.
 6. **Archive AGM & Annual Return Filings:** Save signed AGM minutes and Service Alberta `REG3185` filings to `./media/docs/drive/` and sync with the Google Drive backup (`HunanAsso@gmail.com`).
 
 ---
 
-## 4. Publishing Content: Posts, Pages & Media
+## 3. Publishing Content: Posts, Pages & Media
 
 - **Posts (`Admin Panel → Posts`):**
-  - Supports inline **Categories** and **Status** filters directly on the table headers (plus clickable category/status chips on every row).
+  - Supports inline **Categories** and **Status** filters directly in the table headers (plus clickable category/status chips on every row).
+  - **3-Mode Post & Page Editor:** Switch freely between **Visual (TipTap WYSIWYG)**, **Markdown** (full GitHub-Flavored Markdown with toolbar, live split preview, tables, fenced code blocks, task lists, and Media Library image/video insert), and **Raw HTML**.
   - Click the **Star (`★`)** icon to pin a story to the Homepage Hero spotlight.
   - Posts without an uploaded photo automatically receive a cover image (YouTube HD snapshot for video posts, or a bespoke warm editorial SVG cover).
 - **Pages (`Admin Panel → Pages`):**
   - Drag rows by the **grip handle** (or `▲`/`▼` arrows) to arrange the live **Association ▾** dropdown and sidebar order.
   - Clicking **Edit** on built-in Association pages (`Who We Are`, `Join Us`, `Support Us`, `Partners`, `Council Committee`) opens structured bilingual visual editors — no raw HTML required.
-  - Click **+ New Page** to create any custom rich-text page using the TipTap editor.
+  - Click **+ New Page** to create any custom page using the Visual / Markdown / HTML editor.
 - **Media Library (`Admin Panel → Media Library`):**
   - Uploaded media is organized automatically into `YYYY/MM/snake_case` folders.
   - The public **Gallery (Community Media Theater)** displays both story-quoted media and unquoted archive media.
 
 ---
 
-## 5. Council Portal & Document Storage
+## 4. Council Portal & Document Storage
 
 - **Access Control (`Admin Panel → Council Access`):** Gated by an admin-managed email allowlist plus an optional shared Council passcode. Logged-in `admin` / `sitemgr` sessions unlock the portal automatically.
 - **Document Storage Switcher:** Switch anytime between:
@@ -87,7 +74,7 @@ When a new Council Committee is elected at the AGM:
 
 ---
 
-## 6. Member Registrations & Contact Messages
+## 5. Member Registrations & Contact Messages
 
 ### Association Member Registrations (`Admin Panel → Registrations`)
 - Table columns mirror the public **Join Us** form 1-for-1:
@@ -109,10 +96,10 @@ When a new Council Committee is elected at the AGM:
 
 ---
 
-## 7. Environment Configuration (`.env.example` & `.env`)
+## 6. Environment Configuration (`.env.example` & `.env`)
 
 - **`.env.example`** (tracked in Git) documents all supported server and email variables.
-- **`.env`** (gitignored in the project root) holds real local/host secrets and is auto-loaded on server startup via Node 22's native `process.loadEnvFile()`.
+- **`.env`** (gitignored in the project root) holds real local/host secrets and is auto-loaded on server startup via Node 24's native `process.loadEnvFile()`.
 - When you save **Resend** or **Google App Mail** settings in **Admin Panel → Messages**, the server automatically writes those `MAIL_*`, `RESEND_API_KEY`, and `GMAIL_*` values back into `.env` while keeping your other `.env` lines intact.
 
 ```powershell
@@ -127,7 +114,7 @@ Copy-Item .env.example .env
 | `DB_PATH` | `./data/hunanweb.db` | Optional custom SQLite database file path |
 | `ADMIN_PASSWORD` | *(initial seed only)* | Initial password for `admin` on fresh DB creation |
 | `SITEMGR_PASSWORD` | *(initial seed only)* | Initial password for `sitemgr` on fresh DB creation |
-| `MAIL_PROVIDER` | `none` \| `resend` \| `gmail` | Contact Us backup email mode (`none` = SQLite only) |
+| `MAIL_PROVIDER` | `none` \| `resend` \| `gmail` | Contact Us backup forwarding mode (`none` = SQLite only) |
 | `MAIL_TO` | `info@hunan.ca` | Destination inbox for forwarded Contact Us copies |
 | `MAIL_FROM` | `Western Canada Hunan Association <noreply@hunan.ca>` | Sender header for forwarded emails |
 | `RESEND_API_KEY` | *(secret)* | Resend API key when `MAIL_PROVIDER=resend` |
@@ -136,14 +123,30 @@ Copy-Item .env.example .env
 
 ---
 
-## 8. Server Operations, Backups & Deployment
+## 7. Official Society Identity
 
-### Private Host Data (Gitignored — Back Up Regularly!)
-These paths are **NOT** stored in GitHub and must be backed up before server migrations or upgrades:
-- `data/hunanweb.db` — All posts, pages, page configs, Council cards, member registrations, contact messages, admin users, MFA secrets, and access lists.
-- `.env` — Server port and optional Resend / Google App Mail credentials (template tracked in `.env.example`).
-- `media/docs/` — Private Council Portal archives (`./media/docs/drive/`).
-- `media/video/` — Local H.264 `.mp4` videos and `.poster.jpg` thumbnails.
+| Field | Value |
+| --- | --- |
+| Legal Name | `HUNAN ASSOCIATION OF WESTERN CANADA` |
+| Alberta Corporate Access Number | `5021045017` |
+| Incorporation Date | `2017-11-24` (Alberta Societies Act) |
+| Annual Return Filing | Due after November 30 each year (Service Alberta Form `REG3185`) |
+| General & Contact Email | `info@hunan.ca` |
+| Finance & E-Transfer Email | `finance@hunan.ca` |
+| Council Google Drive Backup Account | `HunanAsso@gmail.com` |
+
+---
+
+## 8. Hosting, Docker & Backups
+
+### Private Repository & Host Backups
+- **Tracked in Private GitHub Repo (`marcuz-apl/hunanweb`):**
+  - `data/hunanweb.db` — Canonical SQLite snapshot (before committing future DB updates, clear ephemeral sessions and run `PRAGMA wal_checkpoint(TRUNCATE)` so WAL writes are folded into the main `.db` file; `data/*.db-wal` and `data/*.db-shm` stay gitignored).
+  - `legacy_wp/` — Historical WordPress offline archiver (`index.html`, `content/`, `archive_wordpress.py`, `archive_manifest.json`; excluded from Docker images).
+- **Host-Only Data (Gitignored — Back Up Regularly!):**
+  - `.env` — Server port and optional Resend / Google App Mail credentials (template tracked in `.env.example`).
+  - `media/docs/` — Private Council Portal archives (`./media/docs/drive/`).
+  - `media/video/` — Local H.264 `.mp4` videos and `.poster.jpg` thumbnails.
 
 ### Standard Local Build, Test & Run Commands
 ```powershell
@@ -153,7 +156,7 @@ npm run install:all
 # Build server (TypeScript) and client (Vite)
 npm run build
 
-# Run full integration test suite
+# Run full automated test suite
 npm test
 
 # Start production server (default http://127.0.0.1:4060)

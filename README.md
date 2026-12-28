@@ -7,15 +7,15 @@ Modern bilingual full-stack revival of **Western Canada Hunan Association (加�
 - **Council Committee Portal (`/page/council`)**: Protected internal society archive gated by an admin-managed email allowlist + optional passcode, with **Local / Parallel / Google Drive** storage modes and a built-in server-side **Inline Document Previewer** supporting PDF (including Adobe LiveCycle XFA forms via lazy-loaded `pdfjs-dist`), DOCX, XLSX/XLS/CSV, TXT, images, and MP4 video.
 - **CMS Admin Panel (`/admin`)**:
   - **Security & MFA (`/admin/security`)**: Primary `admin` + `sitemgr` (and custom admin-role accounts) with `scrypt` passwords, RFC 6238 TOTP Authenticator MFA + 8 one-time recovery codes, **Force MFA**, password-confirmed **Revoke 2FA**, and host CLI lockout recovery scripts (`npm run admin:reset-password`, `npm run admin:reset-mfa`).
-  - **Posts & Pages (`/admin/posts`, `/admin/pages`)**: Inline Categories & Status filters, auto-generated covers for text/YouTube posts, drag-and-drop page ordering synced to the live **Association ▾** menu, structured bilingual visual editors for Association pages (including embedded **Council Cards**), and **TipTap WYSIWYG** for custom posts/pages.
+  - **Posts & Pages (`/admin/posts`, `/admin/pages`)**: Inline Categories & Status filters, auto-generated covers for text/YouTube posts, drag-and-drop page ordering synced to the live **Association ▾** menu, structured bilingual visual editors for Association pages (including embedded **Council Cards**), and a **3-mode Visual (TipTap WYSIWYG) / Full GFM Markdown (with live split preview) / Raw HTML** editor for posts and custom pages.
   - **Registrations, Messages & Docs (`/admin/registrations`, `/admin/messages`, `/admin/docs`)**: Association Member Registrations (`Pending` / `Registered` / `Observer` + CSV export), Contact Us SQLite inbox with optional **Resend** / **Google App Mail** backup synced to `.env`, and a built-in **Admin Docs** operations manual (also available offline in [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md)).
-- **Portable SQLite3 Database (`data/hunanweb.db`)**: Built on Node 24's native `node:sqlite` (WAL mode + FTS5) — zero native C++ build dependencies on Windows.
+- **Portable SQLite3 Database (`data/hunanweb.db`)**: Built on Node 24's native `node:sqlite` (WAL mode + FTS5) — zero native C++ build dependencies on Windows, tracked in this private repository as a checkpointed snapshot (`*.db-wal` / `*.db-shm` stay gitignored).
 - **Organized Local Media & Legacy Archive**:
   - `./media/images/` — Curated, deduplicated, descriptive-named community photos & official site assets (tracked in Git; large video files excluded).
   - `./media/video/` — 22 standardized `YYYY/MM/` HD community videos & posters (excluded from Git due to size; kept locally).
   - `./media/docs/` — Private Council Portal archives (`./media/docs/drive/`, auth-gated and excluded from Git).
   - `./raw/` — Initial WordPress JSON API dump and media rename manifests used by `npm run seed` and `npm test`.
-  - `./legacy_wp/` — Historical WordPress offline archiver (`archive_wordpress.py`, `archive_manifest.json`, and local offline `index.html` + `content/`).
+  - `./legacy_wp/` — Tracked historical WordPress offline archive (`archive_wordpress.py`, `archive_manifest.json`, `index.html`, and `content/` with updated local media links; excluded from Docker images).
 
 ## Quick Start (Requires Node.js 24+)
 

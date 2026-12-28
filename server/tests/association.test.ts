@@ -19,6 +19,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
   let tmpDir: string;
   let tmpMediaDir: string;
   let tmpEnvPath: string;
+  let coversBefore: Set<string>;
   let db: DatabaseSync;
   let server: http.Server;
   let baseUrl: string;
@@ -48,6 +49,8 @@ describe('Association modules: Council cards, Member Registrations, and Council 
       '%PDF-1.7\n/NeedsRendering true\n'
     );
 
+    const coversDir = path.join(realMediaDir, 'images', 'covers');
+    coversBefore = new Set(fs.existsSync(coversDir) ? fs.readdirSync(coversDir) : []);
     seedDatabase({ dbPath, rawDir, mediaDir: realMediaDir, adminPassword: 'admin-test-password' });
     db = openDatabase(dbPath);
     // Insert council page for testing gating
@@ -77,6 +80,12 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     await new Promise<void>((resolve) => server.close(() => resolve()));
     db.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
+    const coversDir = path.join(realMediaDir, 'images', 'covers');
+    if (fs.existsSync(coversDir)) {
+      for (const f of fs.readdirSync(coversDir)) {
+        if (!coversBefore.has(f)) fs.rmSync(path.join(coversDir, f), { force: true });
+      }
+    }
   });
 
   it('seeds 4 default Council cards and supports Admin CRUD', async () => {

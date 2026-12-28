@@ -56,8 +56,8 @@ export function ContactSection() {
       </div>
 
       <div className="grid items-stretch gap-8 lg:grid-cols-12">
-        {/* Left Card: Contact Form (stretches cleanly to match square map card height) */}
-        <div className="flex flex-col rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-9 lg:col-span-7">
+        {/* Left Card: Contact Form (stretches cleanly to match map card height) */}
+        <div className="flex min-w-0 flex-col rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-9 lg:col-span-7">
           {sent ? (
             <div className="flex flex-1 min-h-[420px] flex-col items-center justify-center text-center py-6">
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70">
@@ -178,8 +178,8 @@ export function ContactSection() {
           )}
         </div>
 
-        {/* Right Card: Square Card (Google Maps + Direct Contact Strip combined = square) */}
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white lg:col-span-5 lg:aspect-square">
+        {/* Right Card: Google Maps + Direct Contact Strip (matches Contact Form height cleanly at all widths) */}
+        <div className="flex min-w-0 min-h-[360px] flex-col overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white lg:col-span-5">
           <div className="relative min-h-[280px] flex-1 bg-[#EFEBE4]">
             <iframe
               title="Calgary, Alberta — Western Canada Hunan Association"

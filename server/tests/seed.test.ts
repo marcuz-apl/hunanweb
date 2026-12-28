@@ -15,6 +15,8 @@ describe('SQLite3 archive seeder', () => {
   it('imports all 120 posts, 5 pages, timestamps, rewritten media URLs, and VideoPress videos cleanly', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hunanweb-seed-'));
     const dbPath = path.join(tmpDir, 'test.db');
+    const coversDir = path.join(mediaDir, 'images', 'covers');
+    const coversBefore = new Set(fs.existsSync(coversDir) ? fs.readdirSync(coversDir) : []);
 
     try {
       const summary = seedDatabase({ dbPath, rawDir, mediaDir, adminPassword: 'test-password' });
@@ -104,6 +106,13 @@ describe('SQLite3 archive seeder', () => {
       }
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
+      if (fs.existsSync(coversDir)) {
+        for (const f of fs.readdirSync(coversDir)) {
+          if (!coversBefore.has(f)) {
+            fs.rmSync(path.join(coversDir, f), { force: true });
+          }
+        }
+      }
     }
   });
 });

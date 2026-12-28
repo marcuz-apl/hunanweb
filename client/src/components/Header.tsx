@@ -61,12 +61,12 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E6E1D9]/90 bg-[#FAF8F5]/88 backdrop-blur-md">
-      <div className="mx-auto flex min-h-18 w-full max-w-[1680px] items-center justify-between gap-2 xl:gap-3 px-4 py-2 sm:px-6 lg:px-6 xl:px-8 2xl:px-14">
-        <Link to="/" className="flex items-center shrink-0 group">
+      <div className="mx-auto flex min-h-16 sm:min-h-18 w-full max-w-[1680px] items-center justify-between gap-2 xl:gap-3 px-3 py-2 sm:px-6 lg:px-6 xl:px-8 2xl:px-14">
+        <Link to="/" className="flex min-w-0 shrink items-center lg:shrink-0 group">
           <img
             src={logoPath}
             alt={`${siteName} ${siteNameZh}`}
-            className="h-10 sm:h-11 lg:h-10 xl:h-11 2xl:h-14 w-auto rounded-lg object-contain ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
+            className="h-8 max-w-[155px] sm:h-11 sm:max-w-none lg:h-10 xl:h-11 2xl:h-14 w-auto rounded-lg object-contain object-left ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
           />
         </Link>
 
@@ -130,11 +130,11 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
           )}
         </nav>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onOpenSearch}
-            className="inline-flex items-center justify-between gap-2 rounded-full border border-[#DFD9D0] bg-white px-3 py-1.5 text-sm text-[#5E5952] sm:w-40 lg:w-auto xl:w-44 2xl:w-56 hover:border-[#C42026]/40 hover:text-[#181715] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-between gap-2 rounded-full border border-[#DFD9D0] bg-white px-2.5 sm:px-3 py-1.5 text-sm text-[#5E5952] sm:w-40 lg:w-auto xl:w-44 2xl:w-56 hover:border-[#C42026]/40 hover:text-[#181715] transition-colors cursor-pointer"
             aria-label={t.nav.searchAria}
           >
             <span className="inline-flex items-center gap-1.5 min-w-0">
