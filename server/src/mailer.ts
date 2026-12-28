@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import nodemailer from 'nodemailer';
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -85,6 +86,62 @@ export function getSafeMailSettings(db: DatabaseSync): SafeMailSettings {
   };
 }
 
+function sanitizeEnvValue(raw: string): string {
+  // Strip CR/LF to prevent .env line injection
+  const clean = raw.replace(/[\r\n]+/g, ' ').trim();
+  if (/[\s#"'$]/.test(clean) && (clean.includes('#') || clean.includes('"') || clean.includes("'"))) {
+    return JSON.stringify(clean);
+  }
+  return clean;
+}
+
+export function syncMailSettingsToEnvFile(envFilePath: string, cfg: ResolvedMailSettings): void {
+  const updates: Record<string, string> = {
+    MAIL_PROVIDER: sanitizeEnvValue(cfg.provider),
+    MAIL_TO: sanitizeEnvValue(cfg.mailTo),
+    MAIL_FROM: sanitizeEnvValue(cfg.mailFrom),
+    RESEND_API_KEY: sanitizeEnvValue(cfg.resendApiKey),
+    GMAIL_USER: sanitizeEnvValue(cfg.gmailUser),
+    GMAIL_APP_PASSWORD: sanitizeEnvValue(cfg.gmailAppPassword),
+  };
+
+  for (const [k, v] of Object.entries(updates)) {
+    process.env[k] = v;
+  }
+
+  try {
+    const existing = fs.existsSync(envFilePath) ? fs.readFileSync(envFilePath, 'utf8') : '';
+    const eol = existing.includes('\r\n') ? '\r\n' : '\n';
+    const lines = existing ? existing.split(/\r?\n/) : [];
+    const seen = new Set<string>();
+
+    const nextLines = lines.map((line) => {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=/);
+      if (m && Object.prototype.hasOwnProperty.call(updates, m[1])) {
+        const key = m[1];
+        seen.add(key);
+        return `${key}=${updates[key]}`;
+      }
+      return line;
+    });
+
+    const missing = Object.entries(updates).filter(([k]) => !seen.has(k));
+    if (missing.length > 0) {
+      if (nextLines.length > 0 && nextLines[nextLines.length - 1].trim() !== '') {
+        nextLines.push('');
+      }
+      for (const [k, v] of missing) {
+        nextLines.push(`${k}=${v}`);
+      }
+    }
+
+    const finalContent = nextLines.join(eol).replace(/\n*$/, '') + eol;
+    fs.writeFileSync(envFilePath, finalContent, 'utf8');
+  } catch (err) {
+    console.warn('[mailer] Could not sync .env file (non-fatal):', err instanceof Error ? err.message : err);
+  }
+}
+
 export function saveMailSettings(
   db: DatabaseSync,
   payload: {
@@ -96,7 +153,8 @@ export function saveMailSettings(
     gmailUser?: string;
     gmailAppPassword?: string;
     clearGmailPassword?: boolean;
-  }
+  },
+  envFilePath?: string
 ): SafeMailSettings {
   const upsert = db.prepare(
     'INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
@@ -114,6 +172,7 @@ export function saveMailSettings(
   }
   if (payload.clearResendKey) {
     del.run('mail_resend_api_key');
+    if (envFilePath) delete process.env.RESEND_API_KEY;
   } else if (payload.resendApiKey !== undefined && payload.resendApiKey.trim()) {
     upsert.run('mail_resend_api_key', payload.resendApiKey.trim());
   }
@@ -122,8 +181,13 @@ export function saveMailSettings(
   }
   if (payload.clearGmailPassword) {
     del.run('mail_gmail_app_password');
+    if (envFilePath) delete process.env.GMAIL_APP_PASSWORD;
   } else if (payload.gmailAppPassword !== undefined && payload.gmailAppPassword.trim()) {
     upsert.run('mail_gmail_app_password', payload.gmailAppPassword.trim());
+  }
+
+  if (envFilePath) {
+    syncMailSettingsToEnvFile(envFilePath, getResolvedMailSettings(db));
   }
 
   return getSafeMailSettings(db);

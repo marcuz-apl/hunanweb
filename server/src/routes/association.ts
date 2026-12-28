@@ -511,7 +511,11 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
   return router;
 }
 
-export function createAdminAssociationRouter(db: DatabaseSync, mediaDir?: string): Router {
+export function createAdminAssociationRouter(
+  db: DatabaseSync,
+  mediaDir?: string,
+  envFilePath?: string
+): Router {
   const router = Router();
 
   // --- Council Terms CRUD ---
@@ -898,16 +902,20 @@ export function createAdminAssociationRouter(db: DatabaseSync, mediaDir?: string
       res.status(400).json({ error: 'Invalid provider. Must be none, resend, or gmail.' });
       return;
     }
-    const settings = saveMailSettings(db, {
-      provider: rawProvider,
-      mailTo: body.mailTo !== undefined ? String(body.mailTo) : undefined,
-      mailFrom: body.mailFrom !== undefined ? String(body.mailFrom) : undefined,
-      resendApiKey: body.resendApiKey !== undefined ? String(body.resendApiKey) : undefined,
-      clearResendKey: Boolean(body.clearResendKey),
-      gmailUser: body.gmailUser !== undefined ? String(body.gmailUser) : undefined,
-      gmailAppPassword: body.gmailAppPassword !== undefined ? String(body.gmailAppPassword) : undefined,
-      clearGmailPassword: Boolean(body.clearGmailPassword),
-    });
+    const settings = saveMailSettings(
+      db,
+      {
+        provider: rawProvider,
+        mailTo: body.mailTo !== undefined ? String(body.mailTo) : undefined,
+        mailFrom: body.mailFrom !== undefined ? String(body.mailFrom) : undefined,
+        resendApiKey: body.resendApiKey !== undefined ? String(body.resendApiKey) : undefined,
+        clearResendKey: Boolean(body.clearResendKey),
+        gmailUser: body.gmailUser !== undefined ? String(body.gmailUser) : undefined,
+        gmailAppPassword: body.gmailAppPassword !== undefined ? String(body.gmailAppPassword) : undefined,
+        clearGmailPassword: Boolean(body.clearGmailPassword),
+      },
+      envFilePath
+    );
     res.json({ settings });
   });
 

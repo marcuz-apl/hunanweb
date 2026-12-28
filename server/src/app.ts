@@ -16,9 +16,10 @@ export interface AppOptions {
   db: DatabaseSync;
   mediaDir: string;
   clientDistDir?: string;
+  envFilePath?: string;
 }
 
-export function createApp({ db, mediaDir, clientDistDir }: AppOptions): express.Express {
+export function createApp({ db, mediaDir, clientDistDir, envFilePath }: AppOptions): express.Express {
   const app = express();
 
   app.use(express.json({ limit: '10mb' }));
@@ -54,7 +55,7 @@ export function createApp({ db, mediaDir, clientDistDir }: AppOptions): express.
   app.use('/api/admin/media', authGuard, createAdminMediaRouter(db, mediaDir));
   app.use('/api/admin', authGuard, createAdminTaxonomiesRouter(db));
   app.use('/api/admin', authGuard, createAdminSettingsRouter(db));
-  app.use('/api/admin', authGuard, createAdminAssociationRouter(db, mediaDir));
+  app.use('/api/admin', authGuard, createAdminAssociationRouter(db, mediaDir, envFilePath));
 
   // Built React SPA static files + fallback
   if (clientDistDir && fs.existsSync(clientDistDir)) {

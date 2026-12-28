@@ -18,6 +18,7 @@ const realMediaDir = path.join(rootDir, 'media');
 describe('Association modules: Council cards, Member Registrations, and Council Portal Access', () => {
   let tmpDir: string;
   let tmpMediaDir: string;
+  let tmpEnvPath: string;
   let db: DatabaseSync;
   let server: http.Server;
   let baseUrl: string;
@@ -27,6 +28,8 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hunanweb-assoc-'));
     const dbPath = path.join(tmpDir, 'assoc.db');
     tmpMediaDir = path.join(tmpDir, 'media');
+    tmpEnvPath = path.join(tmpDir, '.env');
+    fs.writeFileSync(tmpEnvPath, 'HOST=127.0.0.1\nPORT=4060\nMAIL_PROVIDER=none\n', 'utf8');
     fs.mkdirSync(path.join(tmpMediaDir, 'docs', 'drive', '0_Admin'), { recursive: true });
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet([
@@ -53,7 +56,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
       VALUES (1960, 'page', 'council', 'Council Portal', 'Internal', '<p>Secret Council Content</p>', 'Secret Council Content', 'published', '2021-01-13T00:00:00Z', '2021-01-13T00:00:00Z')
     `).run();
 
-    const app = createApp({ db, mediaDir: tmpMediaDir });
+    const app = createApp({ db, mediaDir: tmpMediaDir, envFilePath: tmpEnvPath });
     await new Promise<void>((resolve) => {
       server = app.listen(0, '127.0.0.1', () => resolve());
     });
@@ -423,6 +426,12 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal(mailSaved.provider, 'resend');
     assert.equal(mailSaved.hasResendKey, true);
     assert.equal(mailSaved.resendApiKey, undefined);
+
+    // Verify .env write-back synced mail settings while preserving unrelated keys
+    const envContent = fs.readFileSync(tmpEnvPath, 'utf8');
+    assert.ok(envContent.includes('HOST=127.0.0.1'));
+    assert.ok(envContent.includes('MAIL_PROVIDER=resend'));
+    assert.ok(envContent.includes('RESEND_API_KEY=re_test_secret_12345'));
 
     // Verify secrets are filtered out of both /api/public/site and /api/admin/settings
     const pubSite = (await (await fetch(`${baseUrl}/api/public/site`)).json()) as { settings: Record<string, string> };

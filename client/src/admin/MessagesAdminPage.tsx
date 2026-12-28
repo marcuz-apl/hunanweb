@@ -202,8 +202,8 @@ export function MessagesAdminPage() {
             <p className="text-xs leading-relaxed text-[#5E5952]">
               Every Contact Us submission is stored in local SQLite as the primary inbox below. You can optionally
               enable <strong>Resend</strong> or <strong>Google App Mail</strong> as a backup copy forwarded to{' '}
-              <strong>info@hunan.ca</strong> (credentials can also be supplied via the gitignored project root{' '}
-              <code className="rounded bg-[#EFECE6] px-1.5 py-0.5">.env</code> file).
+              <strong>info@hunan.ca</strong> — saving here automatically syncs both SQLite and your gitignored project
+              root <code className="rounded bg-[#EFECE6] px-1.5 py-0.5">.env</code> file.
             </p>
 
             {/* 3-Mode Selector */}

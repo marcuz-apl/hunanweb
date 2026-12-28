@@ -29,7 +29,7 @@ if (!fs.existsSync(dbPath)) {
 
 const db = openDatabase(dbPath);
 ensureSiteMgrAccount(db);
-const app = createApp({ db, mediaDir, clientDistDir });
+const app = createApp({ db, mediaDir, clientDistDir, envFilePath: envPath });
 
 const server = app.listen(port, host, () => {
   console.log(`Western Canada Hunan Association portal running at http://${host}:${port}`);
