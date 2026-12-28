@@ -36,16 +36,16 @@ export function AboutPortalModal({ open, onClose, version, stats }: AboutPortalM
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white shadow-2xl shadow-black/20"
+        className="w-full max-w-[440px] overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white shadow-2xl shadow-black/20"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Brand Header */}
-        <div className="relative border-b border-[#EFEBE4] bg-[#FAF8F5] px-6 py-5">
+        <div className="relative border-b border-[#EFEBE4] bg-[#FAF8F5] px-5 py-4">
           <button
             type="button"
             onClick={onClose}
             aria-label={zh ? '关闭' : 'Close'}
-            className="absolute top-4 right-4 rounded-lg p-1.5 text-[#7B746B] hover:bg-[#EFECE6] hover:text-[#181715] transition-colors cursor-pointer"
+            className="absolute top-3.5 right-3.5 rounded-lg p-1.5 text-[#7B746B] hover:bg-[#EFECE6] hover:text-[#181715] transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -56,26 +56,24 @@ export function AboutPortalModal({ open, onClose, version, stats }: AboutPortalM
               alt="Western Canada Hunan Association"
               className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-black/10"
             />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 id="about-portal-title" className="font-editorial text-xl font-semibold text-[#181715]">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="about-portal-title" className="font-editorial text-[21px] leading-tight font-semibold text-[#181715] whitespace-nowrap">
                   {zh ? '加西湖南同乡会数字门户' : 'HAWC Community Portal'}
                 </h2>
-                <span className="inline-flex items-center rounded-full bg-[#C42026] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
+                <span className="inline-flex shrink-0 items-center rounded-full bg-[#C42026] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
                   {appVersion}
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-[#6B655D]">
-                {zh
-                  ? 'Western Canada Hunan Association · 数字社区门户与档案系统'
-                  : 'Western Canada Hunan Association · Digital Community Portal & Archive'}
+              <p className="mt-1 text-[16px] leading-snug font-medium tracking-[0.025em] text-[#5E5952] whitespace-nowrap">
+                {zh ? 'Western Canada Hunan Association' : 'Western Canada Hunan Association'}
               </p>
             </div>
           </div>
         </div>
 
         {/* Body */}
-        <div className="space-y-5 px-6 py-5">
+        <div className="space-y-4 px-5 py-4">
           <p className="text-sm leading-relaxed text-[#4A4640]">
             {zh
               ? '本门户是一个自主托管的双语社区网站与数字档案平台，完整保存自 2017 年以来加西湖南同乡会的社区故事、活动照片、高清视频、培训讲座与理事会治理文档。'
@@ -159,7 +157,7 @@ export function AboutPortalModal({ open, onClose, version, stats }: AboutPortalM
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEBE4] bg-[#FAF8F5] px-6 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEBE4] bg-[#FAF8F5] px-5 py-3.5">
           <span className="text-xs text-[#7B746B] tabular-nums">
             © 2017–{currentYear} {zh ? '加西湖南同乡会' : 'HAWC'}
           </span>
