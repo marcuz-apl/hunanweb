@@ -603,6 +603,21 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
 
     const usedSlugs = { post: new Set<string>(), page: new Set<string>() };
 
+    const MODERN_INTERACTIVE_PAGE_SUMMARIES: Record<string, string> = {
+      about:
+        'About the Western Canada Hunan Association (加西湖南同乡会) — founded in 2017 in Calgary, Alberta to connect Hunanese families, culture, learning, and community across Western Canada.',
+      orgchart:
+        'Council Committee leadership and historical council terms of the Western Canada Hunan Association (加西湖南同乡会理事会).',
+      members:
+        'Join the Western Canada Hunan Association (加入加西湖南同乡会) — family, individual, and volunteer membership options and online registration.',
+      partnership:
+        'Community partners, partner associations, and collaboration opportunities with the Western Canada Hunan Association (合作伙伴).',
+      support:
+        'Support the Western Canada Hunan Association via e-transfer (finance@hunan.ca), community sponsorship, or volunteering (支持我们).',
+      council:
+        'Protected Council Committee Portal for internal society filings, annual returns, and local document archives (理事会内部专区).',
+    };
+
     const importCollection = (items: RawWpItem[], type: 'post' | 'page') => {
       // Pick newest post with a cover image as initial featured spotlight
       let pinnedFeatured = false;
@@ -616,16 +631,21 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
         }
         usedSlugs[type].add(slug);
 
-        const contentHtml = rewriteContentHtml(
-          item.content || '',
-          options.mediaDir,
-          vpMap,
-          permalinkMap,
-          imageManifest
-        );
-        const plainText = stripHtml(contentHtml);
+        const modernPageSummary =
+          type === 'page' ? MODERN_INTERACTIVE_PAGE_SUMMARIES[slug.toLowerCase()] : undefined;
+
+        const contentHtml = modernPageSummary
+          ? ''
+          : rewriteContentHtml(
+              item.content || '',
+              options.mediaDir,
+              vpMap,
+              permalinkMap,
+              imageManifest
+            );
+        const plainText = modernPageSummary || stripHtml(contentHtml);
         const rawExcerptText = stripHtml(item.excerpt || '');
-        const excerpt = makeExcerpt(rawExcerptText || plainText, 180);
+        const excerpt = modernPageSummary || makeExcerpt(rawExcerptText || plainText, 180);
 
         const featuredImage = item.featured_image
           ? resolveUploadUrlToLocal(item.featured_image, options.mediaDir, imageManifest) || ''

@@ -91,6 +91,14 @@ describe('SQLite3 archive seeder', () => {
         // Logo setting points to ./public banner (/hawc_banner.png)
         const logo = db.prepare("SELECT value FROM site_settings WHERE key = 'logo_path'").get() as { value: string };
         assert.equal(logo.value, '/hawc_banner.png');
+
+        // Modern interactive Association pages have legacy WordPress HTML purged
+        const legacyPages = db
+          .prepare(
+            "SELECT slug FROM posts WHERE type = 'page' AND slug IN ('about','orgchart','members','partnership','support','council') AND content_html != ''"
+          )
+          .all();
+        assert.equal(legacyPages.length, 0, `Legacy HTML still present on pages: ${JSON.stringify(legacyPages)}`);
       } finally {
         db.close();
       }
