@@ -12,7 +12,7 @@ export const INTERACTIVE_PAGES: Record<string, InteractivePageMeta> = {
       'Rendered with the custom bilingual Who We Are page (history, mission, and community overview).',
   },
   orgchart: {
-    label: 'Council',
+    label: 'Council Committee',
     description:
       'Rendered with interactive Council Committee term cards — add, edit, reorder, or delete Council Cards directly below.',
   },
