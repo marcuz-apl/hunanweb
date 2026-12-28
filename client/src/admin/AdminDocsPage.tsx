@@ -52,8 +52,8 @@ const SECTIONS = [
   { id: 'content', label: 'Posts, Pages & Media' },
   { id: 'council-portal', label: 'Council Portal & Drive' },
   { id: 'members-messages', label: 'Members & Messages' },
-  { id: 'society', label: 'Society Identity' },
   { id: 'env-config', label: '.env & Email Config' },
+  { id: 'society', label: 'Society Identity' },
   { id: 'operations', label: 'Hosting & Backups' },
 ];
 
@@ -362,13 +362,13 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
         </div>
       </section>
 
-      {/* 7. Environment Configuration (.env.example & .env) */}
+      {/* 6. Environment Configuration (.env.example & .env) */}
       <section id="env-config" className="scroll-mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEBE4] pb-4">
           <div>
             <h2 className="flex items-center gap-2 font-editorial text-2xl font-semibold text-[#181715]">
               <Terminal className="h-5 w-5 text-[#C42026]" />
-              7. Environment Configuration (<code>.env.example</code> &amp; <code>.env</code>)
+              6. Environment Configuration (<code>.env.example</code> &amp; <code>.env</code>)
             </h2>
             <p className="mt-1 text-xs text-[#6B655D]">
               <code>.env.example</code> is tracked in Git as a template; <code>.env</code> lives in the project root,
@@ -420,12 +420,12 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
         </div>
       </section>
 
-      {/* 6. Official Society Identity & 8. Hosting & Backups */}
+      {/* 7. Official Society Identity & 8. Hosting & Backups */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section id="society" className="scroll-mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-4">
           <h2 className="flex items-center gap-2 font-editorial text-2xl font-semibold text-[#181715]">
             <Building2 className="h-5 w-5 text-[#C42026]" />
-            6. Official Society Identity
+            7. Official Society Identity
           </h2>
           <dl className="divide-y divide-[#F0ECE5] text-xs">
             {[
