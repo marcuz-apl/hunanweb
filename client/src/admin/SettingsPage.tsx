@@ -71,22 +71,22 @@ export function SettingsPage() {
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
-          <div>
+          <div className="flex flex-col">
             <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Subtitle (English)</label>
             <textarea
               rows={3}
               value={settings.hero_subtitle || ''}
               onChange={(e) => updateField('hero_subtitle', e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              className="mt-1.5 w-full flex-1 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
             />
           </div>
-          <div>
+          <div className="flex flex-col">
             <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Subtitle (中文)</label>
             <textarea
               rows={3}
               value={settings.hero_subtitle_zh || ''}
               onChange={(e) => updateField('hero_subtitle_zh', e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              className="mt-1.5 w-full flex-1 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
             />
           </div>
         </div>

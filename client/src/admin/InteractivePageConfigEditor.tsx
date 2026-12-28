@@ -45,7 +45,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
               <label className="block text-xs font-medium text-[#4A4640]">Heading (中文)</label>
               <input type="text" value={cfg.headingZh} onChange={(e) => set({ headingZh: e.target.value })} className={inputCls} />
             </div>
-            <div>
+            <div className="flex flex-col">
               <label className="block text-xs font-medium text-[#4A4640]">Story Paragraphs (English, blank line between)</label>
               <textarea
                 rows={5}
@@ -58,10 +58,10 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
                       .filter(Boolean),
                   })
                 }
-                className={inputCls}
+                className={`${inputCls} flex-1`}
               />
             </div>
-            <div>
+            <div className="flex flex-col">
               <label className="block text-xs font-medium text-[#4A4640]">Story Paragraphs (中文，空行分段)</label>
               <textarea
                 rows={5}
@@ -74,7 +74,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
                       .filter(Boolean),
                   })
                 }
-                className={inputCls}
+                className={`${inputCls} flex-1`}
               />
             </div>
           </div>
@@ -150,13 +150,13 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
         <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-4">
           <h3 className="font-editorial text-lg font-semibold text-[#181715]">Mission &amp; Founding Patrons</h3>
           <div className="grid gap-4 md:grid-cols-2">
-            <div>
+            <div className="flex flex-col">
               <label className="block text-xs font-medium text-[#4A4640]">Our Mission (English)</label>
-              <textarea rows={3} value={cfg.missionEn} onChange={(e) => set({ missionEn: e.target.value })} className={inputCls} />
+              <textarea rows={3} value={cfg.missionEn} onChange={(e) => set({ missionEn: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
-            <div>
+            <div className="flex flex-col">
               <label className="block text-xs font-medium text-[#4A4640]">我们的使命 (中文)</label>
-              <textarea rows={3} value={cfg.missionZh} onChange={(e) => set({ missionZh: e.target.value })} className={inputCls} />
+              <textarea rows={3} value={cfg.missionZh} onChange={(e) => set({ missionZh: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
           </div>
 
@@ -241,13 +241,13 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
               <label className="block text-xs font-medium text-[#4A4640]">Hero Title (中文)</label>
               <input type="text" value={cfg.heroTitleZh} onChange={(e) => set({ heroTitleZh: e.target.value })} className={inputCls} />
             </div>
-            <div>
+            <div className="flex flex-col">
               <label className="block text-xs font-medium text-[#4A4640]">Hero Subtitle (English)</label>
-              <textarea rows={2} value={cfg.heroSubtitleEn} onChange={(e) => set({ heroSubtitleEn: e.target.value })} className={inputCls} />
+              <textarea rows={2} value={cfg.heroSubtitleEn} onChange={(e) => set({ heroSubtitleEn: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
-            <div>
+            <div className="flex flex-col">
               <label className="block text-xs font-medium text-[#4A4640]">Hero Subtitle (中文)</label>
-              <textarea rows={2} value={cfg.heroSubtitleZh} onChange={(e) => set({ heroSubtitleZh: e.target.value })} className={inputCls} />
+              <textarea rows={2} value={cfg.heroSubtitleZh} onChange={(e) => set({ heroSubtitleZh: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
           </div>
         </section>
@@ -406,13 +406,13 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
         <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-4">
           <h3 className="font-editorial text-lg font-semibold text-[#181715]">Donation Info &amp; Corporate Details</h3>
           <div className="grid gap-4 md:grid-cols-2">
-            <div>
+            <div className="flex flex-col">
               <label className="block text-xs font-medium text-[#4A4640]">Intro (English)</label>
-              <textarea rows={2} value={cfg.introEn} onChange={(e) => set({ introEn: e.target.value })} className={inputCls} />
+              <textarea rows={2} value={cfg.introEn} onChange={(e) => set({ introEn: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
-            <div>
+            <div className="flex flex-col">
               <label className="block text-xs font-medium text-[#4A4640]">Intro (中文)</label>
-              <textarea rows={2} value={cfg.introZh} onChange={(e) => set({ introZh: e.target.value })} className={inputCls} />
+              <textarea rows={2} value={cfg.introZh} onChange={(e) => set({ introZh: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
             <div>
               <label className="block text-xs font-medium text-[#4A4640]">Official Legal Name</label>
@@ -572,13 +572,13 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
         <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-4">
           <h3 className="font-editorial text-lg font-semibold text-[#181715]">Page Intro &amp; Collaboration CTA</h3>
           <div className="grid gap-4 md:grid-cols-2">
-            <div>
+            <div className="flex flex-col">
               <label className="block text-xs font-medium text-[#4A4640]">Intro (English)</label>
-              <textarea rows={2} value={cfg.introEn} onChange={(e) => set({ introEn: e.target.value })} className={inputCls} />
+              <textarea rows={2} value={cfg.introEn} onChange={(e) => set({ introEn: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
-            <div>
+            <div className="flex flex-col">
               <label className="block text-xs font-medium text-[#4A4640]">Intro (中文)</label>
-              <textarea rows={2} value={cfg.introZh} onChange={(e) => set({ introZh: e.target.value })} className={inputCls} />
+              <textarea rows={2} value={cfg.introZh} onChange={(e) => set({ introZh: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
             <div>
               <label className="block text-xs font-medium text-[#4A4640]">CTA Heading (English)</label>
@@ -722,7 +722,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
                       set({ partners: next });
                     }}
                     placeholder="Description (EN)"
-                    className="w-full rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs"
+                    className="h-full w-full rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs"
                   />
                   <textarea
                     rows={2}
@@ -733,7 +733,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
                       set({ partners: next });
                     }}
                     placeholder="简介 (中文)"
-                    className="w-full rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs"
+                    className="h-full w-full rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs"
                   />
                   <input
                     type="text"
