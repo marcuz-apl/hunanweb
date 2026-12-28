@@ -29,15 +29,21 @@ interface AdminLayoutProps {
   onLogout: () => void;
 }
 
-const navItems = [
+const navItems: Array<{
+  to: string;
+  end: boolean;
+  label: string;
+  icon: typeof LayoutDashboard;
+  dividerBefore?: boolean;
+}> = [
   { to: '/admin', end: true, label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/admin/settings', end: false, label: 'Site Settings', icon: Settings },
-  { to: '/admin/security', end: false, label: 'Security', icon: KeyRound },
-  { to: '/admin/announcements', end: false, label: 'Announcements', icon: Megaphone },
   { to: '/admin/posts', end: false, label: 'Posts', icon: FileText },
   { to: '/admin/pages', end: false, label: 'Pages', icon: FolderOpen },
   { to: '/admin/taxonomies', end: false, label: 'Categories & Tags', icon: Tags },
   { to: '/admin/media', end: false, label: 'Media Library', icon: ImageIcon },
+  { to: '/admin/settings', end: false, label: 'Site Settings', icon: Settings, dividerBefore: true },
+  { to: '/admin/security', end: false, label: 'Security', icon: KeyRound },
+  { to: '/admin/announcements', end: false, label: 'Announcements', icon: Megaphone },
   { to: '/admin/registrations', end: false, label: 'Registrations', icon: UserPlus },
   { to: '/admin/messages', end: false, label: 'Messages', icon: Mail },
   { to: '/admin/council-access', end: false, label: 'Council Access', icon: ShieldCheck },
@@ -87,10 +93,13 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
-              <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>
-                <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </NavLink>
+              <div key={item.to}>
+                {item.dividerBefore && <div className="my-2.5 border-t border-[#E5E0D8]" />}
+                <NavLink to={item.to} end={item.end} className={linkClass}>
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {item.label}
+                </NavLink>
+              </div>
             );
           })}
         </nav>
@@ -145,16 +154,18 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
               {navItems.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    onClick={() => setSidebarOpen(false)}
-                    className={linkClass}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {item.label}
-                  </NavLink>
+                  <div key={item.to}>
+                    {item.dividerBefore && <div className="my-2.5 border-t border-[#E5E0D8]" />}
+                    <NavLink
+                      to={item.to}
+                      end={item.end}
+                      onClick={() => setSidebarOpen(false)}
+                      className={linkClass}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {item.label}
+                    </NavLink>
+                  </div>
                 );
               })}
             </nav>
