@@ -295,7 +295,7 @@ describe('Express REST API integration', () => {
     assert.equal(recData.usedRecoveryCode, true);
     assert.equal(recData.remainingRecoveryCodes, 7);
 
-    // 6. Peer admin (sitemgr) can reset admin's MFA for lockout recovery
+    // 6. Peer admin (sitemgr) can revoke admin's 2FA for lost-phone lockout recovery
     const resetRes = await fetch(`${baseUrl}/api/auth/security/users/${adminAcc.id}/reset-mfa`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: smCookie },
@@ -310,6 +310,35 @@ describe('Express REST API integration', () => {
       body: JSON.stringify({ username: 'admin', password: 'secret-test-password' }),
     });
     assert.equal(afterReset.status, 200);
-    assert.ok((afterReset.headers.get('set-cookie') || '').includes('hunan_session='));
+    const freshAdminCookie = (afterReset.headers.get('set-cookie') || '').split(';')[0];
+    assert.ok(freshAdminCookie.startsWith('hunan_session='));
+
+    // 7. Admin can also revoke THEIR OWN 2FA with password alone (no cellphone/TOTP code required)
+    const setup2 = await fetch(`${baseUrl}/api/auth/mfa/setup`, {
+      method: 'POST',
+      headers: { Cookie: freshAdminCookie },
+    });
+    const secret2 = ((await setup2.json()) as { secret: string }).secret;
+    const enable2 = await fetch(`${baseUrl}/api/auth/mfa/enable`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: freshAdminCookie },
+      body: JSON.stringify({ code: generateTotpCode(secret2, getCurrentTotpStep()) }),
+    });
+    assert.equal(enable2.status, 200);
+
+    const selfRevoke = await fetch(`${baseUrl}/api/auth/mfa/disable`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: freshAdminCookie },
+      body: JSON.stringify({ currentPassword: 'secret-test-password' }),
+    });
+    assert.equal(selfRevoke.status, 200);
+
+    const afterSelfRevoke = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: 'secret-test-password' }),
+    });
+    assert.equal(afterSelfRevoke.status, 200);
+    assert.ok((afterSelfRevoke.headers.get('set-cookie') || '').includes('hunan_session='));
   });
 });

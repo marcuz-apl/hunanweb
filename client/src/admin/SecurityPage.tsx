@@ -46,7 +46,6 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
 
   const [disableMode, setDisableMode] = useState(false);
   const [disablePassword, setDisablePassword] = useState('');
-  const [disableCode, setDisableCode] = useState('');
 
   const [regenMode, setRegenMode] = useState(false);
   const [regenPassword, setRegenPassword] = useState('');
@@ -146,16 +145,15 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
     setMfaMsg('');
     setMfaBusy(true);
     try {
-      await api.disableMfa(disablePassword, disableCode.trim());
+      await api.disableMfa(disablePassword);
       setDisableMode(false);
       setDisablePassword('');
-      setDisableCode('');
       setRecoveryCodes(null);
-      setMfaMsg('Two-factor authentication has been disabled for your account.');
+      setMfaMsg('Two-factor authentication has been revoked for your account and other sessions were signed out.');
       await loadSecurity();
       onUserRefresh();
     } catch (err) {
-      setMfaErr(err instanceof Error ? err.message : 'Could not disable MFA');
+      setMfaErr(err instanceof Error ? err.message : 'Could not revoke 2FA');
     } finally {
       setMfaBusy(false);
     }
@@ -209,9 +207,16 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
         );
       } else {
         await api.resetAdminUserMfa(peerModal.account.id, peerActorPassword);
+        const isSelfTarget = peerModal.account.id === user.id;
         setAccountsMsg(
-          `MFA has been reset for "${peerModal.account.username}" so they can sign in and re-enroll.`
+          isSelfTarget
+            ? `2FA has been revoked for your account ("${peerModal.account.username}") and other sessions were signed out.`
+            : `2FA has been revoked for "${peerModal.account.username}" so they can sign in and re-enroll on a new device.`
         );
+        if (isSelfTarget) {
+          setRecoveryCodes(null);
+          onUserRefresh();
+        }
       }
       setPeerModal(null);
       setPeerActorPassword('');
@@ -358,10 +363,8 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                         {acc.active_sessions} active
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        {isSelf ? (
-                          <span className="text-xs text-[#7B746B]">Managed below</span>
-                        ) : (
-                          <div className="inline-flex flex-wrap justify-end gap-2">
+                        <div className="inline-flex flex-wrap justify-end gap-2">
+                          {!isSelf && (
                             <button
                               type="button"
                               onClick={() => {
@@ -374,22 +377,24 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                             >
                               Reset Password
                             </button>
-                            {acc.mfa_enabled && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setPeerErr('');
-                                  setPeerActorPassword('');
-                                  setPeerNewPassword('');
-                                  setPeerModal({ action: 'mfa', account: acc });
-                                }}
-                                className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 transition-colors cursor-pointer"
-                              >
-                                Reset MFA
-                              </button>
-                            )}
-                          </div>
-                        )}
+                          )}
+                          {acc.mfa_enabled ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPeerErr('');
+                                setPeerActorPassword('');
+                                setPeerNewPassword('');
+                                setPeerModal({ action: 'mfa', account: acc });
+                              }}
+                              className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 transition-colors cursor-pointer"
+                            >
+                              Revoke 2FA
+                            </button>
+                          ) : (
+                            isSelf && <span className="text-xs text-[#7B746B]">Set up below</span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -603,7 +608,7 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                     }}
                     className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
                   >
-                    Disable MFA
+                    Revoke 2FA
                   </button>
                 </div>
               </div>
@@ -642,33 +647,27 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                   className="rounded-xl border border-red-200 bg-red-50/40 p-4 space-y-3"
                 >
                   <div className="text-xs font-semibold text-red-900">
-                    Disable Two-Factor Authentication for {user.username}
+                    Revoke 2FA for {user.username} (No Phone Required)
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <p className="text-[11px] leading-relaxed text-[#5E5952]">
+                    Lost your cellphone or switching devices? Confirm your password to revoke your 2FA immediately and
+                    sign out other devices so you can re-enroll on a new authenticator app.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <input
                       type="password"
                       required
                       value={disablePassword}
                       onChange={(e) => setDisablePassword(e.target.value)}
-                      placeholder="Current password"
-                      className="rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-2 text-sm"
+                      placeholder="Your current password"
+                      className="flex-1 min-w-[220px] rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-2 text-sm"
                     />
-                    <input
-                      type="text"
-                      required
-                      value={disableCode}
-                      onChange={(e) => setDisableCode(e.target.value)}
-                      placeholder="6-digit code or recovery code"
-                      className="rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-2 font-mono text-sm"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
                     <button
                       type="submit"
                       disabled={mfaBusy}
                       className="rounded-xl bg-red-700 px-4 py-2 text-xs font-medium text-white hover:bg-red-800 cursor-pointer"
                     >
-                      Confirm Disable MFA
+                      Confirm Revoke 2FA
                     </button>
                     <button
                       type="button"
@@ -791,7 +790,7 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
               <h3 className="font-editorial text-xl font-semibold text-[#181715]">
                 {peerModal.action === 'password'
                   ? `Reset Password for ${peerModal.account.username}`
-                  : `Reset MFA for ${peerModal.account.username}`}
+                  : `Revoke 2FA for ${peerModal.account.username}`}
               </h3>
               <button
                 type="button"
@@ -804,7 +803,9 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
             <p className="mt-2 text-xs leading-relaxed text-[#5E5952]">
               {peerModal.action === 'password'
                 ? `Set a new password for "${peerModal.account.username}" (${peerModal.account.display_name}). All active sessions for that account will be signed out immediately.`
-                : `Disable MFA on "${peerModal.account.username}" so they can sign in with their password and re-enroll a new authenticator app.`}
+                : peerModal.account.id === user.id
+                  ? `Lost your cellphone? Revoke 2FA on your own account ("${peerModal.account.username}") using your password. Other devices will be signed out while this session stays open so you can re-enroll immediately.`
+                  : `Revoke 2FA on "${peerModal.account.username}" so they can sign in with their password and re-enroll on a new authenticator device.`}
             </p>
 
             <form onSubmit={handlePeerSubmit} className="mt-5 space-y-4">
@@ -858,7 +859,7 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                     ? 'Saving...'
                     : peerModal.action === 'password'
                       ? 'Confirm Password Reset'
-                      : 'Confirm MFA Reset'}
+                      : 'Confirm Revoke 2FA'}
                 </button>
               </div>
             </form>

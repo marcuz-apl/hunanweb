@@ -333,10 +333,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ code }),
     }),
-  disableMfa: (currentPassword: string, code: string) =>
+  disableMfa: (currentPassword: string, code?: string) =>
     request<{ ok: boolean }>('/api/auth/mfa/disable', {
       method: 'POST',
-      body: JSON.stringify({ currentPassword, code }),
+      body: JSON.stringify({ currentPassword, ...(code ? { code } : {}) }),
     }),
   regenerateRecoveryCodes: (currentPassword: string) =>
     request<{ ok: boolean; recoveryCodes: string[] }>('/api/auth/mfa/recovery-codes', {

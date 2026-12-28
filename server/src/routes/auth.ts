@@ -318,13 +318,14 @@ export function createAuthRouter(db: DatabaseSync): Router {
       return;
     }
 
-    if (row.mfa_enabled && row.mfa_secret) {
+    // If a code is provided, validate it; if omitted (e.g. lost cellphone), allow password-confirmed revocation
+    if (code && row.mfa_enabled && row.mfa_secret) {
       const totp = verifyTotpCode(row.mfa_secret, code, Number(row.mfa_last_step || 0));
       const rec = totp.valid
         ? { valid: true }
         : verifyAndConsumeRecoveryCode(code, parseRecoveryHashes(row.mfa_recovery_hashes));
       if (!rec.valid) {
-        res.status(400).json({ error: 'Please enter a valid 6-digit authenticator code or recovery code' });
+        res.status(400).json({ error: 'Provided authenticator or recovery code is invalid' });
         return;
       }
     }
@@ -339,6 +340,9 @@ export function createAuthRouter(db: DatabaseSync): Router {
            mfa_enabled_at = ''
        WHERE id = ?`
     ).run(req.user!.id);
+
+    const currentToken = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+    revokeOtherSessions(db, req.user!.id, currentToken);
 
     res.json({ ok: true });
   });
@@ -412,17 +416,13 @@ export function createAuthRouter(db: DatabaseSync): Router {
     res.json({ ok: true, username: target.username });
   });
 
-  // Peer-admin MFA reset (for lockout recovery if another admin loses their authenticator device)
+  // Self or peer-admin 2FA revocation (for lost cellphone recovery)
   router.post('/security/users/:id/reset-mfa', requireAuth(db), (req: AuthedRequest, res) => {
     const targetId = Number(req.params.id);
     const currentPassword = String(req.body?.currentPassword || '');
 
     if (!Number.isInteger(targetId)) {
       res.status(400).json({ error: 'Invalid user ID' });
-      return;
-    }
-    if (targetId === req.user!.id) {
-      res.status(400).json({ error: 'Use Disable MFA with your authenticator code for your own account' });
       return;
     }
 
@@ -452,7 +452,13 @@ export function createAuthRouter(db: DatabaseSync): Router {
            mfa_enabled_at = ''
        WHERE id = ?`
     ).run(targetId);
-    revokeAllUserSessions(db, targetId);
+
+    if (targetId === req.user!.id) {
+      const currentToken = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      revokeOtherSessions(db, targetId, currentToken);
+    } else {
+      revokeAllUserSessions(db, targetId);
+    }
 
     res.json({ ok: true, username: target.username });
   });
