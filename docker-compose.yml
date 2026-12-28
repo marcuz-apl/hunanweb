@@ -8,9 +8,9 @@ services:
     restart: unless-stopped
     ports:
       - "${PORT:-4060}:4060"
+    # Requires a local .env file beside docker-compose.yml (copy from .env.example)
     env_file:
-      - path: .env
-        required: false
+      - .env
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
