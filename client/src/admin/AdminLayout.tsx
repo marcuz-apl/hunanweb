@@ -81,8 +81,9 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
     }`;
 
   return (
-    <div className="flex min-h-screen bg-[#F6F5F2] text-[#181715]">
-      {/* Desktop Sidebar */}
+    <div className="flex min-h-screen flex-col bg-[#F6F5F2] text-[#181715]">
+      <div className="flex min-h-0 flex-1">
+        {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-[#E5E0D8] bg-white">
         <div className="flex flex-col gap-1.5 border-b border-[#EFEBE4] px-4 py-3.5">
           <img
@@ -239,33 +240,34 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
         <main className="mx-auto w-full max-w-[1600px] flex-1 p-5 sm:p-7 lg:px-10 lg:py-8">
           <Outlet />
         </main>
-
-        <footer className="border-t border-[#E5E0D8]/80 px-5 py-3 text-[11px] text-[#7B746B] sm:px-7 lg:px-10">
-          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2">
-            <span>© {new Date().getFullYear()} Western Canada Hunan Association · HAWC CMS Studio</span>
-            <div className="flex items-center gap-3">
-              {siteMeta?.version && (
-                <button
-                  type="button"
-                  onClick={() => setAboutOpen(true)}
-                  className="font-mono hover:text-[#181715] transition-colors cursor-pointer"
-                >
-                  {siteMeta.version}
-                </button>
-              )}
-              <span aria-hidden="true">·</span>
-              <Link
-                to="/"
-                target="_blank"
-                className="inline-flex items-center gap-1 hover:text-[#C42026] transition-colors"
-              >
-                Live Site
-                <ExternalLink className="h-3 w-3" />
-              </Link>
-            </div>
-          </div>
-        </footer>
+        </div>
       </div>
+
+      <footer className="w-full border-t border-[#E5E0D8] bg-white px-5 py-3 text-[11px] text-[#7B746B] sm:px-7 lg:px-10">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>© {new Date().getFullYear()} Western Canada Hunan Association · HAWC CMS Studio</span>
+          <div className="flex items-center gap-3">
+            {siteMeta?.version && (
+              <button
+                type="button"
+                onClick={() => setAboutOpen(true)}
+                className="font-mono hover:text-[#181715] transition-colors cursor-pointer"
+              >
+                {siteMeta.version}
+              </button>
+            )}
+            <span aria-hidden="true">·</span>
+            <Link
+              to="/"
+              target="_blank"
+              className="inline-flex items-center gap-1 hover:text-[#C42026] transition-colors"
+            >
+              Live Site
+              <ExternalLink className="h-3 w-3" />
+            </Link>
+          </div>
+        </div>
+      </footer>
       <AboutPortalModal
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
