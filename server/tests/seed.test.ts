@@ -8,7 +8,7 @@ import { openDatabase } from '../src/db.js';
 import { seedDatabase } from '../src/seed.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const rawDir = path.join(rootDir, 'raw', 'api');
+const rawDir = path.join(rootDir, 'server', 'seed-data');
 const mediaDir = path.join(rootDir, 'media');
 
 describe('SQLite3 archive seeder', () => {

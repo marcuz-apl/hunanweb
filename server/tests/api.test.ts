@@ -12,7 +12,7 @@ import { createApp } from '../src/app.js';
 import { generateTotpCode, getCurrentTotpStep } from '../src/totp.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const rawDir = path.join(rootDir, 'raw', 'api');
+const rawDir = path.join(rootDir, 'server', 'seed-data');
 const realMediaDir = path.join(rootDir, 'media');
 
 describe('Express REST API integration', () => {

@@ -17,7 +17,7 @@ Modern bilingual full-stack revival of **Western Canada Hunan Association (加�
   - `./media/images/` — Curated, deduplicated, descriptive-named community photos & auto-generated covers (excluded from Git & Docker images; mounted locally via `./media`).
   - `./media/video/` — 22 standardized `YYYY/MM/` HD community videos & posters (excluded from Git due to size; kept locally).
   - `./media/docs/` — Private Council Portal archives (`./media/docs/drive/`, auth-gated and excluded from Git).
-  - `./raw/` — Initial WordPress JSON API dump and media rename manifests used by `npm run seed` and `npm test`.
+  - `./server/seed-data/` — Initial WordPress JSON API dump and media rename manifests used by `npm run seed` and `npm test`.
   - `./legacy_wp/` — Tracked historical WordPress offline archive (`archive_wordpress.py`, `archive_manifest.json`, `index.html`, and `content/` with updated local media links; excluded from Docker images).
 
 ## Quick Start (Requires Node.js 24+)
@@ -29,7 +29,7 @@ npm run install:all
 # 2. (Optional) Create local .env from template for port/email/credentials
 cp .env.example .env
 
-# 3. Seed SQLite3 database from raw/api/*.json and media/
+# 3. Seed SQLite3 database from server/seed-data/*.json and media/ (only needed if data/hunanweb.db is absent)
 npm run seed
 
 # 4. Build server & client and start production server
@@ -53,7 +53,7 @@ npm run admin:reset-mfa                            # Emergency server-side 2FA r
 ## Docker Deployment
 
 ```bash
-# Build and start in background on port 4060 (loads .env; mounts ./data, ./media, and ./raw)
+# Build and start in background on port 4060 (loads .env; mounts ./data and ./media)
 docker compose up -d --build
 
 # Run emergency admin recovery inside the running container

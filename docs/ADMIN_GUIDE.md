@@ -170,7 +170,7 @@ npm start
 ### Docker Deployment (`Dockerfile` & `docker-compose.yml`)
 - Base image: **`node:24-alpine`** (multi-stage build; uses built-in `node:sqlite`, zero native C++ build deps).
 - Health check: polls `http://127.0.0.1:4060/api/public/site` every 30 seconds.
-- Mapped host volumes: `./data:/app/data` (SQLite DB), `./media:/app/media` (images, videos, Council Portal `docs/drive/`), `./raw:/app/raw:ro` (seed archive). Loads host `.env` automatically via `env_file`.
+- Mapped host volumes: `./data:/app/data` (SQLite DB) and `./media:/app/media` (images, videos, Council Portal `docs/drive/`). Loads host `.env` automatically via `env_file`.
 
 ```powershell
 # Build image and start container in background (port 4060)

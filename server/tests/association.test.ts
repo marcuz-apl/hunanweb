@@ -12,7 +12,7 @@ import { seedDatabase } from '../src/seed.js';
 import { createApp } from '../src/app.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const rawDir = path.join(rootDir, 'raw', 'api');
+const rawDir = path.join(rootDir, 'server', 'seed-data');
 const realMediaDir = path.join(rootDir, 'media');
 
 describe('Association modules: Council cards, Member Registrations, and Council Portal Access', () => {

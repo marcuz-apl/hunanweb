@@ -792,7 +792,7 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve
 if (isMain) {
   const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const dbPath = path.join(rootDir, 'data', 'hunanweb.db');
-  const rawDir = path.join(rootDir, 'raw', 'api');
+  const rawDir = path.join(rootDir, 'server', 'seed-data');
   const mediaDir = path.join(rootDir, 'media');
   const summary = seedDatabase({ dbPath, rawDir, mediaDir });
   console.log('Seed completed:', summary);

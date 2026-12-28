@@ -477,9 +477,9 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
               Docker Deployment (<code>node:24-alpine</code> · Port 4060)
             </div>
             <p className="text-xs leading-relaxed text-[#5E5952]">
-              <code>docker-compose.yml</code> mounts <code>./data:/app/data</code>, <code>./media:/app/media</code>, and{' '}
-              <code>./raw:/app/raw:ro</code>, loads host <code>.env</code> via <code>env_file</code>, and runs a 30s
-              healthcheck on <code>/api/public/site</code>.
+              <code>docker-compose.yml</code> mounts <code>./data:/app/data</code> and <code>./media:/app/media</code>,
+              loads host <code>.env</code> via <code>env_file</code>, and runs a 30s healthcheck on{' '}
+              <code>/api/public/site</code>.
             </p>
             <CopyCommand label="Build image & start container in background:" command="docker compose up -d --build" />
             <CopyCommand label="Tail live container logs:" command="docker compose logs -f hunanweb" />

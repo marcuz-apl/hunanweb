@@ -11,6 +11,7 @@ node_modules/
 server/node_modules/
 server/dist/
 server/tests/
+server/seed-data/
 client/node_modules/
 client/dist/
 *.tsbuildinfo
@@ -18,7 +19,6 @@ client/dist/
 # Large runtime data & media (mounted via docker-compose volumes)
 media/
 data/
-raw/
 
 # Legacy offline WordPress archiver folder
 legacy_wp/
