@@ -23,6 +23,19 @@ interface AdminPostPayload {
   is_featured?: boolean;
   category_ids?: number[];
   tag_ids?: number[];
+  page_config?: Record<string, unknown> | null;
+}
+
+function parsePageConfig(raw: unknown): Record<string, unknown> | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 function getPostWithTaxonomies(db: DatabaseSync, id: number) {
@@ -42,9 +55,11 @@ function getPostWithTaxonomies(db: DatabaseSync, id: number) {
        WHERE pt.post_id = ? ORDER BY t.name ASC`
     )
     .all(id);
+  const { page_config_json, ...rest } = post;
   return {
-    ...post,
+    ...rest,
     is_featured: Boolean(post.is_featured),
+    page_config: parsePageConfig(page_config_json),
     categories,
     tags,
   };
@@ -362,11 +377,12 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
       body.content_html !== undefined
         ? sanitizeRichHtml(String(body.content_html))
         : String(existing.content_html);
-    const plainText = stripHtml(contentHtml);
+    const stripped = stripHtml(contentHtml);
     const excerpt =
       body.excerpt !== undefined
-        ? String(body.excerpt).trim() || makeExcerpt(plainText, 180)
+        ? String(body.excerpt).trim() || makeExcerpt(stripped, 180)
         : String(existing.excerpt);
+    const plainText = stripped || excerpt;
     const featuredImage =
       body.featured_image !== undefined
         ? String(body.featured_image).trim()
@@ -383,6 +399,19 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
         : String(existing.author_name);
     const isFeatured =
       body.is_featured !== undefined ? (body.is_featured ? 1 : 0) : Number(existing.is_featured);
+    let pageConfigJson = String(existing.page_config_json || '');
+    if (body.page_config !== undefined) {
+      if (body.page_config === null) {
+        pageConfigJson = '';
+      } else if (typeof body.page_config === 'object' && !Array.isArray(body.page_config)) {
+        const serialized = JSON.stringify(body.page_config);
+        if (serialized.length > 200_000) {
+          res.status(400).json({ error: 'Page configuration payload is too large' });
+          return;
+        }
+        pageConfigJson = serialized;
+      }
+    }
     const now = new Date().toISOString();
 
     db.exec('BEGIN;');
@@ -394,7 +423,8 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
         `UPDATE posts SET
           slug = ?, title = ?, excerpt = ?, content_html = ?, plain_text = ?,
           status = ?, featured_image = ?, cover_image = ?, author_name = ?,
-          published_at = ?, updated_at = ?, is_featured = ?, reading_minutes = ?
+          published_at = ?, updated_at = ?, is_featured = ?, reading_minutes = ?,
+          page_config_json = ?
          WHERE id = ?`
       ).run(
         slug,
@@ -410,6 +440,7 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
         now,
         isFeatured,
         readingMinutes,
+        pageConfigJson,
         id
       );
 

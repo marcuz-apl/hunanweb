@@ -199,7 +199,30 @@ export function initSchema(db: DatabaseSync): void {
 
   ensureUsersMfaColumns(db);
   ensurePostsSortOrderColumn(db);
+  ensurePostsPageConfigColumn(db);
+  ensureRegistrationsMemberStatusColumn(db);
   seedDefaultCouncilTerms(db);
+}
+
+function ensurePostsPageConfigColumn(db: DatabaseSync): void {
+  const cols = new Set(
+    (db.prepare('PRAGMA table_info(posts)').all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  if (!cols.has('page_config_json')) {
+    db.exec("ALTER TABLE posts ADD COLUMN page_config_json TEXT NOT NULL DEFAULT ''");
+  }
+}
+
+function ensureRegistrationsMemberStatusColumn(db: DatabaseSync): void {
+  const cols = new Set(
+    (db.prepare('PRAGMA table_info(member_registrations)').all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  if (!cols.has('member_status')) {
+    db.exec("ALTER TABLE member_registrations ADD COLUMN member_status TEXT NOT NULL DEFAULT 'pending'");
+    db.exec(
+      "UPDATE member_registrations SET member_status = CASE WHEN payment_status IN ('paid', 'volunteer') THEN 'registered' ELSE 'pending' END"
+    );
+  }
 }
 
 function ensurePostsSortOrderColumn(db: DatabaseSync): void {

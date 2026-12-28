@@ -140,14 +140,51 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     const patchRes = await fetch(`${baseUrl}/api/admin/registrations/${subData.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
-      body: JSON.stringify({ payment_status: 'paid' }),
+      body: JSON.stringify({ payment_status: 'paid', member_status: 'registered' }),
     });
     assert.equal(patchRes.status, 200);
+    const patched = ((await patchRes.json()) as { item: { payment_status: string; member_status: string } }).item;
+    assert.equal(patched.payment_status, 'paid');
+    assert.equal(patched.member_status, 'registered');
+
+    // Demote to observer and reinstate back to registered
+    const obsRes = await fetch(`${baseUrl}/api/admin/registrations/${subData.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ member_status: 'observer' }),
+    });
+    assert.equal(obsRes.status, 200);
+    assert.equal(((await obsRes.json()) as { item: { member_status: string } }).item.member_status, 'observer');
+
+    const reinstateRes = await fetch(`${baseUrl}/api/admin/registrations/${subData.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ member_status: 'registered' }),
+    });
+    assert.equal(reinstateRes.status, 200);
+
+    // Admin manual Add Member
+    const addRes = await fetch(`${baseUrl}/api/admin/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        name: 'Li Hua',
+        phone: '403-555-0200',
+        wechat_id: 'lihua_ab',
+        whatsapp_id: '403-555-0200',
+        hometown: 'Zhuzhou, Hunan',
+        payment_status: 'volunteer',
+        member_status: 'registered',
+      }),
+    });
+    assert.equal(addRes.status, 201);
 
     const csvRes = await fetch(`${baseUrl}/api/admin/registrations/export.csv`, { headers: { Cookie: adminCookie } });
     assert.equal(csvRes.status, 200);
     const csvText = await csvRes.text();
+    assert.ok(csvText.includes('Phone#,WeChat,WhatsApp,Hometown'));
     assert.ok(csvText.includes('Wei Zhang'));
+    assert.ok(csvText.includes('Li Hua'));
   });
 
   it('gates Council Portal page and /media/docs/* behind Admin-managed email pool + optional passcode', async () => {

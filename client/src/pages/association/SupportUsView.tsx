@@ -1,69 +1,17 @@
 import { useState } from 'react';
 import { Building2, Check, Copy, Heart, Mail } from 'lucide-react';
 import { useI18n } from '../../lib/i18n';
+import { resolveSupportConfig } from '../../lib/pageConfigs';
 
-interface DonorEntry {
-  name: string;
-  note?: string;
-  amount: string;
-}
-
-const DONOR_YEARS: Array<{ year: string; donors: DonorEntry[] }> = [
-  {
-    year: '2021',
-    donors: [
-      { name: 'Marcus Zou & Rena Hu', amount: '$960' },
-      { name: 'MEI, Fang', amount: '$150' },
-    ],
-  },
-  {
-    year: '2020',
-    donors: [{ name: 'MEI, Fang', amount: '$200' }],
-  },
-  {
-    year: '2019',
-    donors: [{ name: 'Tom Luo', note: 'Benevity', amount: '$1,296.30' }],
-  },
-  {
-    year: '2018',
-    donors: [
-      { name: 'Tom Luo / Marcus Zou', note: 'Volunteering via Benevity Program', amount: '$3,950' },
-      { name: 'Tom Luo', amount: '$450' },
-      { name: 'Marcus Zou', amount: '$350' },
-      { name: '夏勇', amount: '$200' },
-      { name: 'Macy Qin', amount: '$160' },
-      { name: '老罗', amount: '$100' },
-      { name: '老许', amount: '$100' },
-      { name: 'Frank Zhang', amount: '$100' },
-      { name: 'FYC', amount: '$100' },
-      { name: 'Helen Liu', amount: '$90' },
-      { name: '屈晓芳', amount: '$50' },
-    ],
-  },
-  {
-    year: '2017',
-    donors: [
-      { name: 'Tom Luo', note: 'Volunteering via Benevity Program', amount: '$1,000' },
-      { name: '地产Aimee', note: '元宵晚会捐款', amount: '$300' },
-      { name: '罗斌', note: '元宵晚会捐款', amount: '$200' },
-      { name: '许春媛', note: '元宵晚会捐款 (transferred $100 to Hubei Association)', amount: '$200' },
-      { name: 'Shaw郭靖', note: '元宵晚会捐款', amount: '$100' },
-      { name: '林钧', note: '元宵晚会捐款', amount: '$100' },
-      { name: 'Marcus Zou', note: 'Website Building', amount: '$100' },
-      { name: 'Macy Qin', note: 'Website Building', amount: '$100' },
-      { name: '老罗', note: 'Website Building', amount: '$100' },
-    ],
-  },
-];
-
-export function SupportUsView() {
+export function SupportUsView({ config }: { config?: Record<string, unknown> | null }) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
+  const cfg = resolveSupportConfig(config);
   const [copiedCan, setCopiedCan] = useState(false);
 
   const copyCan = async () => {
     try {
-      await navigator.clipboard.writeText('5021045017');
+      await navigator.clipboard.writeText(cfg.corporateAccessNumber);
       setCopiedCan(true);
       setTimeout(() => setCopiedCan(false), 1800);
     } catch {
@@ -75,12 +23,10 @@ export function SupportUsView() {
     <div className="space-y-8">
       <section className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-9">
         <h1 className="font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
-          {zh ? '支持与捐赠' : 'Support Us'}
+          {zh ? cfg.headingZh : cfg.headingEn}
         </h1>
         <p className="mt-2 text-sm sm:text-base text-[#5E5952]">
-          {zh
-            ? '您的每一份企业配捐、个人赞助与志愿服务，都直接助力加西湖南同乡会的社区庆典、青少年培训与公益项目。'
-            : 'Every corporate match, personal contribution, and volunteer hour directly powers our cultural gatherings, youth training series, and community initiatives.'}
+          {zh ? cfg.introZh : cfg.introEn}
         </p>
       </section>
 
@@ -102,13 +48,13 @@ export function SupportUsView() {
             </p>
 
             <div className="mt-4 rounded-xl border border-[#EDE7DE] bg-[#FAF8F5] p-4 space-y-2">
-              <div className="text-sm font-semibold text-[#181715]">
-                HUNAN ASSOCIATION OF WESTERN CANADA
-              </div>
+              <div className="text-sm font-semibold text-[#181715]">{cfg.legalName}</div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs text-[#5E5952]">
                   Corporate Access Number:{' '}
-                  <span className="font-mono text-sm font-semibold text-[#C42026]">5021045017</span>
+                  <span className="font-mono text-sm font-semibold text-[#C42026]">
+                    {cfg.corporateAccessNumber}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -130,11 +76,11 @@ export function SupportUsView() {
 
           <div className="mt-6 border-t border-[#EFEBE4] pt-4">
             <a
-              href="mailto:info@hunan.ca"
+              href={`mailto:${cfg.inquiryEmail}`}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-[#C42026] hover:underline"
             >
               <Mail className="h-4 w-4" />
-              info@hunan.ca
+              {cfg.inquiryEmail}
             </a>
           </div>
         </section>
@@ -157,14 +103,17 @@ export function SupportUsView() {
             <div className="mt-5 space-y-2.5">
               <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm ring-1 ring-[#EAE3D9]">
                 <span className="text-[#5E5952]">{zh ? 'E-transfer 财务邮箱' : 'E-transfer Donations'}</span>
-                <a href="mailto:finance@hunan.ca" className="font-medium text-[#C42026] hover:underline">
-                  finance@hunan.ca
+                <a href={`mailto:${cfg.etransferEmail}`} className="font-medium text-[#C42026] hover:underline">
+                  {cfg.etransferEmail}
                 </a>
               </div>
               <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm ring-1 ring-[#EAE3D9]">
                 <span className="text-[#5E5952]">{zh ? '综合咨询与义工报名' : 'General & Volunteer Inquiries'}</span>
-                <a href="mailto:info@hunan.ca" className="font-medium text-[#181715] hover:text-[#C42026] hover:underline">
-                  info@hunan.ca
+                <a
+                  href={`mailto:${cfg.inquiryEmail}`}
+                  className="font-medium text-[#181715] hover:text-[#C42026] hover:underline"
+                >
+                  {cfg.inquiryEmail}
                 </a>
               </div>
             </div>
@@ -183,16 +132,14 @@ export function SupportUsView() {
             {zh ? '历年捐赠鸣谢榜' : 'Donor Honor Roll'}
           </h2>
           <p className="mt-1 text-sm text-[#5E5952]">
-            {zh
-              ? '谨向 2017–2021 年慷慨解囊的每一位会员、赞助人与企业配捐伙伴致以诚挚谢意。'
-              : 'Gratefully recognizing the generous members and community patrons who supported our work from 2017 to 2021.'}
+            {zh ? cfg.honorRollSubtitleZh : cfg.honorRollSubtitleEn}
           </p>
         </div>
 
         <div className="mt-6 grid gap-5 md:grid-cols-2">
-          {DONOR_YEARS.map((group) => (
+          {cfg.donorYears.map((group, gIdx) => (
             <div
-              key={group.year}
+              key={`${group.year}-${gIdx}`}
               className={`rounded-xl border border-[#EDE7DE] bg-[#FAF8F5] p-5 ${
                 group.donors.length > 6 ? 'md:col-span-2' : ''
               }`}
@@ -202,7 +149,8 @@ export function SupportUsView() {
                   {group.year}
                 </h3>
                 <span className="text-xs text-[#7B746B] tabular-nums">
-                  {group.donors.length} {zh ? '笔捐赠' : group.donors.length === 1 ? 'contribution' : 'contributions'}
+                  {group.donors.length}{' '}
+                  {zh ? '笔捐赠' : group.donors.length === 1 ? 'contribution' : 'contributions'}
                 </span>
               </div>
               <ul className={`mt-3 grid gap-x-8 gap-y-2 ${group.donors.length > 6 ? 'sm:grid-cols-2' : ''}`}>

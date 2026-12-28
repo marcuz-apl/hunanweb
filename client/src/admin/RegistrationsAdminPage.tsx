@@ -1,21 +1,83 @@
 import { useEffect, useState } from 'react';
-import { Download, Search, Trash2 } from 'lucide-react';
+import {
+  CheckCircle2,
+  Download,
+  Eye,
+  Pencil,
+  RotateCcw,
+  Search,
+  Trash2,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { api, formatDate, type MemberRegistration } from '../lib/api';
+
+type MemberStatus = 'registered' | 'pending' | 'observer';
+type FeeStatus = 'pending' | 'paid' | 'volunteer';
+
+interface EditFormState {
+  name: string;
+  email: string;
+  phone: string;
+  wechat_id: string;
+  whatsapp_id: string;
+  hometown: string;
+  payment_method: string;
+  payment_status: FeeStatus;
+  member_status: MemberStatus;
+  notes: string;
+}
+
+const EMPTY_FORM: EditFormState = {
+  name: '',
+  email: '',
+  phone: '',
+  wechat_id: '',
+  whatsapp_id: '',
+  hometown: '',
+  payment_method: 'E-transfer to finance@hunan.ca',
+  payment_status: 'paid',
+  member_status: 'registered',
+  notes: '',
+};
+
+const FEE_LABELS: Record<FeeStatus, string> = {
+  pending: 'Unpaid',
+  paid: 'Paid',
+  volunteer: 'Volunteer',
+};
+
+const STATUS_BADGE: Record<MemberStatus, string> = {
+  registered: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80',
+  pending: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80',
+  observer: 'bg-stone-100 text-stone-700 ring-1 ring-stone-200',
+};
 
 export function RegistrationsAdminPage() {
   const [items, setItems] = useState<MemberRegistration[]>([]);
-  const [status, setStatus] = useState('');
+  const [statusCounts, setStatusCounts] = useState({ all: 0, registered: 0, pending: 0, observer: 0 });
+  const [memberStatusFilter, setMemberStatusFilter] = useState('');
+  const [feeFilter, setFeeFilter] = useState('');
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // Add / Edit Member Modal
+  const [modalMode, setModalMode] = useState<'add' | 'edit' | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [form, setForm] = useState<EditFormState>(EMPTY_FORM);
+  const [saving, setSaving] = useState(false);
+  const [modalErr, setModalErr] = useState('');
 
   const load = async () => {
     setLoading(true);
     try {
       const res = await api.getAdminRegistrations({
-        status: status || undefined,
+        member_status: memberStatusFilter || undefined,
+        fee: feeFilter || undefined,
         q: q.trim() || undefined,
       });
       setItems(res.items);
+      if (res.statusCounts) setStatusCounts(res.statusCounts);
     } finally {
       setLoading(false);
     }
@@ -23,58 +85,136 @@ export function RegistrationsAdminPage() {
 
   useEffect(() => {
     load();
-  }, [status, q]);
+  }, [memberStatusFilter, feeFilter, q]);
 
-  const changeStatus = async (id: number, payment_status: 'pending' | 'paid' | 'volunteer') => {
+  const changeFeeStatus = async (id: number, payment_status: FeeStatus) => {
     const res = await api.updateRegistration(id, { payment_status });
     setItems((prev) => prev.map((r) => (r.id === id ? res.item : r)));
   };
 
+  const changeMemberStatus = async (id: number, member_status: MemberStatus) => {
+    await api.updateRegistration(id, { member_status });
+    load();
+  };
+
   const remove = async (item: MemberRegistration) => {
-    if (!confirm(`Delete registration for "${item.name}"?`)) return;
+    if (!confirm(`Remove "${item.name}" from Association Member Registrations?`)) return;
     await api.deleteRegistration(item.id);
     load();
+  };
+
+  const openAddModal = () => {
+    setModalMode('add');
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setModalErr('');
+  };
+
+  const openEditModal = (item: MemberRegistration) => {
+    setModalMode('edit');
+    setEditingId(item.id);
+    setForm({
+      name: item.name || '',
+      email: item.email || '',
+      phone: item.phone || '',
+      wechat_id: item.wechat_id || '',
+      whatsapp_id: item.whatsapp_id || '',
+      hometown: item.hometown || '',
+      payment_method: item.payment_method || '',
+      payment_status: item.payment_status || 'pending',
+      member_status: item.member_status || 'pending',
+      notes: item.notes || '',
+    });
+    setModalErr('');
+  };
+
+  const saveModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setModalErr('');
+    setSaving(true);
+    try {
+      if (modalMode === 'add') {
+        await api.createAdminRegistration(form);
+      } else if (modalMode === 'edit' && editingId !== null) {
+        await api.updateRegistration(editingId, form);
+      }
+      setModalMode(null);
+      load();
+    } catch (err) {
+      setModalErr(err instanceof Error ? err.message : 'Save failed');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-editorial text-3xl font-semibold text-[#181715]">Member Registrations</h1>
+          <h1 className="font-editorial text-3xl font-semibold text-[#181715]">
+            Association Member Registrations
+          </h1>
           <p className="mt-1 text-sm text-[#6B655D] tabular-nums">
-            {items.length} local submissions from the <code>/page/members</code> Join Us form.
+            {items.length} shown · {statusCounts.all} total records from <code>/page/members</code> &amp; manual entries.
           </p>
         </div>
-        <a
-          href="/api/admin/registrations/export.csv"
-          className="inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-white px-4 py-2.5 text-sm font-medium text-[#181715] hover:border-[#181715]"
-        >
-          <Download className="h-4 w-4 text-[#C42026]" />
-          Export CSV
-        </a>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#C42026] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#9E181D] cursor-pointer"
+          >
+            <UserPlus className="h-4 w-4" />
+            Add Member
+          </button>
+          <a
+            href="/api/admin/registrations/export.csv"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-white px-4 py-2.5 text-sm font-medium text-[#181715] hover:border-[#181715]"
+          >
+            <Download className="h-4 w-4 text-[#C42026]" />
+            Export CSV
+          </a>
+        </div>
       </div>
 
+      {/* Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {[
-            { val: '', label: 'All' },
-            { val: 'pending', label: 'Pending' },
-            { val: 'paid', label: 'Paid' },
-            { val: 'volunteer', label: 'Volunteer' },
+            { val: '', label: 'All', count: statusCounts.all },
+            { val: 'registered', label: 'Registered', count: statusCounts.registered },
+            { val: 'pending', label: 'Pending', count: statusCounts.pending },
+            { val: 'observer', label: 'Observer', count: statusCounts.observer },
           ].map((t) => (
             <button
               key={t.label}
               type="button"
-              onClick={() => setStatus(t.val)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
-                status === t.val
+              onClick={() => setMemberStatusFilter(t.val)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer tabular-nums transition-colors ${
+                memberStatusFilter === t.val
                   ? 'bg-[#181715] text-white'
                   : 'border border-[#E2DCD2] bg-white text-[#4A4640] hover:border-[#181715]'
               }`}
             >
-              {t.label}
+              {t.label} ({t.count})
             </button>
           ))}
+
+          <select
+            aria-label="Filter by fee status"
+            value={feeFilter}
+            onChange={(e) => setFeeFilter(e.target.value)}
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-medium cursor-pointer focus:outline-none ${
+              feeFilter
+                ? 'border-[#C42026] bg-[#FDF2F2] text-[#C42026]'
+                : 'border-[#E2DCD2] bg-white text-[#3A3733] hover:border-[#181715]'
+            }`}
+          >
+            <option value="">All Fees</option>
+            <option value="paid">Fee: Paid</option>
+            <option value="pending">Fee: Unpaid</option>
+            <option value="volunteer">Fee: Volunteer</option>
+          </select>
         </div>
 
         <div className="relative w-full max-w-xs">
@@ -83,21 +223,25 @@ export function RegistrationsAdminPage() {
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search name, email, WeChat..."
+            placeholder="Search name, phone, WeChat..."
             className="w-full rounded-xl border border-[#DDD7CE] bg-white py-2 pr-3 pl-9 text-sm focus:border-[#C42026] focus:outline-none"
           />
         </div>
       </div>
 
+      {/* Table */}
       <div className="overflow-hidden rounded-2xl border border-[#E5E0D8] bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[#EFEBE4] bg-[#FAF8F5] text-xs uppercase text-[#6B655D]">
               <tr>
                 <th className="px-4 py-3">Member</th>
-                <th className="px-4 py-3">Contact</th>
-                <th className="px-4 py-3">Hometown / Address</th>
-                <th className="px-4 py-3">Fee / Status</th>
+                <th className="px-4 py-3">Phone#</th>
+                <th className="px-4 py-3">WeChat</th>
+                <th className="px-4 py-3">WhatsApp</th>
+                <th className="px-4 py-3">Hometown</th>
+                <th className="px-4 py-3">Fee</th>
+                <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -105,66 +249,283 @@ export function RegistrationsAdminPage() {
             <tbody className="divide-y divide-[#F0ECE5]">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-[#7B746B]">
                     Loading...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-[#7B746B]">
-                    No registrations submitted yet.
+                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                    No member registrations match your filters.
                   </td>
                 </tr>
               ) : (
-                items.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#FAF8F5]">
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-[#181715]">{item.name}</div>
-                      <div className="text-xs text-[#7B746B]">{item.email}</div>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-[#4A4640] space-y-0.5">
-                      {item.phone && <div>Tel: {item.phone}</div>}
-                      {item.wechat_id && <div>WeChat: {item.wechat_id}</div>}
-                      {item.whatsapp_id && <div>WhatsApp: {item.whatsapp_id}</div>}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-[#4A4640] max-w-xs">
-                      {item.hometown && <div className="font-medium">{item.hometown}</div>}
-                      {item.address && <div className="text-[#7B746B] truncate">{item.address}</div>}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="text-xs text-[#6B655D] mb-1">{item.payment_method || '—'}</div>
-                      <select
-                        value={item.payment_status}
-                        onChange={(e) =>
-                          changeStatus(item.id, e.target.value as 'pending' | 'paid' | 'volunteer')
-                        }
-                        className="rounded-lg border border-[#DDD7CE] bg-white px-2 py-1 text-xs font-medium"
-                      >
-                        <option value="pending">Pending</option>
-                        <option value="paid">Paid</option>
-                        <option value="volunteer">Volunteer</option>
-                      </select>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-[#5E5952] tabular-nums">
-                      {formatDate(item.registered_at)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => remove(item)}
-                        className="rounded-lg p-1.5 text-[#7B746B] hover:bg-red-50 hover:text-red-600 cursor-pointer"
-                        title="Delete"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                items.map((item) => {
+                  const mStatus: MemberStatus = item.member_status || 'pending';
+                  return (
+                    <tr key={item.id} className="hover:bg-[#FAF8F5]">
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-[#181715]">{item.name}</div>
+                        {item.email && <div className="text-xs text-[#7B746B]">{item.email}</div>}
+                        {item.notes && (
+                          <div className="mt-0.5 text-[11px] text-[#8A8379] italic line-clamp-1">{item.notes}</div>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-[#3A3733] tabular-nums">
+                        {item.phone || '—'}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-[#3A3733]">
+                        {item.wechat_id || '—'}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-[#3A3733]">
+                        {item.whatsapp_id || '—'}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[#3A3733]">{item.hometown || '—'}</td>
+                      <td className="px-4 py-3">
+                        <select
+                          aria-label={`Fee status for ${item.name}`}
+                          value={item.payment_status}
+                          onChange={(e) => changeFeeStatus(item.id, e.target.value as FeeStatus)}
+                          className={`rounded-lg border px-2 py-1 text-xs font-medium cursor-pointer ${
+                            item.payment_status === 'paid'
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                              : item.payment_status === 'volunteer'
+                                ? 'border-sky-200 bg-sky-50 text-sky-800'
+                                : 'border-[#DDD7CE] bg-white text-[#4A4640]'
+                          }`}
+                        >
+                          <option value="pending">{FEE_LABELS.pending}</option>
+                          <option value="paid">{FEE_LABELS.paid}</option>
+                          <option value="volunteer">{FEE_LABELS.volunteer}</option>
+                        </select>
+                        {item.payment_method && (
+                          <div className="mt-1 text-[11px] text-[#7B746B] truncate max-w-[170px]" title={item.payment_method}>
+                            {item.payment_method}
+                          </div>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${STATUS_BADGE[mStatus]}`}
+                        >
+                          {mStatus}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-[#5E5952] tabular-nums">
+                        {formatDate(item.registered_at)}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          {mStatus === 'pending' && (
+                            <button
+                              type="button"
+                              onClick={() => changeMemberStatus(item.id, 'registered')}
+                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Approve
+                            </button>
+                          )}
+                          {mStatus === 'observer' && (
+                            <button
+                              type="button"
+                              onClick={() => changeMemberStatus(item.id, 'registered')}
+                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              Reinstate
+                            </button>
+                          )}
+                          {mStatus === 'registered' && (
+                            <button
+                              type="button"
+                              onClick={() => changeMemberStatus(item.id, 'observer')}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#DDD7CE] bg-[#FAF8F5] px-2.5 py-1 text-xs font-medium text-[#4A4640] hover:border-[#181715] hover:text-[#181715] cursor-pointer"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              Observer
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            className="rounded-lg p-1.5 text-[#6B655D] hover:bg-[#EFECE6] hover:text-[#181715] cursor-pointer"
+                            title="Edit member details"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => remove(item)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                            title="Remove member"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Remove
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* Add / Edit Member Modal */}
+      {modalMode && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setModalMode(null)}
+        >
+          <div
+            className="w-full max-w-xl rounded-2xl border border-[#E5E0D8] bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#EFEBE4] pb-3">
+              <h2 className="font-editorial text-xl font-semibold text-[#181715]">
+                {modalMode === 'add' ? 'Add Association Member' : 'Edit Member Details'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalMode(null)}
+                className="rounded-lg p-1 text-[#7B746B] hover:bg-[#F5F1EA] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={saveModal} className="mt-4 space-y-4">
+              {modalErr && (
+                <div className="rounded-xl bg-red-50 px-3.5 py-2 text-xs text-red-700">{modalErr}</div>
+              )}
+
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4640]">Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4640]">Email</label>
+                  <input
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4640]">Phone#</label>
+                  <input
+                    type="text"
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4640]">WeChat</label>
+                  <input
+                    type="text"
+                    value={form.wechat_id}
+                    onChange={(e) => setForm({ ...form, wechat_id: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4640]">WhatsApp</label>
+                  <input
+                    type="text"
+                    value={form.whatsapp_id}
+                    onChange={(e) => setForm({ ...form, whatsapp_id: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4640]">Hometown</label>
+                  <input
+                    type="text"
+                    value={form.hometown}
+                    onChange={(e) => setForm({ ...form, hometown: e.target.value })}
+                    placeholder="e.g., Changsha, Hunan"
+                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4640]">Fee</label>
+                  <select
+                    value={form.payment_status}
+                    onChange={(e) => setForm({ ...form, payment_status: e.target.value as FeeStatus })}
+                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm"
+                  >
+                    <option value="paid">Paid</option>
+                    <option value="pending">Unpaid</option>
+                    <option value="volunteer">Volunteer</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4640]">Membership Status</label>
+                  <select
+                    value={form.member_status}
+                    onChange={(e) => setForm({ ...form, member_status: e.target.value as MemberStatus })}
+                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm"
+                  >
+                    <option value="registered">Registered</option>
+                    <option value="pending">Pending</option>
+                    <option value="observer">Observer</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Payment Method</label>
+                <input
+                  type="text"
+                  value={form.payment_method}
+                  onChange={(e) => setForm({ ...form, payment_method: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Internal Notes (Secretary / Treasurer)</label>
+                <textarea
+                  rows={2}
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  placeholder="e.g., 2026 e-transfer verified, or Mid-Autumn volunteer"
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 border-t border-[#EFEBE4] pt-4">
+                <button
+                  type="button"
+                  onClick={() => setModalMode(null)}
+                  className="rounded-xl border border-[#DDD7CE] px-4 py-2 text-xs font-medium text-[#5E5952] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded-xl bg-[#C42026] px-5 py-2 text-xs font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 cursor-pointer"
+                >
+                  {saving ? 'Saving...' : modalMode === 'add' ? 'Add Member' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

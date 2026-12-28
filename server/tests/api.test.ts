@@ -256,6 +256,28 @@ describe('Express REST API integration', () => {
       headers: { 'Content-Type': 'application/json', Cookie: authCookie },
       body: JSON.stringify({ orderedIds: pagesBefore.map((p) => p.id) }),
     });
+
+    // 6. Structured page_config saves via Admin PUT and serves live via public /pages/:slug
+    const supportPage = pagesBefore.find((p) => p.slug === 'support');
+    assert.ok(supportPage);
+    const cfgSaveRes = await fetch(`${baseUrl}/api/admin/posts/${supportPage.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({
+        page_config: {
+          corporateAccessNumber: '5021045017',
+          donorYears: [{ year: '2026', donors: [{ name: 'Test Patron', amount: '$250' }] }],
+        },
+      }),
+    });
+    assert.equal(cfgSaveRes.status, 200);
+
+    const pubSupportRes = await fetch(`${baseUrl}/api/public/pages/support`);
+    assert.equal(pubSupportRes.status, 200);
+    const pubSupport = (await pubSupportRes.json()) as {
+      page: { page_config: { donorYears: Array<{ year: string }> } | null };
+    };
+    assert.equal(pubSupport.page.page_config?.donorYears[0].year, '2026');
   });
 
   it('seeds both admin and sitemgr accounts and supports full TOTP MFA + recovery codes + peer MFA reset', async () => {

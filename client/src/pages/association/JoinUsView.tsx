@@ -2,17 +2,13 @@ import { useState } from 'react';
 import { CheckCircle2, HeartHandshake, Mail, Send, UserCheck, Users } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
+import { resolveJoinConfig } from '../../lib/pageConfigs';
 
-const PAYMENT_OPTIONS = [
-  { value: 'E-transfer to finance@hunan.ca', en: 'E-transfer to finance@hunan.ca', zh: 'E-transfer 转账至 finance@hunan.ca' },
-  { value: 'Already paid', en: 'Already paid / Made a donation this year', zh: '本年度已缴费或已捐赠' },
-  { value: 'Cash', en: 'Cash (in person at event)', zh: '现金（活动现场缴纳）' },
-  { value: 'Volunteer (2+ hours)', en: 'Volunteer (2+ hours community service)', zh: '社区义工（服务满 2 小时以上）' },
-];
-
-export function JoinUsView() {
+export function JoinUsView({ config }: { config?: Record<string, unknown> | null }) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
+  const cfg = resolveJoinConfig(config);
+  const paymentOptions = cfg.paymentOptions;
 
   const [form, setForm] = useState({
     name: '',
@@ -22,7 +18,7 @@ export function JoinUsView() {
     whatsapp_id: '',
     hometown: '',
     address: '',
-    payment_method: PAYMENT_OPTIONS[0].value,
+    payment_method: paymentOptions[0]?.value || 'E-transfer to finance@hunan.ca',
     notes: '',
     website: '', // honeypot
   });
@@ -52,54 +48,44 @@ export function JoinUsView() {
       <section className="overflow-hidden rounded-2xl border border-[#E6E1D9] bg-[#181715]">
         <div className="relative h-52 sm:h-64 w-full">
           <img
-            src="/hawc_join_banner.jpg"
+            src={cfg.bannerImage || '/hawc_join_banner.jpg'}
             alt="Western Canada Hunan Association Registration Banner"
             className="h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#141312]/90 via-[#141312]/45 to-[#141312]/15" />
           <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9 text-white">
             <h1 className="font-editorial text-3xl font-semibold sm:text-4xl">
-              {zh ? '加入加西湖南同乡会' : 'Join Our Community Family'}
+              {zh ? cfg.heroTitleZh : cfg.heroTitleEn}
             </h1>
             <p className="mt-2 text-sm sm:text-base text-[#E6E0D7]">
-              {zh
-                ? '无论您来自湖南，还是曾在湖南求学、工作或热爱湖湘文化，诚挚欢迎加拿大西部（BC、AB、SK）的每一位朋友加入我们！'
-                : 'Proud to be from Hunan, or worked, studied, or love Hunan culture? All friends across Western Canada (BC, AB, SK) are warmly welcome.'}
+              {zh ? cfg.heroSubtitleZh : cfg.heroSubtitleEn}
             </p>
           </div>
         </div>
 
         {/* Membership Tiers Bar */}
         <div className="grid divide-y divide-[#ECE7DF] bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          <div className="p-5 sm:p-6">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#B41E24]">
-              <Users className="h-4 w-4" />
-              {zh ? '家庭会员' : 'Family Membership'}
-            </div>
-            <div className="mt-2 font-editorial text-2xl font-semibold text-[#181715] tabular-nums">
-              $20 <span className="font-sans text-xs font-normal text-[#6B655D]">{zh ? '/ 家庭 · 年' : '/ family · year'}</span>
-            </div>
-          </div>
-
-          <div className="p-5 sm:p-6">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#5E5952]">
-              <UserCheck className="h-4 w-4 text-[#C42026]" />
-              {zh ? '个人会员' : 'Individual Membership'}
-            </div>
-            <div className="mt-2 font-editorial text-2xl font-semibold text-[#181715] tabular-nums">
-              $10 <span className="font-sans text-xs font-normal text-[#6B655D]">{zh ? '/ 人 · 年' : '/ person · year'}</span>
-            </div>
-          </div>
-
-          <div className="p-5 sm:p-6">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#5E5952]">
-              <HeartHandshake className="h-4 w-4 text-[#C42026]" />
-              {zh ? '义工免会费' : 'Volunteer Option'}
-            </div>
-            <div className="mt-2 font-editorial text-2xl font-semibold text-[#181715]">
-              {zh ? '满 2 小时' : '2+ Hours'} <span className="font-sans text-xs font-normal text-[#6B655D]">{zh ? '社区志愿服务' : 'community volunteering'}</span>
-            </div>
-          </div>
+          {cfg.tiers.map((tier, idx) => {
+            const TierIcon = idx === 0 ? Users : idx === 1 ? UserCheck : HeartHandshake;
+            return (
+              <div key={`${tier.labelEn}-${idx}`} className="p-5 sm:p-6">
+                <div
+                  className={`flex items-center gap-2 text-xs font-semibold uppercase tracking-wider ${
+                    idx === 0 ? 'text-[#B41E24]' : 'text-[#5E5952]'
+                  }`}
+                >
+                  <TierIcon className={`h-4 w-4 ${idx === 0 ? '' : 'text-[#C42026]'}`} />
+                  {zh ? tier.labelZh : tier.labelEn}
+                </div>
+                <div className="mt-2 font-editorial text-2xl font-semibold text-[#181715] tabular-nums">
+                  {tier.price}{' '}
+                  <span className="font-sans text-xs font-normal text-[#6B655D]">
+                    {zh ? tier.unitZh : tier.unitEn}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -108,21 +94,21 @@ export function JoinUsView() {
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EFEBE4] pb-6">
           <div>
             <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
-              {zh ? '会员在线登记表' : 'Membership Registration Form'}
+              {zh ? cfg.formTitleZh : cfg.formTitleEn}
             </h2>
             <p className="mt-1.5 text-sm text-[#5E5952]">
-              {zh
-                ? '年费可通过 E-transfer 发送至 finance@hunan.ca；如有疑问请联系 info@hunan.ca。'
-                : 'Annual membership fees can be sent via E-transfer to finance@hunan.ca. For questions, email info@hunan.ca.'}
+              {zh ? cfg.formSubtitleZh : cfg.formSubtitleEn}
             </p>
           </div>
-          <a
-            href="mailto:info@hunan.ca"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD9D0] px-4 py-2 text-xs font-medium text-[#3A3733] hover:border-[#C42026] hover:text-[#C42026]"
-          >
-            <Mail className="h-3.5 w-3.5" />
-            info@hunan.ca
-          </a>
+          {cfg.contactEmail && (
+            <a
+              href={`mailto:${cfg.contactEmail}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD9D0] px-4 py-2 text-xs font-medium text-[#3A3733] hover:border-[#C42026] hover:text-[#C42026]"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              {cfg.contactEmail}
+            </a>
+          )}
         </div>
 
         {submittedId ? (
@@ -148,7 +134,7 @@ export function JoinUsView() {
                   whatsapp_id: '',
                   hometown: '',
                   address: '',
-                  payment_method: PAYMENT_OPTIONS[0].value,
+                  payment_method: paymentOptions[0]?.value || 'E-transfer to finance@hunan.ca',
                   notes: '',
                   website: '',
                 });
@@ -278,7 +264,7 @@ export function JoinUsView() {
                   : 'Annual Membership Fee ($20/family or $10/person)'}
               </label>
               <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
-                {PAYMENT_OPTIONS.map((opt) => {
+                {paymentOptions.map((opt) => {
                   const selected = form.payment_method === opt.value;
                   return (
                     <label

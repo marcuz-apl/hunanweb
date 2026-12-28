@@ -5,6 +5,7 @@ import { api, postPath, type Taxonomy } from '../lib/api';
 import { TipTapEditor } from './TipTapEditor';
 import { MediaPickerModal } from './MediaPickerModal';
 import { getInteractivePageMeta } from './interactivePages';
+import { InteractivePageConfigEditor } from './InteractivePageConfigEditor';
 
 interface PostEditorPageProps {
   type: 'post' | 'page';
@@ -45,6 +46,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
   const [isFeatured, setIsFeatured] = useState(false);
   const [selectedCats, setSelectedCats] = useState<number[]>([]);
   const [selectedTags, setSelectedTags] = useState<number[]>([]);
+  const [pageConfig, setPageConfig] = useState<Record<string, unknown> | null>(null);
 
   const [allCats, setAllCats] = useState<Taxonomy[]>([]);
   const [allTags, setAllTags] = useState<Taxonomy[]>([]);
@@ -81,6 +83,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
         setIsFeatured(post.is_featured);
         setSelectedCats(post.categories.map((c) => c.id));
         setSelectedTags(post.tags.map((t) => t.id));
+        setPageConfig(post.page_config ?? null);
       })
       .finally(() => setLoading(false));
   }, [id]);
@@ -110,6 +113,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
         is_featured: isFeatured,
         category_ids: selectedCats,
         tag_ids: selectedTags,
+        ...(type === 'page' && pageConfig !== null ? { page_config: pageConfig } : {}),
       };
       if (isEdit && id) {
         const res = await api.updateAdminPost(id, payload);
@@ -229,46 +233,49 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
           />
 
           {interactivePageMeta ? (
-            <div className="rounded-2xl border border-[#E5D7C6] bg-[#FAF6F0] p-6 space-y-4">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F2] text-[#C42026] ring-1 ring-[#F4DADA]">
-                  <Layers className="h-5 w-5" />
+            <div className="space-y-5">
+              <div className="rounded-2xl border border-[#E5D7C6] bg-[#FAF6F0] p-6 space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F2] text-[#C42026] ring-1 ring-[#F4DADA]">
+                    <Layers className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-editorial text-xl font-semibold text-[#181715]">
+                      Modern Interactive Association Page ({interactivePageMeta.label})
+                    </h2>
+                    <p className="mt-1 text-sm leading-relaxed text-[#5E5952]">
+                      {interactivePageMeta.description}
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-editorial text-xl font-semibold text-[#181715]">
-                    Modern Interactive Association Page ({interactivePageMeta.label})
-                  </h2>
-                  <p className="mt-1 text-sm leading-relaxed text-[#5E5952]">
-                    {interactivePageMeta.description}
-                  </p>
-                  <p className="mt-2 text-xs text-[#6B655D]">
-                    Changes here update this page&apos;s <strong>Title</strong>, <strong>Status</strong>,{' '}
-                    <strong>URL Slug</strong>, and <strong>Search Excerpt</strong>; drag-and-drop on the{' '}
-                    <strong>Pages</strong> table controls its live menu sequence.
-                  </p>
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  {liveHref && (
+                    <Link
+                      to={liveHref}
+                      target="_blank"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#181715] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C42026] transition-colors"
+                    >
+                      Open Live Interactive Page
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                  {interactivePageMeta.manageTo && (
+                    <Link
+                      to={interactivePageMeta.manageTo}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#C42026] bg-white px-4 py-2 text-xs font-semibold text-[#C42026] hover:bg-[#FDF2F2] transition-colors"
+                    >
+                      {interactivePageMeta.manageLabel} →
+                    </Link>
+                  )}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                {liveHref && (
-                  <Link
-                    to={liveHref}
-                    target="_blank"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#181715] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C42026] transition-colors"
-                  >
-                    Open Live Interactive Page
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </Link>
-                )}
-                {interactivePageMeta.manageTo && (
-                  <Link
-                    to={interactivePageMeta.manageTo}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#C42026] bg-white px-4 py-2 text-xs font-semibold text-[#C42026] hover:bg-[#FDF2F2] transition-colors"
-                  >
-                    {interactivePageMeta.manageLabel} →
-                  </Link>
-                )}
-              </div>
+              <InteractivePageConfigEditor
+                slug={slug}
+                value={pageConfig}
+                onChange={(next) => setPageConfig(next)}
+              />
             </div>
           ) : (
             <TipTapEditor value={contentHtml} onChange={setContentHtml} />

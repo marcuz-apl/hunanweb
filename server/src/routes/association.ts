@@ -206,8 +206,8 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
     const info = db
       .prepare(
         `INSERT INTO member_registrations
-         (name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, notes, registered_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         (name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, member_status, notes, registered_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`
       )
       .run(name, email, phone, wechatId, whatsappId, hometown, address, paymentMethod, paymentStatus, notes, now);
 
@@ -603,27 +603,81 @@ export function createAdminAssociationRouter(db: DatabaseSync, mediaDir?: string
     res.json({ ok: true });
   });
 
-  // --- Member Registrations ---
+  // --- Association Member Registrations ---
   router.get('/registrations', (req, res) => {
     const q = String(req.query.q || '').trim();
-    const status = String(req.query.status || '').trim();
+    const fee = String(req.query.fee || '').trim();
+    const memberStatus = String(req.query.member_status || '').trim();
+    const legacyStatus = String(req.query.status || '').trim();
     const where: string[] = [];
     const params: Array<string | number> = [];
 
-    if (status && ['pending', 'paid', 'volunteer'].includes(status)) {
+    if (memberStatus && ['registered', 'pending', 'observer'].includes(memberStatus)) {
+      where.push('member_status = ?');
+      params.push(memberStatus);
+    }
+    const feeFilter = fee || (['pending', 'paid', 'volunteer'].includes(legacyStatus) ? legacyStatus : '');
+    if (feeFilter && ['pending', 'paid', 'volunteer'].includes(feeFilter)) {
       where.push('payment_status = ?');
-      params.push(status);
+      params.push(feeFilter);
     }
     if (q) {
       const like = `%${q}%`;
-      where.push('(name LIKE ? OR email LIKE ? OR phone LIKE ? OR wechat_id LIKE ? OR hometown LIKE ?)');
-      params.push(like, like, like, like, like);
+      where.push('(name LIKE ? OR email LIKE ? OR phone LIKE ? OR wechat_id LIKE ? OR whatsapp_id LIKE ? OR hometown LIKE ?)');
+      params.push(like, like, like, like, like, like);
     }
     const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
     const items = db
       .prepare(`SELECT * FROM member_registrations ${whereSql} ORDER BY registered_at DESC, id DESC`)
       .all(...params);
-    res.json({ items, total: items.length });
+
+    const countRows = db
+      .prepare('SELECT member_status, COUNT(*) AS c FROM member_registrations GROUP BY member_status')
+      .all() as Array<{ member_status: string; c: number }>;
+    const statusCounts = { all: 0, registered: 0, pending: 0, observer: 0 };
+    for (const r of countRows) {
+      const cnt = Number(r.c || 0);
+      statusCounts.all += cnt;
+      if (r.member_status === 'registered' || r.member_status === 'pending' || r.member_status === 'observer') {
+        statusCounts[r.member_status] = cnt;
+      }
+    }
+
+    res.json({ items, total: items.length, statusCounts });
+  });
+
+  router.post('/registrations', (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const name = String(body.name || '').trim();
+    if (!name || name.length > 120) {
+      res.status(400).json({ error: 'Member name is required.' });
+      return;
+    }
+    const email = String(body.email || '').trim();
+    const phone = String(body.phone || '').trim();
+    const wechatId = String(body.wechat_id || '').trim();
+    const whatsappId = String(body.whatsapp_id || '').trim();
+    const hometown = String(body.hometown || '').trim();
+    const paymentMethod = String(body.payment_method || '').trim();
+    const paymentStatus = ['pending', 'paid', 'volunteer'].includes(String(body.payment_status))
+      ? String(body.payment_status)
+      : 'pending';
+    const memberStatus = ['registered', 'pending', 'observer'].includes(String(body.member_status))
+      ? String(body.member_status)
+      : 'registered';
+    const notes = String(body.notes || '').trim();
+    const now = new Date().toISOString();
+
+    const info = db
+      .prepare(
+        `INSERT INTO member_registrations
+         (name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, member_status, notes, registered_at)
+         VALUES (?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)`
+      )
+      .run(name, email, phone, wechatId, whatsappId, hometown, paymentMethod, paymentStatus, memberStatus, notes, now);
+
+    const item = db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(Number(info.lastInsertRowid));
+    res.status(201).json({ item });
   });
 
   router.get('/registrations/export.csv', (_req, res) => {
@@ -631,15 +685,16 @@ export function createAdminAssociationRouter(db: DatabaseSync, mediaDir?: string
       .prepare('SELECT * FROM member_registrations ORDER BY registered_at DESC, id DESC')
       .all() as Array<Record<string, unknown>>;
     const headers = [
-      'ID', 'Name', 'Email', 'Phone', 'WeChat ID', 'WhatsApp ID',
-      'Hometown', 'Address', 'Payment Method', 'Status', 'Notes', 'Registered At',
+      'ID', 'Name', 'Email', 'Phone#', 'WeChat', 'WhatsApp',
+      'Hometown', 'Fee Method', 'Fee Status', 'Member Status', 'Notes', 'Registered At',
     ];
     const lines = [
       headers.join(','),
       ...rows.map((r) =>
         [
           r.id, r.name, r.email, r.phone, r.wechat_id, r.whatsapp_id,
-          r.hometown, r.address, r.payment_method, r.payment_status, r.notes, r.registered_at,
+          r.hometown, r.payment_method, r.payment_status === 'pending' ? 'unpaid' : r.payment_status,
+          r.member_status || 'pending', r.notes, r.registered_at,
         ]
           .map(csvCell)
           .join(',')
@@ -659,12 +714,31 @@ export function createAdminAssociationRouter(db: DatabaseSync, mediaDir?: string
       res.status(404).json({ error: 'Registration not found' });
       return;
     }
-    const status =
-      req.body?.payment_status && ['pending', 'paid', 'volunteer'].includes(String(req.body.payment_status))
-        ? String(req.body.payment_status)
+    const body = (req.body || {}) as Record<string, unknown>;
+    const name = body.name !== undefined ? String(body.name).trim() || String(existing.name) : String(existing.name);
+    const email = body.email !== undefined ? String(body.email).trim() : String(existing.email);
+    const phone = body.phone !== undefined ? String(body.phone).trim() : String(existing.phone);
+    const wechatId = body.wechat_id !== undefined ? String(body.wechat_id).trim() : String(existing.wechat_id);
+    const whatsappId = body.whatsapp_id !== undefined ? String(body.whatsapp_id).trim() : String(existing.whatsapp_id);
+    const hometown = body.hometown !== undefined ? String(body.hometown).trim() : String(existing.hometown);
+    const paymentMethod =
+      body.payment_method !== undefined ? String(body.payment_method).trim() : String(existing.payment_method);
+    const paymentStatus =
+      body.payment_status && ['pending', 'paid', 'volunteer'].includes(String(body.payment_status))
+        ? String(body.payment_status)
         : String(existing.payment_status);
-    const notes = req.body?.notes !== undefined ? String(req.body.notes).trim() : String(existing.notes);
-    db.prepare('UPDATE member_registrations SET payment_status = ?, notes = ? WHERE id = ?').run(status, notes, id);
+    const memberStatus =
+      body.member_status && ['registered', 'pending', 'observer'].includes(String(body.member_status))
+        ? String(body.member_status)
+        : String(existing.member_status || 'pending');
+    const notes = body.notes !== undefined ? String(body.notes).trim() : String(existing.notes);
+
+    db.prepare(
+      `UPDATE member_registrations
+       SET name = ?, email = ?, phone = ?, wechat_id = ?, whatsapp_id = ?, hometown = ?,
+           payment_method = ?, payment_status = ?, member_status = ?, notes = ?
+       WHERE id = ?`
+    ).run(name, email, phone, wechatId, whatsappId, hometown, paymentMethod, paymentStatus, memberStatus, notes, id);
     res.json({ item: db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(id) });
   });
 

@@ -74,11 +74,12 @@ export function StaticPage() {
   const normalizedSlug = (slug || '').toLowerCase();
 
   const renderSpecialized = () => {
-    if (normalizedSlug === 'about') return <WhoWeAreView />;
+    const cfg = page?.page_config ?? null;
+    if (normalizedSlug === 'about') return <WhoWeAreView config={cfg} />;
     if (normalizedSlug === 'orgchart') return <CouncilView />;
-    if (normalizedSlug === 'members') return <JoinUsView />;
-    if (normalizedSlug === 'partnership') return <PartnersView />;
-    if (normalizedSlug === 'support') return <SupportUsView />;
+    if (normalizedSlug === 'members') return <JoinUsView config={cfg} />;
+    if (normalizedSlug === 'partnership') return <PartnersView config={cfg} />;
+    if (normalizedSlug === 'support') return <SupportUsView config={cfg} />;
     if (normalizedSlug === 'council') {
       return (
         <CouncilPortalView

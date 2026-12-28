@@ -28,6 +28,7 @@ export interface PostSummary {
 
 export interface PostDetail extends PostSummary {
   content_html: string;
+  page_config?: Record<string, unknown> | null;
 }
 
 export interface CommentItem {
@@ -136,6 +137,7 @@ export interface MemberRegistration {
   address: string;
   payment_method: string;
   payment_status: 'pending' | 'paid' | 'volunteer';
+  member_status: 'registered' | 'pending' | 'observer';
   notes: string;
   registered_at: string;
 }
@@ -490,14 +492,50 @@ export const api = {
   deleteCouncilTerm: (id: number) =>
     request<{ ok: boolean }>(`/api/admin/council-terms/${id}`, { method: 'DELETE' }),
 
-  // Admin Member Registrations
-  getAdminRegistrations: (params?: { q?: string; status?: string }) => {
+  // Admin Association Member Registrations
+  getAdminRegistrations: (params?: { q?: string; member_status?: string; fee?: string; status?: string }) => {
     const qs = new URLSearchParams();
     if (params?.q) qs.set('q', params.q);
+    if (params?.member_status) qs.set('member_status', params.member_status);
+    if (params?.fee) qs.set('fee', params.fee);
     if (params?.status) qs.set('status', params.status);
-    return request<{ items: MemberRegistration[]; total: number }>(`/api/admin/registrations?${qs.toString()}`);
+    return request<{
+      items: MemberRegistration[];
+      total: number;
+      statusCounts?: { all: number; registered: number; pending: number; observer: number };
+    }>(`/api/admin/registrations?${qs.toString()}`);
   },
-  updateRegistration: (id: number, payload: { payment_status?: 'pending' | 'paid' | 'volunteer'; notes?: string }) =>
+  createAdminRegistration: (payload: {
+    name: string;
+    email?: string;
+    phone?: string;
+    wechat_id?: string;
+    whatsapp_id?: string;
+    hometown?: string;
+    payment_method?: string;
+    payment_status?: 'pending' | 'paid' | 'volunteer';
+    member_status?: 'registered' | 'pending' | 'observer';
+    notes?: string;
+  }) =>
+    request<{ item: MemberRegistration }>('/api/admin/registrations', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateRegistration: (
+    id: number,
+    payload: Partial<{
+      name: string;
+      email: string;
+      phone: string;
+      wechat_id: string;
+      whatsapp_id: string;
+      hometown: string;
+      payment_method: string;
+      payment_status: 'pending' | 'paid' | 'volunteer';
+      member_status: 'registered' | 'pending' | 'observer';
+      notes: string;
+    }>
+  ) =>
     request<{ item: MemberRegistration }>(`/api/admin/registrations/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),

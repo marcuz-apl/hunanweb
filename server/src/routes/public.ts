@@ -350,16 +350,30 @@ export function createPublicRouter(db: DatabaseSync): Router {
     const row = db
       .prepare(
         `SELECT id, type, slug, title, excerpt, content_html, status, featured_image, cover_image,
-                author_name, published_at, updated_at, original_url, is_featured, reading_minutes
+                author_name, published_at, updated_at, original_url, is_featured, reading_minutes,
+                page_config_json
          FROM posts
          WHERE type = 'page' AND status = 'published' AND lower(slug) = ?`
       )
-      .get(slug) as PostRow | undefined;
+      .get(slug) as (PostRow & { page_config_json?: string }) | undefined;
 
     if (!row) {
       res.status(404).json({ error: 'Page not found' });
       return;
     }
+
+    let pageConfig: Record<string, unknown> | null = null;
+    if (row.page_config_json) {
+      try {
+        const parsed = JSON.parse(row.page_config_json);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          pageConfig = parsed as Record<string, unknown>;
+        }
+      } catch {
+        pageConfig = null;
+      }
+    }
+    const { page_config_json: _ignoredConfig, ...cleanRow } = row;
 
     const allPages = db
       .prepare(
@@ -378,10 +392,11 @@ export function createPublicRouter(db: DatabaseSync): Router {
       if (!access.authorized) {
         res.json({
           page: {
-            ...row,
+            ...cleanRow,
             content_html: '',
             excerpt: '',
-            is_featured: Boolean(row.is_featured),
+            page_config: null,
+            is_featured: Boolean(cleanRow.is_featured),
             locked: true,
           },
           pages: allPages,
@@ -395,7 +410,7 @@ export function createPublicRouter(db: DatabaseSync): Router {
         return;
       }
       res.json({
-        page: { ...row, is_featured: Boolean(row.is_featured), locked: false },
+        page: { ...cleanRow, page_config: pageConfig, is_featured: Boolean(cleanRow.is_featured), locked: false },
         pages: allPages,
         councilAccess: {
           authorized: true,
@@ -407,7 +422,10 @@ export function createPublicRouter(db: DatabaseSync): Router {
       return;
     }
 
-    res.json({ page: { ...row, is_featured: Boolean(row.is_featured), locked: false }, pages: allPages });
+    res.json({
+      page: { ...cleanRow, page_config: pageConfig, is_featured: Boolean(cleanRow.is_featured), locked: false },
+      pages: allPages,
+    });
   });
 
   router.get('/gallery', (req, res) => {
