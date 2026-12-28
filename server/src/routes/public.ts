@@ -77,7 +77,7 @@ export function createPublicRouter(db: DatabaseSync): Router {
     }>;
     const settings: Record<string, string> = {};
     for (const r of settingsRows) {
-      if (r.key.startsWith('council_')) continue;
+      if (r.key.startsWith('council_') || r.key.startsWith('mail_')) continue;
       settings[r.key] = r.value;
     }
 

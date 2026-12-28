@@ -152,6 +152,19 @@ export interface ContactMessage {
   created_at: string;
 }
 
+export type MailProvider = 'none' | 'resend' | 'gmail';
+
+export interface MailBackupSettings {
+  provider: MailProvider;
+  mailTo: string;
+  mailFrom: string;
+  hasResendKey: boolean;
+  resendKeySource: 'admin' | 'env' | 'none';
+  gmailUser: string;
+  hasGmailPassword: boolean;
+  gmailPasswordSource: 'admin' | 'env' | 'none';
+}
+
 export interface CouncilAccessEmail {
   id: number;
   email: string;
@@ -600,6 +613,26 @@ export const api = {
     }),
   deleteAdminMessage: (id: number) =>
     request<{ ok: boolean }>(`/api/admin/messages/${id}`, { method: 'DELETE' }),
+  getAdminMailSettings: () =>
+    request<{ settings: MailBackupSettings }>('/api/admin/messages/mail-settings'),
+  updateAdminMailSettings: (payload: {
+    provider?: MailProvider;
+    mailTo?: string;
+    mailFrom?: string;
+    resendApiKey?: string;
+    clearResendKey?: boolean;
+    gmailUser?: string;
+    gmailAppPassword?: string;
+    clearGmailPassword?: boolean;
+  }) =>
+    request<{ settings: MailBackupSettings }>('/api/admin/messages/mail-settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  sendAdminTestMail: () =>
+    request<{ ok: boolean; provider: MailProvider; to: string }>('/api/admin/messages/mail-test', {
+      method: 'POST',
+    }),
 };
 
 export function formatDate(iso: string | undefined): string {

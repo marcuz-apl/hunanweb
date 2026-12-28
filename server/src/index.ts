@@ -8,6 +8,13 @@ import { createApp } from './app.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..', '..');
+
+// Load local gitignored .env if present (Node 22 native)
+const envPath = path.join(rootDir, '.env');
+if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
+  process.loadEnvFile(envPath);
+}
+
 const dbPath = process.env.DB_PATH || path.join(rootDir, 'data', 'hunanweb.db');
 const rawDir = path.join(rootDir, 'raw', 'api');
 const mediaDir = path.join(rootDir, 'media');

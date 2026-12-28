@@ -399,5 +399,45 @@ describe('Association modules: Council cards, Member Registrations, and Council 
       headers: { Cookie: adminCookie },
     });
     assert.equal(delRes.status, 200);
+
+    // Optional Contact Us email backup settings (default SQLite-only, secrets never leaked)
+    const mailGet = await fetch(`${baseUrl}/api/admin/messages/mail-settings`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(mailGet.status, 200);
+    const mailDefault = ((await mailGet.json()) as { settings: { provider: string; mailTo: string; hasResendKey: boolean } }).settings;
+    assert.equal(mailDefault.provider, 'none');
+    assert.equal(mailDefault.mailTo, 'info@hunan.ca');
+
+    const mailSave = await fetch(`${baseUrl}/api/admin/messages/mail-settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        provider: 'resend',
+        mailTo: 'info@hunan.ca',
+        resendApiKey: 're_test_secret_12345',
+      }),
+    });
+    assert.equal(mailSave.status, 200);
+    const mailSaved = ((await mailSave.json()) as { settings: Record<string, unknown> }).settings;
+    assert.equal(mailSaved.provider, 'resend');
+    assert.equal(mailSaved.hasResendKey, true);
+    assert.equal(mailSaved.resendApiKey, undefined);
+
+    // Verify secrets are filtered out of both /api/public/site and /api/admin/settings
+    const pubSite = (await (await fetch(`${baseUrl}/api/public/site`)).json()) as { settings: Record<string, string> };
+    assert.equal(pubSite.settings.mail_resend_api_key, undefined);
+    const admSite = (await (await fetch(`${baseUrl}/api/admin/settings`, { headers: { Cookie: adminCookie } })).json()) as {
+      settings: Record<string, string>;
+    };
+    assert.equal(admSite.settings.mail_resend_api_key, undefined);
+
+    // Switch back to SQLite Only default
+    const mailReset = await fetch(`${baseUrl}/api/admin/messages/mail-settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ provider: 'none', clearResendKey: true }),
+    });
+    assert.equal(mailReset.status, 200);
   });
 });

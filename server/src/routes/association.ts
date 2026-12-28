@@ -12,6 +12,12 @@ import {
 } from '../auth.js';
 import type { CouncilRoleEntry } from '../db.js';
 import { sanitizeRichHtml } from '../sanitize.js';
+import {
+  forwardContactMessageIfEnabled,
+  getSafeMailSettings,
+  saveMailSettings,
+  sendMailViaConfiguredProvider,
+} from '../mailer.js';
 
 interface CouncilTermRow {
   id: number;
@@ -253,9 +259,23 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
       )
       .run(name, email, subject.slice(0, 160), message, now);
 
+    const newId = Number(info.lastInsertRowid);
+
+    // Optional backup email forwarding (non-blocking; SQLite is always primary)
+    forwardContactMessageIfEnabled(db, {
+      id: newId,
+      name,
+      email,
+      subject: subject.slice(0, 160),
+      message,
+      createdAt: now,
+    }).catch((err) => {
+      console.warn('[mailer] Backup email forward failed:', err instanceof Error ? err.message : err);
+    });
+
     res.status(201).json({
       ok: true,
-      id: Number(info.lastInsertRowid),
+      id: newId,
       created_at: now,
     });
   });
@@ -866,7 +886,48 @@ export function createAdminAssociationRouter(db: DatabaseSync, mediaDir?: string
     res.json(getCouncilDocsSettings(db));
   });
 
-  // --- Contact Us Messages Inbox ---
+  // --- Contact Us Messages Inbox & Optional Email Forwarding Backup ---
+  router.get('/messages/mail-settings', (_req, res) => {
+    res.json({ settings: getSafeMailSettings(db) });
+  });
+
+  router.put('/messages/mail-settings', (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const rawProvider = body.provider !== undefined ? String(body.provider).trim().toLowerCase() : undefined;
+    if (rawProvider !== undefined && !['none', 'resend', 'gmail'].includes(rawProvider)) {
+      res.status(400).json({ error: 'Invalid provider. Must be none, resend, or gmail.' });
+      return;
+    }
+    const settings = saveMailSettings(db, {
+      provider: rawProvider,
+      mailTo: body.mailTo !== undefined ? String(body.mailTo) : undefined,
+      mailFrom: body.mailFrom !== undefined ? String(body.mailFrom) : undefined,
+      resendApiKey: body.resendApiKey !== undefined ? String(body.resendApiKey) : undefined,
+      clearResendKey: Boolean(body.clearResendKey),
+      gmailUser: body.gmailUser !== undefined ? String(body.gmailUser) : undefined,
+      gmailAppPassword: body.gmailAppPassword !== undefined ? String(body.gmailAppPassword) : undefined,
+      clearGmailPassword: Boolean(body.clearGmailPassword),
+    });
+    res.json({ settings });
+  });
+
+  router.post('/messages/mail-test', async (_req, res) => {
+    try {
+      const result = await sendMailViaConfiguredProvider(db, {
+        subject: '[HAWC Admin] Test Email Backup Connection',
+        text: 'This is a test email from your Western Canada Hunan Association portal confirming backup email forwarding is working.',
+        html: '<p>This is a test email from your <strong>Western Canada Hunan Association</strong> portal confirming backup email forwarding is working.</p>',
+      });
+      if (result.skipped) {
+        res.status(400).json({ error: 'Email forwarding is currently set to SQLite Only (None). Select Resend or Google App Mail first.' });
+        return;
+      }
+      res.json({ ok: true, provider: result.provider, to: result.to });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Test email failed' });
+    }
+  });
+
   router.get('/messages', (req, res) => {
     const q = String(req.query.q || '').trim();
     const status = String(req.query.status || '').trim();

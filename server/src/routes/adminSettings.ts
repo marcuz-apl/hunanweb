@@ -57,7 +57,10 @@ export function createAdminSettingsRouter(db: DatabaseSync): Router {
       value: string;
     }>;
     const settings: Record<string, string> = {};
-    for (const r of rows) settings[r.key] = r.value;
+    for (const r of rows) {
+      if (r.key.startsWith('council_') || r.key.startsWith('mail_')) continue;
+      settings[r.key] = r.value;
+    }
     res.json({ settings });
   });
 
@@ -84,7 +87,10 @@ export function createAdminSettingsRouter(db: DatabaseSync): Router {
       value: string;
     }>;
     const settings: Record<string, string> = {};
-    for (const r of rows) settings[r.key] = r.value;
+    for (const r of rows) {
+      if (r.key.startsWith('council_') || r.key.startsWith('mail_')) continue;
+      settings[r.key] = r.value;
+    }
     res.json({ settings });
   });
 

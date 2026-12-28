@@ -15,6 +15,9 @@ data/*.db-shm
 data/*.db-wal
 content/
 /index.html
+.env
+.env.*
+!.env.example
 *.part
 .DS_Store
 Thumbs.db
