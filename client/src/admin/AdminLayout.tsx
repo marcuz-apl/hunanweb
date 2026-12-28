@@ -7,7 +7,6 @@ import {
   FileText,
   FolderOpen,
   Image as ImageIcon,
-  Info,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -96,7 +95,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3">
+        <nav className="space-y-1 p-3">
           {visibleNavItems.map((item, idx) => {
             const Icon = item.icon;
             return (
@@ -109,24 +108,9 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
               </div>
             );
           })}
-        </nav>
 
-        <div className="border-t border-[#EFEBE4] p-3 space-y-1">
-          <button
-            type="button"
-            onClick={() => setAboutOpen(true)}
-            className="flex w-full items-center justify-between rounded-xl px-3.5 py-2 text-xs font-medium text-[#5E5952] hover:bg-[#F6F5F2] hover:text-[#181715] transition-colors cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Info className="h-3.5 w-3.5 text-[#C42026]" />
-              About Portal
-            </span>
-            {siteMeta?.version && (
-              <span className="rounded-full bg-[#EFECE6] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4A4640]">
-                {siteMeta.version}
-              </span>
-            )}
-          </button>
+          <div className="my-2.5 border-t border-[#E5E0D8]" />
+
           <Link
             to="/"
             target="_blank"
@@ -143,7 +127,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
             <LogOut className="h-4 w-4" />
             Sign Out
           </button>
-        </div>
+        </nav>
       </aside>
 
       {/* Mobile Drawer */}
@@ -157,7 +141,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <nav className="flex-1 space-y-1 p-3">
+            <nav className="overflow-y-auto space-y-1 p-3">
               {visibleNavItems.map((item, idx) => {
                 const Icon = item.icon;
                 return (
@@ -175,16 +159,24 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
                   </div>
                 );
               })}
-            </nav>
-            <div className="border-t border-[#EFEBE4] p-3">
+              <div className="my-2.5 border-t border-[#E5E0D8]" />
+              <Link
+                to="/"
+                target="_blank"
+                onClick={() => setSidebarOpen(false)}
+                className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#4A4640] hover:bg-[#F6F5F2] hover:text-[#181715]"
+              >
+                <span>View Live Site</span>
+                <ExternalLink className="h-4 w-4" />
+              </Link>
               <button
                 type="button"
                 onClick={onLogout}
-                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-[#C42026] cursor-pointer"
+                className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#C42026] hover:bg-red-50 cursor-pointer"
               >
                 <LogOut className="h-4 w-4" /> Sign Out
               </button>
-            </div>
+            </nav>
           </div>
         </div>
       )}
