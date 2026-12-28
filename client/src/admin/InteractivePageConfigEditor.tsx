@@ -722,7 +722,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
                       set({ partners: next });
                     }}
                     placeholder="Description (EN)"
-                    className="rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs"
+                    className="w-full rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs"
                   />
                   <textarea
                     rows={2}
@@ -733,7 +733,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
                       set({ partners: next });
                     }}
                     placeholder="简介 (中文)"
-                    className="rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs"
+                    className="w-full rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs"
                   />
                   <input
                     type="text"
