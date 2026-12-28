@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, ExternalLink, Image as ImageIcon, Layers, Save, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, ExternalLink, Image as ImageIcon, Layers, Save, Trash2 } from 'lucide-react';
 import { api, postPath, type Taxonomy } from '../lib/api';
 import { TipTapEditor } from './TipTapEditor';
 import { MediaPickerModal } from './MediaPickerModal';
@@ -54,6 +54,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [sidecarCollapsed, setSidecarCollapsed] = useState(false);
 
   const interactivePageMeta = type === 'page' && isEdit ? getInteractivePageMeta(slug) : null;
 
@@ -181,6 +182,18 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
 
       {/* Row 1, Col 2: Top Action Buttons (defines exact width & left edge of Publishing sidecar) */}
       <div className="flex flex-wrap items-center justify-end gap-2 lg:min-w-[340px]">
+        {sidecarCollapsed && (
+          <button
+            type="button"
+            onClick={() => setSidecarCollapsed(false)}
+            title="Expand Publishing sidecar"
+            aria-label="Expand Publishing sidecar"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm font-medium text-[#3A3733] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Publishing
+          </button>
+        )}
         {liveHref && status === 'published' && (
           <Link
             to={liveHref}
@@ -221,7 +234,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
       </div>
 
       {/* Row 2, Col 1: Main Writing / Page Config Column */}
-      <div className="min-w-0 space-y-4">
+      <div className={`min-w-0 space-y-4 ${sidecarCollapsed ? 'lg:col-span-2' : ''}`}>
           <input
             type="text"
             required
@@ -293,9 +306,21 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
         </div>
 
         {/* Row 2, Col 2: Right Inspector Sidebar (exact width & left edge aligned with View Live) */}
+        {!sidecarCollapsed && (
         <div className="space-y-4 lg:w-0 lg:min-w-full">
           <div className="rounded-2xl border border-[#E5E0D8] bg-white p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-[#181715]">Publishing</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-[#181715]">Publishing</h2>
+              <button
+                type="button"
+                onClick={() => setSidecarCollapsed(true)}
+                title="Collapse Publishing sidecar for more editor space"
+                aria-label="Collapse Publishing sidecar"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#E5E0D8] bg-[#FAF8F5] text-[#5E5952] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
 
             <div>
               <label className="block text-xs font-medium text-[#5E5952]">Status</label>
@@ -438,6 +463,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
             </div>
           )}
       </div>
+        )}
 
       <MediaPickerModal
         open={pickerOpen}
