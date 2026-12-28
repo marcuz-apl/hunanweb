@@ -11,6 +11,7 @@ import {
   type SupportPageConfig,
 } from '../lib/pageConfigs';
 import { MediaPickerModal } from './MediaPickerModal';
+import { CouncilAdminPage } from './CouncilAdminPage';
 
 interface InteractivePageConfigEditorProps {
   slug: string;
@@ -803,6 +804,10 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
         />
       </div>
     );
+  }
+
+  if (normalized === 'orgchart') {
+    return <CouncilAdminPage embedded />;
   }
 
   return null;

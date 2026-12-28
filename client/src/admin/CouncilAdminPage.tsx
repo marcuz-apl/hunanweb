@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Award, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { api, type CouncilRoleEntry, type CouncilTerm } from '../lib/api';
 
@@ -26,7 +27,7 @@ const EMPTY_DRAFT: TermDraft = {
   ],
 };
 
-export function CouncilAdminPage() {
+export function CouncilAdminPage({ embedded = false }: { embedded?: boolean }) {
   const [terms, setTerms] = useState<CouncilTerm[]>([]);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<TermDraft | null>(null);
@@ -61,6 +62,7 @@ export function CouncilAdminPage() {
 
   const saveDraft = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     if (!draft) return;
     setSaving(true);
     try {
@@ -93,18 +95,22 @@ export function CouncilAdminPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className={embedded ? 'rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-5' : 'space-y-6'}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-editorial text-3xl font-semibold text-[#181715]">Council Cards</h1>
-          <p className="mt-1 text-sm text-[#6B655D]">
+          {embedded ? (
+            <h3 className="font-editorial text-xl font-semibold text-[#181715]">Council Cards</h3>
+          ) : (
+            <h1 className="font-editorial text-3xl font-semibold text-[#181715]">Council Cards</h1>
+          )}
+          <p className="mt-1 text-xs sm:text-sm text-[#6B655D]">
             Add, edit, reorder, or delete the Council term cards displayed on <code>/page/orgchart</code>.
           </p>
         </div>
         <button
           type="button"
           onClick={openNew}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#C42026] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#9E181D] cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#C42026] px-4 py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#9E181D] cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           Add Council Card
@@ -181,12 +187,13 @@ export function CouncilAdminPage() {
         </div>
       )}
 
-      {/* Editor Modal */}
-      {draft && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
-          onClick={() => setDraft(null)}
-        >
+      {/* Editor Modal (portaled to body so it never nests inside outer page forms) */}
+      {draft &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+            onClick={() => setDraft(null)}
+          >
           <form
             onSubmit={saveDraft}
             onClick={(e) => e.stopPropagation()}
@@ -341,8 +348,9 @@ export function CouncilAdminPage() {
               </button>
             </div>
           </form>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 }

@@ -14,9 +14,7 @@ export const INTERACTIVE_PAGES: Record<string, InteractivePageMeta> = {
   orgchart: {
     label: 'Council',
     description:
-      'Rendered with interactive Council Committee term cards driven live from Admin → Council Cards.',
-    manageTo: '/admin/council',
-    manageLabel: 'Manage Council Cards',
+      'Rendered with interactive Council Committee term cards — add, edit, reorder, or delete Council Cards directly below.',
   },
   members: {
     label: 'Join Us',
