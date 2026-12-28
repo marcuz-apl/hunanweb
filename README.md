@@ -14,7 +14,7 @@ Modern bilingual full-stack revival of **Western Canada Hunan Association (加�
   - **Registrations, Messages & Docs (`/admin/registrations`, `/admin/messages`, `/admin/docs`)**: Association Member Registrations with `YYYYNNN` **Membership ID**, `Pending` / `Registered` / `Observer` lifecycle (**Approve** / **Observe** / **Reinstate** / **Export CSV**), Contact Us SQLite inbox with optional **Resend** / **Google App Mail** backup synced to `.env`, and a built-in **Admin Docs** operations manual (also available offline in [docs/ADMIN_GUIDE.md](./docs/ADMIN_GUIDE.md)).
 - **Portable SQLite3 Database (`data/hunanweb.db`)**: Built on Node 24's native `node:sqlite` (WAL mode + FTS5) — zero native C++ build dependencies on Windows, tracked in this private repository as a checkpointed snapshot (`*.db-wal` / `*.db-shm` stay gitignored).
 - **Organized Local Media & Legacy Archive**:
-  - `./media/images/` — Curated, deduplicated, descriptive-named community photos & official site assets (tracked in Git; large video files excluded).
+  - `./media/images/` — Curated, deduplicated, descriptive-named community photos & auto-generated covers (excluded from Git & Docker images; mounted locally via `./media`).
   - `./media/video/` — 22 standardized `YYYY/MM/` HD community videos & posters (excluded from Git due to size; kept locally).
   - `./media/docs/` — Private Council Portal archives (`./media/docs/drive/`, auth-gated and excluded from Git).
   - `./raw/` — Initial WordPress JSON API dump and media rename manifests used by `npm run seed` and `npm test`.

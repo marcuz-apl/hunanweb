@@ -461,8 +461,8 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             <p className="mt-1.5">
               <code>data/hunanweb.db</code> and <code>legacy_wp/</code> are tracked in the <strong>private</strong>{' '}
               GitHub repo (flush WAL via <code>PRAGMA wal_checkpoint(TRUNCATE)</code> before committing DB snapshots).{' '}
-              Always back up host-only gitignored paths separately: <code>.env</code>, <code>media/docs/</code>, and{' '}
-              <code>media/video/</code>.
+              Always back up host-only gitignored paths separately: <code>.env</code>, <code>media/images/</code>,{' '}
+              <code>media/docs/</code>, and <code>media/video/</code>.
             </p>
           </div>
           <div className="space-y-2.5">

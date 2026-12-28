@@ -3,13 +3,9 @@ server/node_modules/
 server/dist/
 client/node_modules/
 client/dist/
+media/images/
 media/video/
 media/docs/
-media/images/**/*.mov
-media/images/**/*.mp4
-media/images/**/*.m4v
-media/images/**/*.webm
-media/images/**/*.avi
 data/*.db
 !data/hunanweb.db
 data/*.db-shm

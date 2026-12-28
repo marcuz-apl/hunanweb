@@ -1,7 +1,7 @@
 # Western Canada Hunan Association (HAWC) — Admin Operations Handbook
 
 > **Audience:** Authorized Site Administrators (`admin`, `sitemgr`, and any admin-role accounts).
-> **Repository Privacy:** `marcuz-apl/hunanweb` is a **private** repository. Never commit `.env`, `data/*.db-wal`, `data/*.db-shm`, `media/docs/`, or `media/video/` to Git.
+> **Repository Privacy:** `marcuz-apl/hunanweb` is a **private** repository. Never commit `.env`, `data/*.db-wal`, `data/*.db-shm`, `media/images/`, `media/docs/`, or `media/video/` to Git.
 
 ---
 
@@ -148,6 +148,7 @@ Copy-Item .env.example .env
   - `legacy_wp/` — Historical WordPress offline archiver (`index.html`, `content/`, `archive_wordpress.py`, `archive_manifest.json`; excluded from Docker images).
 - **Host-Only Data (Gitignored — Back Up Regularly!):**
   - `.env` — Server port and optional Resend / Google App Mail credentials (template tracked in `.env.example`).
+  - `media/images/` — Community photos, uploads, and auto-generated covers.
   - `media/docs/` — Private Council Portal archives (`./media/docs/drive/`).
   - `media/video/` — Local H.264 `.mp4` videos and `.poster.jpg` thumbnails.
 
