@@ -162,18 +162,57 @@ export function MediaLibraryPage() {
           ))}
         </div>
 
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8A8379]" />
-          <input
-            type="text"
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Search media..."
-            className="w-full rounded-xl border border-[#DDD7CE] bg-white py-2 pr-3 pl-9 text-sm focus:border-[#C42026] focus:outline-none"
-          />
+        <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
+          {totalPages > 1 && (
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+                className="rounded-xl border border-[#DDD7CE] bg-white px-3 py-2 text-xs font-medium disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:border-[#181715]"
+              >
+                Prev
+              </button>
+              <span className="whitespace-nowrap text-xs text-[#5E5952] tabular-nums">
+                Page {page} of {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => p + 1)}
+                className="rounded-xl border border-[#DDD7CE] bg-white px-3 py-2 text-xs font-medium disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:border-[#181715]"
+              >
+                Next
+              </button>
+            </div>
+          )}
+
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8A8379]" />
+            <input
+              type="text"
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search media..."
+              className="w-full rounded-xl border border-[#DDD7CE] bg-white py-2 pr-8 pl-9 text-sm focus:border-[#C42026] focus:outline-none"
+            />
+            {q && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQ('');
+                  setPage(1);
+                }}
+                aria-label="Clear search"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#8A8379] hover:text-[#181715] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -216,30 +255,6 @@ export function MediaLibraryPage() {
               </div>
             </button>
           ))}
-        </div>
-      )}
-
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3 pt-4">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-            className="rounded-xl border border-[#DDD7CE] bg-white px-4 py-2 text-xs font-medium disabled:opacity-40 cursor-pointer"
-          >
-            Previous
-          </button>
-          <span className="text-xs text-[#5E5952] tabular-nums">
-            Page {page} of {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded-xl border border-[#DDD7CE] bg-white px-4 py-2 text-xs font-medium disabled:opacity-40 cursor-pointer"
-          >
-            Next
-          </button>
         </div>
       )}
 
