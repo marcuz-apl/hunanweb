@@ -37,9 +37,9 @@ const navItems = [
   { to: '/admin/posts', end: false, label: 'Posts', icon: FileText },
   { to: '/admin/pages', end: false, label: 'Pages', icon: FolderOpen },
   { to: '/admin/taxonomies', end: false, label: 'Categories & Tags', icon: Tags },
+  { to: '/admin/media', end: false, label: 'Media Library', icon: ImageIcon },
   { to: '/admin/registrations', end: false, label: 'Registrations', icon: UserPlus },
   { to: '/admin/messages', end: false, label: 'Messages', icon: Mail },
-  { to: '/admin/media', end: false, label: 'Media Library', icon: ImageIcon },
   { to: '/admin/council-access', end: false, label: 'Council Access', icon: ShieldCheck },
   { to: '/admin/docs', end: false, label: 'Admin Docs', icon: BookOpen },
 ];
