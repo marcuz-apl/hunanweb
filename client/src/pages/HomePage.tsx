@@ -138,8 +138,14 @@ export function HomePage({ site }: HomePageProps) {
         </div>
 
         {/* Centered Editorial Content */}
-        <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-4 py-20 sm:px-6 lg:py-28">
-          <h1 className="font-editorial text-4xl font-semibold leading-[1.08] tracking-tight text-white [text-shadow:0_2px_20px_rgba(20,14,10,0.5)] sm:text-5xl lg:text-[3.85rem]">
+        <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-4 py-20 sm:px-6 lg:py-28">
+          <h1
+            className={`font-editorial font-semibold leading-[1.08] tracking-tight text-white [text-shadow:0_2px_20px_rgba(20,14,10,0.5)] ${
+              lang === 'zh'
+                ? 'text-4xl sm:text-5xl lg:text-[3.85rem]'
+                : 'text-balance text-4xl sm:text-5xl lg:whitespace-nowrap lg:text-[clamp(2.35rem,4vw,3.45rem)]'
+            }`}
+          >
             {heroTitle}
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-base font-medium leading-relaxed text-white/95 [text-shadow:0_1px_14px_rgba(20,14,10,0.55)] sm:text-lg lg:text-xl">
