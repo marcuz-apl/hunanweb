@@ -31,16 +31,16 @@ interface AdminLayoutProps {
 
 const navItems = [
   { to: '/admin', end: true, label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/admin/settings', end: false, label: 'Site Settings', icon: Settings },
+  { to: '/admin/security', end: false, label: 'Security', icon: KeyRound },
   { to: '/admin/posts', end: false, label: 'Posts', icon: FileText },
   { to: '/admin/pages', end: false, label: 'Pages', icon: FolderOpen },
   { to: '/admin/announcements', end: false, label: 'Announcements', icon: Megaphone },
   { to: '/admin/registrations', end: false, label: 'Registrations', icon: UserPlus },
   { to: '/admin/messages', end: false, label: 'Messages', icon: Mail },
-  { to: '/admin/council-access', end: false, label: 'Council Access', icon: ShieldCheck },
   { to: '/admin/media', end: false, label: 'Media Library', icon: ImageIcon },
   { to: '/admin/taxonomies', end: false, label: 'Categories & Tags', icon: Tags },
-  { to: '/admin/settings', end: false, label: 'Site Settings', icon: Settings },
-  { to: '/admin/security', end: false, label: 'Security', icon: KeyRound },
+  { to: '/admin/council-access', end: false, label: 'Council Access', icon: ShieldCheck },
   { to: '/admin/docs', end: false, label: 'Admin Docs', icon: BookOpen },
 ];
 
