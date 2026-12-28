@@ -161,68 +161,67 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
       : null;
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link
-            to={returnTo}
-            className="rounded-xl border border-[#DDD7CE] bg-white p-2 text-[#4A4640] hover:border-[#181715]"
-            aria-label="Back to list"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <div>
-            <h1 className="font-editorial text-2xl font-semibold text-[#181715]">
-              {isEdit ? `Edit ${type === 'page' ? 'Page' : 'Post'}` : `New ${type === 'page' ? 'Page' : 'Post'}`}
-            </h1>
-            {message && <div className="text-xs font-medium text-emerald-700">{message}</div>}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {liveHref && status === 'published' && (
-            <Link
-              to={liveHref}
-              target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-2 text-sm font-medium text-[#3A3733] hover:border-[#181715]"
-            >
-              View Live
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
-          )}
-          {isEdit && (
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 py-2 text-sm font-medium text-red-600 hover:bg-red-50 cursor-pointer"
-            >
-              <Trash2 className="h-4 w-4" />
-              Delete
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => persistPost(false)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-white px-4 py-2 text-sm font-medium text-[#181715] hover:border-[#181715] disabled:opacity-60 cursor-pointer"
-          >
-            <Check className="h-4 w-4" />
-            Save
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#C42026] px-5 py-2 text-sm font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 cursor-pointer"
-          >
-            <Save className="h-4 w-4" />
-            {saving ? 'Saving...' : 'Save & Return'}
-          </button>
+    <form onSubmit={handleSave} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_max-content] lg:items-start">
+      {/* Row 1, Col 1: Page/Post Title Header */}
+      <div className="flex items-center gap-3">
+        <Link
+          to={returnTo}
+          className="rounded-xl border border-[#DDD7CE] bg-white p-2 text-[#4A4640] hover:border-[#181715]"
+          aria-label="Back to list"
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </Link>
+        <div>
+          <h1 className="font-editorial text-2xl font-semibold text-[#181715]">
+            {isEdit ? `Edit ${type === 'page' ? 'Page' : 'Post'}` : `New ${type === 'page' ? 'Page' : 'Post'}`}
+          </h1>
+          {message && <div className="text-xs font-medium text-emerald-700">{message}</div>}
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Main Writing Column */}
-        <div className="space-y-4 lg:col-span-8">
+      {/* Row 1, Col 2: Top Action Buttons (defines exact width & left edge of Publishing sidecar) */}
+      <div className="flex flex-wrap items-center justify-end gap-2 lg:min-w-[340px]">
+        {liveHref && status === 'published' && (
+          <Link
+            to={liveHref}
+            target="_blank"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-2 text-sm font-medium text-[#3A3733] hover:border-[#181715]"
+          >
+            View Live
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
+        )}
+        {isEdit && (
+          <button
+            type="button"
+            onClick={handleDelete}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-red-200 bg-white px-3.5 py-2 text-sm font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => persistPost(false)}
+          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#DDD7CE] bg-white px-4 py-2 text-sm font-medium text-[#181715] hover:border-[#181715] disabled:opacity-60 cursor-pointer"
+        >
+          <Check className="h-4 w-4" />
+          Save
+        </button>
+        <button
+          type="submit"
+          disabled={saving}
+          className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-[#C42026] px-5 py-2 text-sm font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 cursor-pointer"
+        >
+          <Save className="h-4 w-4" />
+          {saving ? 'Saving...' : 'Save & Return'}
+        </button>
+      </div>
+
+      {/* Row 2, Col 1: Main Writing / Page Config Column */}
+      <div className="min-w-0 space-y-4">
           <input
             type="text"
             required
@@ -293,8 +292,8 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
           </div>
         </div>
 
-        {/* Right Inspector Sidebar */}
-        <div className="space-y-4 lg:col-span-4">
+        {/* Row 2, Col 2: Right Inspector Sidebar (exact width & left edge aligned with View Live) */}
+        <div className="space-y-4 lg:w-0 lg:min-w-full">
           <div className="rounded-2xl border border-[#E5E0D8] bg-white p-5 space-y-4">
             <h2 className="text-sm font-semibold text-[#181715]">Publishing</h2>
 
@@ -438,7 +437,6 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
               </div>
             </div>
           )}
-        </div>
       </div>
 
       <MediaPickerModal
