@@ -14,6 +14,7 @@ const ALLOWED_SETTING_KEYS = new Set([
   'footer_text',
   'footer_text_zh',
   'contact_email',
+  'finance_email',
 ]);
 
 export function createAdminSettingsRouter(db: DatabaseSync): Router {

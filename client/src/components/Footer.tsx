@@ -4,6 +4,7 @@ import { Info, Lock } from 'lucide-react';
 import type { SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { AboutPortalModal } from './AboutPortalModal';
+import { getSiteEmails } from '../lib/emails';
 
 interface FooterProps {
   site: SiteData | null;
@@ -70,6 +71,7 @@ export function Footer({ site }: FooterProps) {
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
         version={site?.version}
+        contactEmail={getSiteEmails(site?.settings).contactEmail}
         stats={site?.stats}
       />
     </>

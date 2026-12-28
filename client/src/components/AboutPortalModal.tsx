@@ -7,10 +7,11 @@ interface AboutPortalModalProps {
   open: boolean;
   onClose: () => void;
   version?: string;
+  contactEmail?: string;
   stats?: { posts: number; pages: number; images: number; videos: number };
 }
 
-export function AboutPortalModal({ open, onClose, version, stats }: AboutPortalModalProps) {
+export function AboutPortalModal({ open, onClose, version, contactEmail = 'info@hunan.ca', stats }: AboutPortalModalProps) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
   const currentYear = new Date().getFullYear();
@@ -148,8 +149,8 @@ export function AboutPortalModal({ open, onClose, version, stats }: AboutPortalM
                 {zh ? '联系邮箱' : 'Contact'}
               </dt>
               <dd className="text-right">
-                <a href="mailto:info@hunan.ca" className="font-medium text-[#181715] hover:text-[#C42026] hover:underline">
-                  info@hunan.ca
+                <a href={`mailto:${contactEmail}`} className="font-medium text-[#181715] hover:text-[#C42026] hover:underline">
+                  {contactEmail}
                 </a>
               </dd>
             </div>

@@ -1,12 +1,26 @@
 import { useState } from 'react';
 import { Building2, Check, Copy, Heart, Mail } from 'lucide-react';
 import { useI18n } from '../../lib/i18n';
+import { applySiteEmails, type SiteEmails } from '../../lib/emails';
 import { resolveSupportConfig } from '../../lib/pageConfigs';
 
-export function SupportUsView({ config }: { config?: Record<string, unknown> | null }) {
+export function SupportUsView({
+  config,
+  emails,
+}: {
+  config?: Record<string, unknown> | null;
+  emails?: SiteEmails;
+}) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
-  const cfg = resolveSupportConfig(config);
+  const rawCfg = resolveSupportConfig(config);
+  const cfg = {
+    ...rawCfg,
+    introEn: applySiteEmails(rawCfg.introEn, emails),
+    introZh: applySiteEmails(rawCfg.introZh, emails),
+    etransferEmail: applySiteEmails(rawCfg.etransferEmail, emails),
+    inquiryEmail: applySiteEmails(rawCfg.inquiryEmail, emails),
+  };
   const [copiedCan, setCopiedCan] = useState(false);
 
   const copyCan = async () => {

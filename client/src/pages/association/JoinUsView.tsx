@@ -1,14 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2, HeartHandshake, Mail, Send, UserCheck, Users } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
+import { applySiteEmails, type SiteEmails } from '../../lib/emails';
 import { resolveJoinConfig } from '../../lib/pageConfigs';
 
-export function JoinUsView({ config }: { config?: Record<string, unknown> | null }) {
+export function JoinUsView({
+  config,
+  emails,
+}: {
+  config?: Record<string, unknown> | null;
+  emails?: SiteEmails;
+}) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
-  const cfg = resolveJoinConfig(config);
+  const rawCfg = resolveJoinConfig(config);
+  const cfg = {
+    ...rawCfg,
+    formSubtitleEn: applySiteEmails(rawCfg.formSubtitleEn, emails),
+    formSubtitleZh: applySiteEmails(rawCfg.formSubtitleZh, emails),
+    contactEmail: applySiteEmails(rawCfg.contactEmail, emails),
+    paymentOptions: rawCfg.paymentOptions.map((opt) => ({
+      value: applySiteEmails(opt.value, emails),
+      en: applySiteEmails(opt.en, emails),
+      zh: applySiteEmails(opt.zh, emails),
+    })),
+  };
   const paymentOptions = cfg.paymentOptions;
+  const defaultPayment = paymentOptions[0]?.value || `E-transfer to ${emails?.financeEmail || 'finance@hunan.ca'}`;
 
   const [form, setForm] = useState({
     name: '',
@@ -18,10 +37,19 @@ export function JoinUsView({ config }: { config?: Record<string, unknown> | null
     whatsapp_id: '',
     hometown: '',
     address: '',
-    payment_method: paymentOptions[0]?.value || 'E-transfer to finance@hunan.ca',
+    payment_method: defaultPayment,
     notes: '',
     website: '', // honeypot
   });
+
+  useEffect(() => {
+    setForm((prev) => {
+      if (!prev.payment_method || prev.payment_method.startsWith('E-transfer to ')) {
+        return { ...prev, payment_method: defaultPayment };
+      }
+      return prev;
+    });
+  }, [defaultPayment]);
   const [submitting, setSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState<number | null>(null);
   const [error, setError] = useState('');

@@ -1,12 +1,25 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Globe, Handshake, Mail, Sparkles } from 'lucide-react';
 import { useI18n } from '../../lib/i18n';
+import { applySiteEmails, type SiteEmails } from '../../lib/emails';
 import { resolvePartnersConfig } from '../../lib/pageConfigs';
 
-export function PartnersView({ config }: { config?: Record<string, unknown> | null }) {
+export function PartnersView({
+  config,
+  emails,
+}: {
+  config?: Record<string, unknown> | null;
+  emails?: SiteEmails;
+}) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
-  const cfg = resolvePartnersConfig(config);
+  const rawCfg = resolvePartnersConfig(config);
+  const cfg = {
+    ...rawCfg,
+    ctaEmail: applySiteEmails(rawCfg.ctaEmail, emails),
+    ctaBodyEn: applySiteEmails(rawCfg.ctaBodyEn, emails),
+    ctaBodyZh: applySiteEmails(rawCfg.ctaBodyZh, emails),
+  };
 
   return (
     <div className="space-y-8">

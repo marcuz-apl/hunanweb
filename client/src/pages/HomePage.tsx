@@ -6,6 +6,7 @@ import { useI18n } from '../lib/i18n';
 import { PostCard } from '../components/PostCard';
 import { VideoModal } from '../components/VideoModal';
 import { ContactSection } from '../components/ContactSection';
+import { getSiteEmails } from '../lib/emails';
 
 interface HomePageProps {
   site: SiteData | null;
@@ -401,7 +402,7 @@ export function HomePage({ site }: HomePageProps) {
       )}
 
       {/* Contact Us (Form + Calgary Map) */}
-      <ContactSection />
+      <ContactSection contactEmail={getSiteEmails(site?.settings).contactEmail} />
 
       <VideoModal video={activeVideo} onClose={() => setActiveVideo(null)} />
     </div>

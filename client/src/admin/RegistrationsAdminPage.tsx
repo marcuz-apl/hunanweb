@@ -37,7 +37,7 @@ const EMPTY_FORM: EditFormState = {
   wechat_id: '',
   whatsapp_id: '',
   hometown: '',
-  payment_method: 'E-transfer to finance@hunan.ca',
+  payment_method: 'E-transfer',
   payment_status: 'paid',
   member_status: 'registered',
   notes: '',

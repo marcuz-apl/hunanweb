@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Calendar, Lock } from 'lucide-react';
-import { api, type CouncilPortalStatus, type PostDetail } from '../lib/api';
+import { api, type CouncilPortalStatus, type PostDetail, type SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
+import { getSiteEmails } from '../lib/emails';
 import { Lightbox, type LightboxImage } from '../components/Lightbox';
 import { WhoWeAreView } from './association/WhoWeAreView';
 import { CouncilView } from './association/CouncilView';
@@ -11,8 +12,9 @@ import { PartnersView } from './association/PartnersView';
 import { SupportUsView } from './association/SupportUsView';
 import { CouncilPortalView } from './association/CouncilPortalView';
 
-export function StaticPage() {
+export function StaticPage({ site }: { site?: SiteData | null }) {
   const { t, pageLabel, fmtDate } = useI18n();
+  const emails = getSiteEmails(site?.settings);
   const { slug } = useParams();
   const [page, setPage] = useState<(PostDetail & { locked?: boolean }) | null>(null);
   const [pages, setPages] = useState<Array<{ id: number; slug: string; title: string }>>([]);
@@ -77,9 +79,9 @@ export function StaticPage() {
     const cfg = page?.page_config ?? null;
     if (normalizedSlug === 'about') return <WhoWeAreView config={cfg} />;
     if (normalizedSlug === 'orgchart') return <CouncilView />;
-    if (normalizedSlug === 'members') return <JoinUsView config={cfg} />;
-    if (normalizedSlug === 'partnership') return <PartnersView config={cfg} />;
-    if (normalizedSlug === 'support') return <SupportUsView config={cfg} />;
+    if (normalizedSlug === 'members') return <JoinUsView config={cfg} emails={emails} />;
+    if (normalizedSlug === 'partnership') return <PartnersView config={cfg} emails={emails} />;
+    if (normalizedSlug === 'support') return <SupportUsView config={cfg} emails={emails} />;
     if (normalizedSlug === 'council') {
       return (
         <CouncilPortalView

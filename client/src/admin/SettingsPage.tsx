@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image as ImageIcon, Save } from 'lucide-react';
+import { Image as ImageIcon, Mail, RotateCcw, Save } from 'lucide-react';
 import { api } from '../lib/api';
 import { MediaPickerModal } from './MediaPickerModal';
 
@@ -34,11 +34,92 @@ export function SettingsPage() {
       <div>
         <h1 className="font-editorial text-3xl font-semibold text-[#181715]">Site Settings</h1>
         <p className="mt-1 text-sm text-[#6B655D]">
-          Customize site branding, bilingual homepage hero copy, and footer attribution.
+          Customize official email allocation, site branding, bilingual homepage hero copy, and footer attribution.
         </p>
       </div>
 
-      <form onSubmit={saveSettings} className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-8 space-y-6">
+      <form onSubmit={saveSettings} className="space-y-6">
+        {/* Official Email Allocation Card */}
+        <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-8 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EFEBE4] pb-4">
+            <div>
+              <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
+                <Mail className="h-5 w-5 text-[#C42026]" />
+                Official Email Allocation
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#6B655D]">
+                Controls the live emails shown across <strong>Contact Us</strong>, <strong>Join Us</strong>,{' '}
+                <strong>Support Us</strong>, <strong>Partners</strong>, and the <strong>About Portal</strong> popup.
+                Switch here anytime without rebuilding the app.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    contact_email: 'hunanasso@gmail.com',
+                    finance_email: 'hunanasso@gmail.com',
+                  }))
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#C42026]/40 bg-[#FDF2F2] px-3 py-1.5 text-xs font-semibold text-[#C42026] hover:bg-red-100 transition-colors cursor-pointer"
+              >
+                Use hunanasso@gmail.com
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    contact_email: 'info@hunan.ca',
+                    finance_email: 'finance@hunan.ca',
+                  }))
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#4A4640] hover:border-[#181715] hover:text-[#181715] transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Restore @hunan.ca
+              </button>
+            </div>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">
+                General &amp; Contact Email <span className="font-normal text-[#8A8379]">(replaces info@hunan.ca)</span>
+              </label>
+              <input
+                type="email"
+                value={settings.contact_email || ''}
+                onChange={(e) => updateField('contact_email', e.target.value)}
+                placeholder="hunanasso@gmail.com"
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
+              <p className="mt-1 text-[11px] text-[#7B746B]">
+                Shown on Contact Us, About Portal, Join Us inquiries, Support Us inquiries, and Partners.
+              </p>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">
+                Finance &amp; E-Transfer Email <span className="font-normal text-[#8A8379]">(replaces finance@hunan.ca)</span>
+              </label>
+              <input
+                type="email"
+                value={settings.finance_email || ''}
+                onChange={(e) => updateField('finance_email', e.target.value)}
+                placeholder="hunanasso@gmail.com"
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
+              <p className="mt-1 text-[11px] text-[#7B746B]">
+                Shown on Join Us membership e-transfer options and Support Us donation instructions.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Branding & Hero Card */}
+        <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-8 space-y-6">
         <div className="grid gap-5 md:grid-cols-2">
           <div>
             <label className="block text-xs font-medium text-[#4A4640]">Site Name (English)</label>
@@ -165,6 +246,7 @@ export function SettingsPage() {
             {saving ? 'Saving...' : 'Save Settings'}
           </button>
         </div>
+        </section>
       </form>
 
       <MediaPickerModal

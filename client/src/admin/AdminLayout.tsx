@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { api, type AuthUser, type SiteData } from '../lib/api';
 import { AboutPortalModal } from '../components/AboutPortalModal';
+import { getSiteEmails } from '../lib/emails';
 
 interface AdminLayoutProps {
   user: AuthUser;
@@ -47,12 +48,12 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [siteMeta, setSiteMeta] = useState<Pick<SiteData, 'version' | 'stats'> | null>(null);
+  const [siteMeta, setSiteMeta] = useState<Pick<SiteData, 'version' | 'stats' | 'settings'> | null>(null);
 
   useEffect(() => {
     api
       .getSite()
-      .then((res) => setSiteMeta({ version: res.version, stats: res.stats }))
+      .then((res) => setSiteMeta({ version: res.version, stats: res.stats, settings: res.settings }))
       .catch(() => {});
   }, []);
 
@@ -226,6 +227,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
         version={siteMeta?.version}
+        contactEmail={getSiteEmails(siteMeta?.settings).contactEmail}
         stats={siteMeta?.stats}
       />
     </div>

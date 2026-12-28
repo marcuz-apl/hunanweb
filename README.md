@@ -1,6 +1,6 @@
 # Western Canada Hunan Association (`hunanweb`)
 
-> **Current Release:** `v0.5.8` · **Repository:** Private · [Changelog](./CHANGELOG.md) · [Release Notes](./docs/RELEASE_NOTES.md) · [Admin Operations Handbook](./docs/ADMIN_GUIDE.md)
+> **Current Release:** `v0.5.9` · **Repository:** Private · [Changelog](./CHANGELOG.md) · [Release Notes](./docs/RELEASE_NOTES.md) · [Admin Operations Handbook](./docs/ADMIN_GUIDE.md)
 
 Modern bilingual full-stack revival of **Western Canada Hunan Association (加西湖南同乡会)** — migrated from `hunanweb.wordpress.com` into a self-contained **React + TypeScript + Tailwind CSS + Express + SQLite3** community portal and CMS Admin Panel.
 

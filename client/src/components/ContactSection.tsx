@@ -3,7 +3,7 @@ import { CheckCircle2, Mail, MapPin, Send } from 'lucide-react';
 import { api } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 
-export function ContactSection() {
+export function ContactSection({ contactEmail = 'info@hunan.ca' }: { contactEmail?: string }) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
 
@@ -207,10 +207,10 @@ export function ContactSection() {
                 {zh ? '联系邮箱' : 'Email'}
               </div>
               <a
-                href="mailto:info@hunan.ca"
+                href={`mailto:${contactEmail}`}
                 className="mt-1 text-sm font-medium text-[#181715] hover:text-[#C42026] transition-colors"
               >
-                info@hunan.ca
+                {contactEmail}
               </a>
             </div>
           </div>

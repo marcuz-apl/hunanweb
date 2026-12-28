@@ -55,7 +55,7 @@ function PublicShell() {
           <Route path="/year/:year" element={<ArchivePage site={site} mode="year" />} />
           <Route path="/post/:id" element={<PostPage />} />
           <Route path="/post/:id/:slug" element={<PostPage />} />
-          <Route path="/page/:slug" element={<StaticPage />} />
+          <Route path="/page/:slug" element={<StaticPage site={site} />} />
           <Route path="/gallery" element={<GalleryPage site={site} />} />
           <Route path="*" element={<HomePage site={site} />} />
         </Routes>
