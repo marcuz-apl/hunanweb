@@ -953,36 +953,39 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
             </div>
             {sessionMsg && <p className="mt-3 text-xs font-medium text-emerald-700">{sessionMsg}</p>}
           </section>
-
-          {/* Host CLI Emergency Recovery Reference (Primary Admin) */}
-          {canManageOtherAdmins && (
-            <section className="rounded-2xl border border-[#E5E0D8] bg-[#FAF8F5] p-6 space-y-3">
-              <h2 className="flex items-center gap-2 font-editorial text-lg font-semibold text-[#181715]">
-                <Terminal className="h-4.5 w-4.5 text-[#C42026]" />
-                Emergency Host Recovery Scripts (admin)
-              </h2>
-              <p className="text-xs leading-relaxed text-[#5E5952]">
-                If <strong>admin</strong> ever forgets their password or loses their cellphone &amp; recovery codes, run
-                these commands directly on the server host from the project root:
-              </p>
-              <div className="space-y-2 text-xs">
-                <div>
-                  <div className="text-[11px] font-medium text-[#6B655D]">Reset admin password (clears sessions):</div>
-                  <code className="mt-1 block rounded-lg border border-[#E2DCD2] bg-white px-3 py-2 font-mono text-[#181715]">
-                    npm run admin:reset-password -- YourNewPassword123!
-                  </code>
-                </div>
-                <div>
-                  <div className="text-[11px] font-medium text-[#6B655D]">Revoke admin 2FA (lost phone):</div>
-                  <code className="mt-1 block rounded-lg border border-[#E2DCD2] bg-white px-3 py-2 font-mono text-[#181715]">
-                    npm run admin:reset-mfa
-                  </code>
-                </div>
-              </div>
-            </section>
-          )}
         </div>
       </div>
+
+      {/* Host CLI Emergency Recovery Reference (Primary Admin Only — Full Width) */}
+      {canManageOtherAdmins && (
+        <section className="rounded-2xl border border-[#E5E0D8] bg-[#FAF8F5] p-6 sm:p-7 space-y-4">
+          <div>
+            <h2 className="flex items-center gap-2 font-editorial text-lg font-semibold text-[#181715]">
+              <Terminal className="h-4.5 w-4.5 text-[#C42026]" />
+              Emergency Host Recovery Scripts (admin)
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#5E5952]">
+              Visible to the primary <strong>admin</strong> account only. If <strong>admin</strong> ever forgets their
+              password or loses their cellphone &amp; recovery codes, run these commands directly on the server host
+              from the project root:
+            </p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 text-xs">
+            <div>
+              <div className="text-[11px] font-medium text-[#6B655D]">Reset admin password (clears sessions):</div>
+              <code className="mt-1 block overflow-x-auto rounded-lg border border-[#E2DCD2] bg-white px-3.5 py-2.5 font-mono text-[#181715]">
+                npm run admin:reset-password -- YourNewPassword123!
+              </code>
+            </div>
+            <div>
+              <div className="text-[11px] font-medium text-[#6B655D]">Revoke admin 2FA (lost phone):</div>
+              <code className="mt-1 block overflow-x-auto rounded-lg border border-[#E2DCD2] bg-white px-3.5 py-2.5 font-mono text-[#181715]">
+                npm run admin:reset-mfa
+              </code>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Peer-Admin Action Modal */}
       {peerModal && (
