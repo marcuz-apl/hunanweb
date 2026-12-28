@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ExternalLink, Mail, Scale, Server, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Building2, ExternalLink, Mail, Scale, Server, ShieldCheck, X } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
 
 interface AboutPortalModalProps {
@@ -101,21 +101,30 @@ export function AboutPortalModal({ open, onClose, version, stats }: AboutPortalM
 
           <dl className="divide-y divide-[#F0ECE5] rounded-xl border border-[#ECE6DD] px-4 text-xs">
             <div className="flex items-center justify-between gap-3 py-2.5">
-              <dt className="inline-flex items-center gap-1.5 text-[#6B655D]">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#C42026]" />
+              <dt className="inline-flex shrink-0 items-center gap-1.5 text-[#6B655D]">
+                <Building2 className="h-3.5 w-3.5 text-[#C42026]" />
                 {zh ? '注册协会' : 'Society'}
               </dt>
               <dd className="text-right font-medium text-[#181715]">
-                Hunan Association of Western Canada · AB #5021045017
+                Hunan Association of Western Canada
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3 py-2.5">
-              <dt className="inline-flex items-center gap-1.5 text-[#6B655D]">
+              <dt className="inline-flex shrink-0 items-center gap-1.5 text-[#6B655D]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#C42026]" />
+                {zh ? '注册编号' : 'Registry'}
+              </dt>
+              <dd className="text-right font-mono text-[11px] font-medium text-[#181715]">
+                Alberta Societies Act · #5021045017
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="inline-flex shrink-0 items-center gap-1.5 text-[#6B655D]">
                 <Server className="h-3.5 w-3.5 text-[#C42026]" />
                 {zh ? '技术架构' : 'Platform'}
               </dt>
               <dd className="text-right font-mono text-[11px] text-[#3A3733]">
-                React · TypeScript · Express · SQLite3 · Docker
+                React · TypeScript · Express · SQLite3
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3 py-2.5">
