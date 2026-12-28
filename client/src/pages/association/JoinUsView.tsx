@@ -27,7 +27,8 @@ export function JoinUsView({
     })),
   };
   const paymentOptions = cfg.paymentOptions;
-  const defaultPayment = paymentOptions[0]?.value || `E-transfer to ${emails?.financeEmail || 'finance@hunan.ca'}`;
+  const financeEmail = emails?.financeEmail || 'finance@hunan.ca';
+  const defaultPayment = paymentOptions[0]?.value || `E-transfer to ${financeEmail}`;
 
   const [form, setForm] = useState({
     name: '',
@@ -147,8 +148,8 @@ export function JoinUsView({
             </h3>
             <p className="mx-auto mt-2 max-w-lg text-sm text-[#5E5952]">
               {zh
-                ? `您的登记信息已保存（编号 #${submittedId}）。如选择 E-transfer 缴费，请发送至 finance@hunan.ca 并备注您的姓名。`
-                : `Your registration has been recorded (Reference #${submittedId}). If paying by E-transfer, please send to finance@hunan.ca with your name in the note.`}
+                ? `您的登记信息已保存（编号 #${submittedId}）。如选择 E-transfer 缴费，请发送至 ${financeEmail} 并备注您的姓名。`
+                : `Your registration has been recorded (Reference #${submittedId}). If paying by E-transfer, please send to ${financeEmail} with your name in the note.`}
             </p>
             <button
               type="button"
@@ -162,7 +163,7 @@ export function JoinUsView({
                   whatsapp_id: '',
                   hometown: '',
                   address: '',
-                  payment_method: paymentOptions[0]?.value || 'E-transfer to finance@hunan.ca',
+                  payment_method: defaultPayment,
                   notes: '',
                   website: '',
                 });

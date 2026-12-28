@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Calendar, Lock } from 'lucide-react';
 import { api, type CouncilPortalStatus, type PostDetail, type SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
-import { getSiteEmails } from '../lib/emails';
+import { applySiteEmails, getSiteEmails } from '../lib/emails';
 import { Lightbox, type LightboxImage } from '../components/Lightbox';
 import { WhoWeAreView } from './association/WhoWeAreView';
 import { CouncilView } from './association/CouncilView';
@@ -163,7 +163,7 @@ export function StaticPage({ site }: { site?: SiteData | null }) {
               <div
                 ref={proseRef}
                 className="article-prose prose prose-stone mt-8 max-w-none"
-                dangerouslySetInnerHTML={{ __html: page.content_html }}
+                dangerouslySetInnerHTML={{ __html: applySiteEmails(page.content_html, emails) }}
               />
             </article>
           )}

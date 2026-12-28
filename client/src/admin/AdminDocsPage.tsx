@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -17,7 +17,8 @@ import {
   Terminal,
   UserPlus,
 } from 'lucide-react';
-import type { AuthUser } from '../lib/api';
+import { api, type AuthUser } from '../lib/api';
+import { getSiteEmails } from '../lib/emails';
 
 function CopyCommand({ command, label }: { command: string; label?: string }) {
   const [copied, setCopied] = useState(false);
@@ -59,6 +60,16 @@ const SECTIONS = [
 
 export function AdminDocsPage({ user }: { user: AuthUser }) {
   const isPrimaryAdmin = user.username.toLowerCase() === 'admin';
+  const [siteSettings, setSiteSettings] = useState<Record<string, string> | null>(null);
+
+  useEffect(() => {
+    api
+      .getSite()
+      .then((res) => setSiteSettings(res.settings))
+      .catch(() => {});
+  }, []);
+
+  const { contactEmail, financeEmail } = getSiteEmails(siteSettings);
 
   return (
     <div className="space-y-7">
@@ -397,7 +408,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             </div>
             <p>
               Online submissions from <code>/page/members</code> enter as <strong>Pending</strong>. Verify e-transfer
-              (<code>finance@hunan.ca</code>) or 2+ hrs volunteer service, set <strong>Fee</strong> (<code>Paid</code> /{' '}
+              (<code>{financeEmail}</code>) or 2+ hrs volunteer service, set <strong>Fee</strong> (<code>Paid</code> /{' '}
               <code>Volunteer</code>), and click <strong>Approve</strong> → <strong>Registered</strong>.
             </p>
             <p>
@@ -422,7 +433,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             <p>
               Expand <strong>Message Delivery &amp; Email Forwarding Backup</strong> in <strong>Messages</strong> to
               optionally enable <strong>Resend</strong> or <strong>Google App Mail</strong> forwarding to{' '}
-              <code>info@hunan.ca</code> (auto-syncs both SQLite and root <code>.env</code>) and verify with{' '}
+              <code>{contactEmail}</code> (auto-syncs both SQLite and root <code>.env</code>) and verify with{' '}
               <strong>Send Test Email</strong>.
             </p>
           </div>
@@ -471,7 +482,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
                 ['DB_PATH', './data/hunanweb.db', 'Optional custom SQLite database file path'],
                 ['ADMIN_PASSWORD / SITEMGR_PASSWORD / EDITOR_PASSWORD', '(fresh seed only)', 'Bootstrap passwords when initializing a brand-new database'],
                 ['MAIL_PROVIDER', 'none | resend | gmail', 'Contact Us backup forwarding mode (none = SQLite inbox only)'],
-                ['MAIL_TO', 'info@hunan.ca', 'Destination email for forwarded Contact Us backup copies'],
+                ['MAIL_TO', contactEmail, 'Destination email for forwarded Contact Us backup copies (synced from Site Settings / Messages)'],
                 ['MAIL_FROM', 'Western Canada Hunan Association <noreply@hunan.ca>', 'Sender header shown on forwarded backup emails'],
                 ['RESEND_API_KEY', '(secret, auto-synced)', 'Resend API key when MAIL_PROVIDER=resend'],
                 ['GMAIL_USER / GMAIL_APP_PASSWORD', '(16-char App Password)', 'Google account & App Password when MAIL_PROVIDER=gmail'],
@@ -500,8 +511,8 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
               ['Alberta Corporate Access #', '5021045017'],
               ['Incorporation Date', 'November 24, 2017 (Alberta Societies Act)'],
               ['Annual Return Due', 'After Nov 30 yearly (Service Alberta Form REG3185)'],
-              ['General & Contact Email', 'info@hunan.ca'],
-              ['Finance & E-Transfer Email', 'finance@hunan.ca'],
+              ['General & Contact Email', contactEmail],
+              ['Finance & E-Transfer Email', financeEmail],
               ['Google Drive Backup Owner', 'HunanAsso@gmail.com'],
             ].map(([k, v]) => (
               <div key={k} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
@@ -510,6 +521,13 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
               </div>
             ))}
           </dl>
+          <p className="text-[11px] text-[#7B746B]">
+            Official emails reflect the live allocation in{' '}
+            <Link to="/admin/settings" className="font-medium text-[#C42026] hover:underline">
+              Site Settings → Official Email Allocation
+            </Link>
+            .
+          </p>
         </section>
 
         <section id="operations" className="scroll-mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-4">

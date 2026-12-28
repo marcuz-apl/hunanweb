@@ -155,8 +155,8 @@ Copy-Item .env.example .env
 | Alberta Corporate Access Number | `5021045017` |
 | Incorporation Date | `2017-11-24` (Alberta Societies Act) |
 | Annual Return Filing | Due after November 30 each year (Service Alberta Form `REG3185`) |
-| General & Contact Email | `info@hunan.ca` |
-| Finance & E-Transfer Email | `finance@hunan.ca` |
+| General & Contact Email | Configured in **Site Settings → Official Email Allocation** (e.g. `hunanasso@gmail.com` or `info@hunan.ca`) |
+| Finance & E-Transfer Email | Configured in **Site Settings → Official Email Allocation** (e.g. `hunanasso@gmail.com` or `finance@hunan.ca`) |
 | Council Google Drive Backup Account | `HunanAsso@gmail.com` |
 
 ---

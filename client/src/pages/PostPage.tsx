@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, Check, ChevronLeft, ChevronRight, Clock, Link2, MessageSquare, User } from 'lucide-react';
-import { api, postPath, type CommentItem, type PostDetail } from '../lib/api';
+import { api, postPath, type CommentItem, type PostDetail, type SiteData } from '../lib/api';
+import { applySiteEmails, getSiteEmails } from '../lib/emails';
 import { useI18n } from '../lib/i18n';
 import { Lightbox, type LightboxImage } from '../components/Lightbox';
 
-export function PostPage() {
+export function PostPage({ site }: { site?: SiteData | null }) {
   const { t, catLabel, fmtDate } = useI18n();
+  const emails = getSiteEmails(site?.settings);
   const { id } = useParams();
   const [post, setPost] = useState<PostDetail | null>(null);
   const [comments, setComments] = useState<CommentItem[]>([]);
@@ -207,7 +209,7 @@ export function PostPage() {
         <div
           ref={proseRef}
           className="article-prose prose prose-stone mt-8 max-w-none"
-          dangerouslySetInnerHTML={{ __html: post.content_html }}
+          dangerouslySetInnerHTML={{ __html: applySiteEmails(post.content_html, emails) }}
         />
         </article>
 

@@ -31,7 +31,7 @@ export const INTERACTIVE_PAGES: Record<string, InteractivePageMeta> = {
   support: {
     label: 'Support Us',
     description:
-      'Rendered with the custom bilingual Support & E-Transfer guide (finance@hunan.ca).',
+      'Rendered with the custom bilingual Support & E-Transfer guide (uses the Finance Email configured in Site Settings).',
   },
   council: {
     label: 'Internal Archive',
