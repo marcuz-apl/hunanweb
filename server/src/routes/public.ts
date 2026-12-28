@@ -1,6 +1,25 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import { hasCouncilAccess } from '../auth.js';
+
+function readAppVersion(): string {
+  try {
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const versionPath = path.resolve(dir, '..', '..', '..', 'VERSION');
+    if (fs.existsSync(versionPath)) {
+      const raw = fs.readFileSync(versionPath, 'utf8').trim();
+      if (raw) return raw;
+    }
+  } catch {
+    // ignore
+  }
+  return 'v0.5.8';
+}
+
+const APP_VERSION = readAppVersion();
 
 interface PostRow {
   id: number;
@@ -137,7 +156,7 @@ export function createPublicRouter(db: DatabaseSync): Router {
       ),
     };
 
-    res.json({ settings, pages, categories, tags, years, stats });
+    res.json({ version: APP_VERSION, settings, pages, categories, tags, years, stats });
   });
 
   router.get('/home', (_req, res) => {

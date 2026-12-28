@@ -33,6 +33,7 @@ COPY --from=builder /app/server/package.json ./server/package.json
 COPY --from=builder /app/server/node_modules ./server/node_modules
 COPY --from=builder /app/server/dist ./server/dist
 COPY --from=builder /app/client/dist ./client/dist
+COPY VERSION ./VERSION
 
 # Ensure mount points exist and declare volumes for SQLite database and mapped media folder
 RUN mkdir -p /app/data /app/media/images /app/media/video /app/media/docs/drive

@@ -7,6 +7,7 @@ import {
   FileText,
   FolderOpen,
   Image as ImageIcon,
+  Info,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -19,7 +20,8 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import type { AuthUser } from '../lib/api';
+import { api, type AuthUser, type SiteData } from '../lib/api';
+import { AboutPortalModal } from '../components/AboutPortalModal';
 
 interface AdminLayoutProps {
   user: AuthUser;
@@ -44,6 +46,15 @@ const navItems = [
 export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [siteMeta, setSiteMeta] = useState<Pick<SiteData, 'version' | 'stats'> | null>(null);
+
+  useEffect(() => {
+    api
+      .getSite()
+      .then((res) => setSiteMeta({ version: res.version, stats: res.stats }))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const onExpired = () => setSessionExpired(true);
@@ -84,6 +95,21 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
         </nav>
 
         <div className="border-t border-[#EFEBE4] p-3 space-y-1">
+          <button
+            type="button"
+            onClick={() => setAboutOpen(true)}
+            className="flex w-full items-center justify-between rounded-xl px-3.5 py-2 text-xs font-medium text-[#5E5952] hover:bg-[#F6F5F2] hover:text-[#181715] transition-colors cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Info className="h-3.5 w-3.5 text-[#C42026]" />
+              About Portal
+            </span>
+            {siteMeta?.version && (
+              <span className="rounded-full bg-[#EFECE6] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4A4640]">
+                {siteMeta.version}
+              </span>
+            )}
+          </button>
           <Link
             to="/"
             target="_blank"
@@ -196,6 +222,12 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
           <Outlet />
         </main>
       </div>
+      <AboutPortalModal
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        version={siteMeta?.version}
+        stats={siteMeta?.stats}
+      />
     </div>
   );
 }

@@ -60,6 +60,7 @@ export interface MediaItem {
 }
 
 export interface SiteData {
+  version?: string;
   settings: Record<string, string>;
   pages: Array<{ id: number; slug: string; title: string; published_at: string }>;
   categories: Taxonomy[];

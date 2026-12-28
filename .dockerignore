@@ -4,7 +4,6 @@
 docs/
 README.md
 CHANGELOG.md
-VERSION
 docker-compose*.yml
 
 # Dependencies, tests & build artifacts (rebuilt cleanly inside image)
