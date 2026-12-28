@@ -1,7 +1,7 @@
-# Release Notes — Western Canada Hunan Association (`v0.6.3`)
+# Release Notes — Western Canada Hunan Association (`v0.5.7`)
 
 **Release Date:** 2026-12-28  
-**Version:** `v0.6.3`  
+**Version:** `v0.5.7`  
 **Repository:** `marcuz-apl/hunanweb` (**Private**)  
 **Runtime:** Node.js `24+` (native `node:sqlite` + `process.loadEnvFile`) · Default Port `4060`
 
@@ -9,11 +9,11 @@
 
 ## Executive Summary
 
-Release **`v0.6.3`** marks a complete, production-ready milestone for the **Western Canada Hunan Association (加西湖南同乡会)** bilingual community portal and CMS Admin Studio. The platform replaces the legacy WordPress site with a fast, self-hosted full-stack application featuring bilingual `EN / 中文` navigation, a protected Council Committee document portal with inline Office/PDF/XFA previewing, a full-featured Admin CMS with TOTP MFA and Markdown editing, an Announcements & Notifier system, and an archived/curated local media library.
+Release **`v0.5.7`** marks a complete, production-ready milestone for the **Western Canada Hunan Association (加西湖南同乡会)** bilingual community portal and CMS Admin Studio. The platform replaces the legacy WordPress site with a fast, self-hosted full-stack application featuring bilingual `EN / 中文` navigation, a protected Council Committee document portal with inline Office/PDF/XFA previewing, a full-featured Admin CMS with TOTP MFA and Markdown editing, an Announcements & Notifier system, Docker `SIGTERM` graceful shutdown, and an archived/curated local media library.
 
 ---
 
-## Highlights Included in `v0.6.3`
+## Highlights Included in `v0.5.7`
 
 ### Public Community Portal (`/`)
 - **Bilingual `EN / 中文` Experience:** Instant language toggle persisted in `localStorage`, single-row fluid desktop Hero slideshow, asymmetric Latest Stories grid, Community Events & Training showcases, and `⌘K` bilingual instant search (SQLite FTS5 + CJK matching).
@@ -33,7 +33,7 @@ Release **`v0.6.3`** marks a complete, production-ready milestone for the **West
 
 ## Pre-Production Deployment Checklist
 
-Before deploying `v0.6.3` to your live server:
+Before deploying `v0.5.7` to your live server:
 1. **Configure `.env`:** Copy `.env.example` → `.env` and set `HOST` (`0.0.0.0` if behind Nginx/Caddy/Cloudflare Tunnel), `PORT=4060`, and optional Resend / Google App Mail credentials.
 2. **Rotate Default Passwords & Enroll 2FA:** Sign into `/admin/security` as `admin`, change the passwords for `admin` and `sitemgr`, enroll an authenticator app (save the 8 recovery codes offline), and click **Force MFA** on `sitemgr` and any other admin accounts.
 3. **Verify Council Portal Access:** Open `/admin/council-access` to verify the authorized Council member emails, optional passcode, and storage mode (`Local Only`, `Parallel`, or `Google Drive Only`).
@@ -51,7 +51,7 @@ Before deploying `v0.6.3` to your live server:
 
 ---
 
-## Verification Status (`v0.6.3`)
+## Verification Status (`v0.5.7`)
 - **Automated Test Suite (`npm test`):** `10 / 10` passing across `api.test.ts`, `association.test.ts`, and `seed.test.ts` (zero leftover temp files).
 - **Database Integrity:** `0` broken media or post links across `484` media records and `124` posts/pages (`63` member registration records loaded).
 - **Live Browser Verification (Edge):** `0` console/page errors and `0` horizontal overflows across `390px`, `1024px`, `1280px`, `1440px`, and `1920px` viewports; verified Bell Notifier, Top Banner, `Council Only` isolation, Markdown Split Preview, collapsible Publishing rail, and 4-digit year auto-advance.
