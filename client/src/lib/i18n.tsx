@@ -13,7 +13,7 @@ const CATEGORY_ZH: Record<string, string> = {
 
 const PAGE_EN: Record<string, string> = {
   about: 'Who We Are',
-  orgchart: 'Board Directory',
+  orgchart: 'Council Directory',
   members: 'Join Us',
   partnership: 'Partners',
   support: 'Support Us',

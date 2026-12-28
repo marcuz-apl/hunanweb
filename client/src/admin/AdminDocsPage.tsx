@@ -216,7 +216,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
               <tbody className="divide-y divide-[#F0ECE5]">
                 {[
                   ['Dashboard (content & media stats)', 'Full', 'Full', 'Full'],
-                  ['Posts, Pages & Board Directory', 'Full CRUD + Pin / Reorder', 'Full CRUD + Pin / Reorder', 'Full CRUD + Pin / Reorder'],
+                  ['Posts, Pages & Council Directory', 'Full CRUD + Pin / Reorder', 'Full CRUD + Pin / Reorder', 'Full CRUD + Pin / Reorder'],
                   ['Categories & Tags', 'Full CRUD', 'Full CRUD', 'Full CRUD'],
                   ['Media Library (images & videos)', 'Upload / Sync / Edit / Delete', 'Upload / Sync / Edit / Delete', 'Upload / Sync / Edit / Delete'],
                   ['Announcements (Public Notices)', 'Full CRUD', 'Full CRUD', 'Full CRUD'],
@@ -260,8 +260,8 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {[
             {
-              step: '1. Board Directory',
-              body: 'Open Pages → Board Directory to add the newly elected Council term card and mark it as Current.',
+              step: '1. Council Directory',
+              body: 'Open Pages → Council Directory to add the newly elected Council term card and mark it as Current.',
               to: '/admin/pages',
             },
             {
@@ -338,7 +338,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
           <div className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-4 space-y-1.5">
             <div className="text-sm font-semibold text-[#181715]">Pages &amp; Visual Editors</div>
             <p>Drag rows on the <strong>Pages</strong> table to reorder the live Header <strong>Association ▾</strong> menu and sidebar.</p>
-            <p>Built-in pages (<em>Who We Are</em>, <em>Join Us</em>, <em>Support Us</em>, <em>Partners</em>, <em>Board Directory</em>) use structured bilingual forms; <strong>+ New Page</strong> supports Visual, Markdown, and HTML editing.</p>
+            <p>Built-in pages (<em>Who We Are</em>, <em>Join Us</em>, <em>Support Us</em>, <em>Partners</em>, <em>Council Directory</em>) use structured bilingual forms; <strong>+ New Page</strong> supports Visual, Markdown, and HTML editing.</p>
           </div>
           <div className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-4 space-y-1.5">
             <div className="text-sm font-semibold text-[#181715]">Media Library &amp; Gallery</div>
