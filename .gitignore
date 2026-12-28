@@ -13,8 +13,8 @@ media/images/**/*.avi
 data/*.db
 data/*.db-shm
 data/*.db-wal
-content/
-/index.html
+legacy_wp/content/
+legacy_wp/index.html
 .env
 .env.*
 !.env.example

@@ -3,12 +3,19 @@
 Modern bilingual full-stack revival of **Western Canada Hunan Association (加西湖南同乡会)** — migrated from `hunanweb.wordpress.com` into a self-contained **React + TypeScript + Tailwind CSS + Express + SQLite3** community portal and CMS Admin Panel.
 
 ## Features
-- **Public Community Portal (`/`)**: Built-in **EN / 中文** bilingual interface switcher (persisted in `localStorage`), full-width center-aligned Ken Burns photo slideshow hero, asymmetric latest stories grid, Community Events & Training showcases, Dark Obsidian Video Archive theater, interactive Photo & Video Gallery with Lightbox, bilingual `⌘K` instant search (SQLite FTS5 + CJK substring matching), and Association pages (`About`, `Membership`, `Org Chart`, `Partnership`, `Support`, `Council Members`).
-- **CMS Admin Panel (`/admin`)**: Password-protected studio (`scrypt` + `HttpOnly` SQLite sessions) with Dashboard analytics, Posts & Pages manager, **TipTap WYSIWYG rich editor** (plus Raw HTML toggle and editable publish timestamps), **Media Library** (drag-and-drop uploads + folder sync), Categories/Tags/Comments management, and Site Settings.
+- **Public Community Portal (`/`)**: Built-in **EN / 中文** bilingual interface switcher (persisted in `localStorage`), responsive single-row desktop Ken Burns photo slideshow hero, asymmetric latest stories grid, Community Events & Training showcases, Dark Obsidian **Community Media Theater** (`/gallery`) with Photo & Video Lightbox, bilingual `⌘K` instant search (SQLite FTS5 + CJK substring matching), Contact Us form, and structured Association pages (**Who We Are**, **Join Us**, **Support Us**, **Partners**, **Council Committee**, **Council Portal**).
+- **Council Committee Portal (`/page/council`)**: Protected internal society archive gated by an admin-managed email allowlist + optional passcode, with **Local / Parallel / Google Drive** storage modes and a built-in server-side **Inline Document Previewer** supporting PDF (including Adobe LiveCycle XFA forms via lazy-loaded `pdfjs-dist`), DOCX, XLSX/XLS/CSV, TXT, images, and MP4 video.
+- **CMS Admin Panel (`/admin`)**:
+  - **Security & MFA (`/admin/security`)**: Primary `admin` + `sitemgr` (and custom admin-role accounts) with `scrypt` passwords, RFC 6238 TOTP Authenticator MFA + 8 one-time recovery codes, **Force MFA**, password-confirmed **Revoke 2FA**, and host CLI lockout recovery scripts (`npm run admin:reset-password`, `npm run admin:reset-mfa`).
+  - **Posts & Pages (`/admin/posts`, `/admin/pages`)**: Inline Categories & Status filters, auto-generated covers for text/YouTube posts, drag-and-drop page ordering synced to the live **Association ▾** menu, structured bilingual visual editors for Association pages (including embedded **Council Cards**), and **TipTap WYSIWYG** for custom posts/pages.
+  - **Registrations, Messages & Docs (`/admin/registrations`, `/admin/messages`, `/admin/docs`)**: Association Member Registrations (`Pending` / `Registered` / `Observer` + CSV export), Contact Us SQLite inbox with optional **Resend** / **Google App Mail** backup synced to `.env`, and a built-in **Admin Docs** operations manual (also available offline in [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md)).
 - **Portable SQLite3 Database (`data/hunanweb.db`)**: Built on Node 24's native `node:sqlite` (WAL mode + FTS5) — zero native C++ build dependencies on Windows.
-- **Organized Local Media**:
-  - `./media/images/` — Community photos, PDFs, and official site emblem (tracked in Git; large `.mov`/`.mp4` files excluded).
-  - `./media/video/` — 24 archived HD community videos & posters (excluded from Git due to size; kept locally).
+- **Organized Local Media & Legacy Archive**:
+  - `./media/images/` — Curated, deduplicated, descriptive-named community photos & official site assets (tracked in Git; large video files excluded).
+  - `./media/video/` — 22 standardized `YYYY/MM/` HD community videos & posters (excluded from Git due to size; kept locally).
+  - `./media/docs/` — Private Council Portal archives (`./media/docs/drive/`, auth-gated and excluded from Git).
+  - `./raw/` — Initial WordPress JSON API dump and media rename manifests used by `npm run seed` and `npm test`.
+  - `./legacy_wp/` — Historical WordPress offline archiver (`archive_wordpress.py`, `archive_manifest.json`, and local offline `index.html` + `content/`).
 
 ## Quick Start (Requires Node.js 24+)
 
@@ -16,32 +23,37 @@ Modern bilingual full-stack revival of **Western Canada Hunan Association (加�
 # 1. Install dependencies
 npm run install:all
 
-# 2. Seed SQLite3 database from raw/api/*.json and media/
+# 2. (Optional) Create local .env from template for port/email/credentials
+cp .env.example .env
+
+# 3. Seed SQLite3 database from raw/api/*.json and media/
 npm run seed
 
-# 3. Build server & client and start production server
+# 4. Build server & client and start production server
 npm run build
 npm start
 ```
 
 Open:
 - **Public Website:** `http://127.0.0.1:4060/`
-- **Admin Panel:** `http://127.0.0.1:4060/admin` (default credentials: `admin` / `hunan2026!` — change immediately in **Admin → Site Settings** or override with `ADMIN_PASSWORD` before seeding)
+- **Admin Panel:** `http://127.0.0.1:4060/admin` (change default passwords and enable 2FA immediately in **Admin → Security**)
 
-## Development & Testing
+## Development, Testing & Recovery
 
 ```bash
-npm run dev    # Runs Express API (tsx watch) + Vite frontend concurrently
-npm test       # Runs Node built-in seeder & REST API integration test suite
+npm run dev                                        # Express API (tsx watch) + Vite frontend concurrently
+npm test                                           # Node built-in seeder, association & REST API test suite
+npm run admin:reset-password -- NewStrongPass123!  # Emergency server-side password reset for admin
+npm run admin:reset-mfa                            # Emergency server-side 2FA revoke for admin
 ```
 
 ## Docker Deployment
 
 ```bash
-# Build and start in background on port 4060 (mounts ./data, ./media, and ./raw)
+# Build and start in background on port 4060 (loads .env; mounts ./data, ./media, and ./raw)
 docker compose up -d --build
 
-# Optional: override initial admin password or host port
-ADMIN_PASSWORD="your-strong-password" PORT=4060 docker compose up -d --build
+# Run emergency admin recovery inside the running container
+docker compose exec hunanweb node server/dist/resetPassword.js NewStrongPass123!
+docker compose exec hunanweb node server/dist/resetMfa.js
 ```
-
