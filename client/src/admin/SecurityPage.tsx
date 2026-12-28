@@ -11,6 +11,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smartphone,
+  Terminal,
   UserCog,
   X,
 } from 'lucide-react';
@@ -23,6 +24,9 @@ interface SecurityPageProps {
 
 export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
   const [accounts, setAccounts] = useState<AdminAccountSecurity[]>([]);
+  const [canManageOtherAdmins, setCanManageOtherAdmins] = useState(
+    user.username.toLowerCase() === 'admin'
+  );
   const [loading, setLoading] = useState(true);
 
   // Change own password
@@ -69,6 +73,7 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
     try {
       const res = await api.getSecurityOverview();
       setAccounts(res.accounts);
+      setCanManageOtherAdmins(res.canManageOtherAdmins);
     } finally {
       setLoading(false);
     }
@@ -80,6 +85,24 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
 
   const myAccount = accounts.find((a) => a.id === user.id);
   const isMfaEnabled = myAccount ? myAccount.mfa_enabled : Boolean(user.mfa_enabled);
+  const isMfaRequired = myAccount ? myAccount.mfa_required : Boolean(user.mfa_required);
+  const mustEnrollNow = isMfaRequired && !isMfaEnabled;
+
+  const toggleMfaPolicy = async (acc: AdminAccountSecurity) => {
+    setAccountsMsg('');
+    try {
+      const nextRequired = !acc.mfa_required;
+      await api.setAdminUserMfaPolicy(acc.id, nextRequired);
+      setAccountsMsg(
+        nextRequired
+          ? `MFA is now REQUIRED for "${acc.username}". They must enroll an authenticator app before accessing other Admin pages.`
+          : `Forced MFA requirement removed for "${acc.username}".`
+      );
+      await loadSecurity();
+    } catch (err) {
+      setAccountsMsg(err instanceof Error ? err.message : 'Failed to update MFA policy');
+    }
+  };
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -276,6 +299,24 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
         </p>
       </div>
 
+      {mustEnrollNow && (
+        <div className="rounded-2xl border border-red-300 bg-red-50 p-5 text-sm text-red-900">
+          <div className="flex items-start gap-3">
+            <ShieldAlert className="h-5 w-5 shrink-0 text-[#C42026] mt-0.5" />
+            <div>
+              <div className="font-semibold text-[#9E181D]">
+                Two-Factor Authentication Required for &ldquo;{user.username}&rdquo;
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-red-800">
+                The primary administrator (<code>admin</code>) has enforced MFA on your account. Please click{' '}
+                <strong>Set Up Authenticator App</strong> below, scan the QR code, and enter your 6-digit code to
+                unlock the rest of the Admin Panel.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Admin Role Accounts Overview */}
       <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -337,23 +378,28 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                         </span>
                       </td>
                       <td className="px-4 py-3.5">
-                        {acc.mfa_enabled ? (
-                          <div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {acc.mfa_enabled ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/70">
                               <ShieldCheck className="h-3.5 w-3.5" />
                               Enabled
                             </span>
-                            {acc.mfa_enabled_at && (
-                              <div className="mt-1 text-[11px] text-[#7B746B]">
-                                Since {formatDate(acc.mfa_enabled_at)}
-                              </div>
-                            )}
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/70">
+                              <ShieldAlert className="h-3.5 w-3.5" />
+                              Not Enrolled
+                            </span>
+                          )}
+                          {acc.mfa_required && (
+                            <span className="rounded-full bg-[#FDF2F2] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#C42026] ring-1 ring-[#F4DADA]">
+                              Required
+                            </span>
+                          )}
+                        </div>
+                        {acc.mfa_enabled && acc.mfa_enabled_at && (
+                          <div className="mt-1 text-[11px] text-[#7B746B]">
+                            Since {formatDate(acc.mfa_enabled_at)}
                           </div>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/70">
-                            <ShieldAlert className="h-3.5 w-3.5" />
-                            Not Enrolled
-                          </span>
                         )}
                       </td>
                       <td className="px-4 py-3.5 text-xs text-[#4A4640] tabular-nums">
@@ -364,21 +410,34 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                       </td>
                       <td className="px-4 py-3.5 text-right">
                         <div className="inline-flex flex-wrap justify-end gap-2">
-                          {!isSelf && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPeerErr('');
-                                setPeerActorPassword('');
-                                setPeerNewPassword('');
-                                setPeerModal({ action: 'password', account: acc });
-                              }}
-                              className="rounded-lg border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
-                            >
-                              Reset Password
-                            </button>
+                          {!isSelf && canManageOtherAdmins && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => toggleMfaPolicy(acc)}
+                                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                                  acc.mfa_required
+                                    ? 'border-[#C42026]/40 bg-[#FDF2F2] text-[#C42026] hover:bg-red-100'
+                                    : 'border-[#DDD7CE] bg-white text-[#181715] hover:border-[#C42026] hover:text-[#C42026]'
+                                }`}
+                              >
+                                {acc.mfa_required ? 'Unforce MFA' : 'Force MFA'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPeerErr('');
+                                  setPeerActorPassword('');
+                                  setPeerNewPassword('');
+                                  setPeerModal({ action: 'password', account: acc });
+                                }}
+                                className="rounded-lg border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
+                              >
+                                Reset Password
+                              </button>
+                            </>
                           )}
-                          {acc.mfa_enabled ? (
+                          {acc.mfa_enabled && ((isSelf && (!acc.mfa_required || canManageOtherAdmins)) || (!isSelf && canManageOtherAdmins)) ? (
                             <button
                               type="button"
                               onClick={() => {
@@ -391,6 +450,10 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                             >
                               Revoke 2FA
                             </button>
+                          ) : isSelf && acc.mfa_enabled && acc.mfa_required && !canManageOtherAdmins ? (
+                            <span className="text-xs text-[#7B746B]">Enforced by admin</span>
+                          ) : !isSelf && !canManageOtherAdmins ? (
+                            <span className="text-xs text-[#7B746B]">Primary Admin</span>
                           ) : (
                             isSelf && <span className="text-xs text-[#7B746B]">Set up below</span>
                           )}
@@ -599,17 +662,19 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                     <RefreshCw className="h-3.5 w-3.5" />
                     Regenerate Codes
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRegenMode(false);
-                      setDisableMode((v) => !v);
-                      setMfaErr('');
-                    }}
-                    className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
-                  >
-                    Revoke 2FA
-                  </button>
+                  {(!isMfaRequired || canManageOtherAdmins) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRegenMode(false);
+                        setDisableMode((v) => !v);
+                        setMfaErr('');
+                      }}
+                      className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                    >
+                      Revoke 2FA
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -773,6 +838,34 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
             </div>
             {sessionMsg && <p className="mt-3 text-xs font-medium text-emerald-700">{sessionMsg}</p>}
           </section>
+
+          {/* Host CLI Emergency Recovery Reference (Primary Admin) */}
+          {canManageOtherAdmins && (
+            <section className="rounded-2xl border border-[#E5E0D8] bg-[#FAF8F5] p-6 space-y-3">
+              <h2 className="flex items-center gap-2 font-editorial text-lg font-semibold text-[#181715]">
+                <Terminal className="h-4.5 w-4.5 text-[#C42026]" />
+                Emergency Host Recovery Scripts (admin)
+              </h2>
+              <p className="text-xs leading-relaxed text-[#5E5952]">
+                If <strong>admin</strong> ever forgets their password or loses their cellphone &amp; recovery codes, run
+                these commands directly on the server host from the project root:
+              </p>
+              <div className="space-y-2 text-xs">
+                <div>
+                  <div className="text-[11px] font-medium text-[#6B655D]">Reset admin password (clears sessions):</div>
+                  <code className="mt-1 block rounded-lg border border-[#E2DCD2] bg-white px-3 py-2 font-mono text-[#181715]">
+                    npm run admin:reset-password -- YourNewPassword123!
+                  </code>
+                </div>
+                <div>
+                  <div className="text-[11px] font-medium text-[#6B655D]">Revoke admin 2FA (lost phone):</div>
+                  <code className="mt-1 block rounded-lg border border-[#E2DCD2] bg-white px-3 py-2 font-mono text-[#181715]">
+                    npm run admin:reset-mfa
+                  </code>
+                </div>
+              </div>
+            </section>
+          )}
         </div>
       </div>
 

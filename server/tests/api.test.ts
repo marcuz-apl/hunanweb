@@ -370,40 +370,84 @@ describe('Express REST API integration', () => {
     assert.equal(recData.usedRecoveryCode, true);
     assert.equal(recData.remainingRecoveryCodes, 7);
 
-    // 6. Peer admin (sitemgr) can revoke admin's 2FA for lost-phone lockout recovery
-    const resetRes = await fetch(`${baseUrl}/api/auth/security/users/${adminAcc.id}/reset-mfa`, {
+    // 6. sitemgr CANNOT revoke admin's 2FA, reset admin's password, or enforce MFA on admin (403)
+    const smRevokeAdmin = await fetch(`${baseUrl}/api/auth/security/users/${adminAcc.id}/reset-mfa`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: smCookie },
       body: JSON.stringify({ currentPassword: 'secret-test-password' }),
     });
-    assert.equal(resetRes.status, 200);
+    assert.equal(smRevokeAdmin.status, 403);
 
-    // admin can now sign in directly without MFA again
-    const afterReset = await fetch(`${baseUrl}/api/auth/login`, {
+    const smPolicyAdmin = await fetch(`${baseUrl}/api/auth/security/users/${adminAcc.id}/mfa-policy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: smCookie },
+      body: JSON.stringify({ required: true }),
+    });
+    assert.equal(smPolicyAdmin.status, 403);
+
+    // 7. Primary admin CAN force MFA on sitemgr -> sitemgr blocked from /api/admin/* until enrolled
+    const forceRes = await fetch(`${baseUrl}/api/auth/security/users/${siteMgrAcc.id}/mfa-policy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({ required: true }),
+    });
+    assert.equal(forceRes.status, 200);
+
+    const blockedStats = await fetch(`${baseUrl}/api/admin/stats`, { headers: { Cookie: smCookie } });
+    assert.equal(blockedStats.status, 403);
+
+    // sitemgr enrolls MFA (allowed while pending MFA)
+    const smSetup = await fetch(`${baseUrl}/api/auth/mfa/setup`, { method: 'POST', headers: { Cookie: smCookie } });
+    assert.equal(smSetup.status, 200);
+    const smSecret = ((await smSetup.json()) as { secret: string }).secret;
+    const smEnable = await fetch(`${baseUrl}/api/auth/mfa/enable`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: smCookie },
+      body: JSON.stringify({ code: generateTotpCode(smSecret, getCurrentTotpStep()) }),
+    });
+    assert.equal(smEnable.status, 200);
+
+    // Once enrolled, sitemgr regains full /api/admin/* access
+    const allowedStats = await fetch(`${baseUrl}/api/admin/stats`, { headers: { Cookie: smCookie } });
+    assert.equal(allowedStats.status, 200);
+
+    // sitemgr cannot disable their own MFA while forced by admin (403)
+    const smSelfDisable = await fetch(`${baseUrl}/api/auth/mfa/disable`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: smCookie },
+      body: JSON.stringify({ currentPassword: 'secret-test-password' }),
+    });
+    assert.equal(smSelfDisable.status, 403);
+
+    // 8. Primary admin CAN revoke sitemgr's 2FA (lost phone) AND reset sitemgr's password
+    const adminRevokeSm = await fetch(`${baseUrl}/api/auth/security/users/${siteMgrAcc.id}/reset-mfa`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({ currentPassword: 'secret-test-password' }),
+    });
+    assert.equal(adminRevokeSm.status, 200);
+
+    const adminResetSmPw = await fetch(`${baseUrl}/api/auth/security/users/${siteMgrAcc.id}/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({ currentPassword: 'secret-test-password', newPassword: 'sitemgr-recovered-2026' }),
+    });
+    assert.equal(adminResetSmPw.status, 200);
+
+    const smNewLogin = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'admin', password: 'secret-test-password' }),
+      body: JSON.stringify({ username: 'sitemgr', password: 'sitemgr-recovered-2026' }),
     });
-    assert.equal(afterReset.status, 200);
-    const freshAdminCookie = (afterReset.headers.get('set-cookie') || '').split(';')[0];
-    assert.ok(freshAdminCookie.startsWith('hunan_session='));
+    assert.equal(smNewLogin.status, 200);
+    const smNewData = (await smNewLogin.json()) as { user: { mfa_enabled: boolean; mfa_required: boolean } };
+    assert.equal(smNewData.user.mfa_enabled, false);
+    assert.equal(smNewData.user.mfa_required, true);
 
-    // 7. Admin can also revoke THEIR OWN 2FA with password alone (no cellphone/TOTP code required)
-    const setup2 = await fetch(`${baseUrl}/api/auth/mfa/setup`, {
-      method: 'POST',
-      headers: { Cookie: freshAdminCookie },
-    });
-    const secret2 = ((await setup2.json()) as { secret: string }).secret;
-    const enable2 = await fetch(`${baseUrl}/api/auth/mfa/enable`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: freshAdminCookie },
-      body: JSON.stringify({ code: generateTotpCode(secret2, getCurrentTotpStep()) }),
-    });
-    assert.equal(enable2.status, 200);
-
+    // 9. Primary admin can revoke their own 2FA with password alone while signed in
     const selfRevoke = await fetch(`${baseUrl}/api/auth/mfa/disable`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: freshAdminCookie },
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
       body: JSON.stringify({ currentPassword: 'secret-test-password' }),
     });
     assert.equal(selfRevoke.status, 200);

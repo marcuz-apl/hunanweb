@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDatabase } from './db.js';
@@ -5,14 +6,14 @@ import { revokeAllUserSessions } from './auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..', '..');
-const dbPath = process.env.DB_PATH || path.join(rootDir, 'data', 'hunanweb.db');
 
-const username = String(process.argv[2] || '').trim();
-if (!username) {
-  console.error('Usage: npm --prefix server run reset-mfa -- <username>');
-  console.error('Example: npm --prefix server run reset-mfa -- admin');
-  process.exit(1);
+const envPath = path.join(rootDir, '.env');
+if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
+  process.loadEnvFile(envPath);
 }
+
+const dbPath = process.env.DB_PATH || path.join(rootDir, 'data', 'hunanweb.db');
+const username = String(process.argv[2] || 'admin').trim();
 
 const db = openDatabase(dbPath);
 try {

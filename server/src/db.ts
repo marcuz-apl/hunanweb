@@ -262,6 +262,7 @@ function ensureUsersMfaColumns(db: DatabaseSync): void {
   );
   const migrations: Array<[string, string]> = [
     ['mfa_enabled', 'ALTER TABLE users ADD COLUMN mfa_enabled INTEGER NOT NULL DEFAULT 0'],
+    ['mfa_required', 'ALTER TABLE users ADD COLUMN mfa_required INTEGER NOT NULL DEFAULT 0'],
     ['mfa_secret', "ALTER TABLE users ADD COLUMN mfa_secret TEXT NOT NULL DEFAULT ''"],
     ['mfa_pending_secret', "ALTER TABLE users ADD COLUMN mfa_pending_secret TEXT NOT NULL DEFAULT ''"],
     ['mfa_recovery_hashes', "ALTER TABLE users ADD COLUMN mfa_recovery_hashes TEXT NOT NULL DEFAULT '[]'"],

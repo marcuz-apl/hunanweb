@@ -56,26 +56,37 @@ export default function AdminRoutes() {
     setUser(null);
   };
 
+  const mustEnrollMfa = Boolean(user.mfa_required && !user.mfa_enabled);
+
   return (
     <Routes>
-      <Route path="login" element={<Navigate to="/admin" replace />} />
+      <Route path="login" element={<Navigate to={mustEnrollMfa ? '/admin/security' : '/admin'} replace />} />
       <Route element={<AdminLayout user={user} onLogout={handleLogout} />}>
-        <Route index element={<DashboardPage />} />
-        <Route path="posts" element={<PostsListPage type="post" />} />
-        <Route path="posts/new" element={<PostEditorPage type="post" />} />
-        <Route path="posts/:id/edit" element={<PostEditorPage type="post" />} />
-        <Route path="pages" element={<PostsListPage type="page" />} />
-        <Route path="pages/new" element={<PostEditorPage type="page" />} />
-        <Route path="pages/:id/edit" element={<PostEditorPage type="page" />} />
-        <Route path="council" element={<CouncilAdminPage />} />
-        <Route path="registrations" element={<RegistrationsAdminPage />} />
-        <Route path="messages" element={<MessagesAdminPage />} />
-        <Route path="council-access" element={<CouncilAccessAdminPage />} />
-        <Route path="media" element={<MediaLibraryPage />} />
-        <Route path="taxonomies" element={<TaxonomiesPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="security" element={<SecurityPage user={user} onUserRefresh={refreshUser} />} />
-        <Route path="*" element={<Navigate to="/admin" replace />} />
+        {mustEnrollMfa ? (
+          <>
+            <Route path="security" element={<SecurityPage user={user} onUserRefresh={refreshUser} />} />
+            <Route path="*" element={<Navigate to="/admin/security" replace />} />
+          </>
+        ) : (
+          <>
+            <Route index element={<DashboardPage />} />
+            <Route path="posts" element={<PostsListPage type="post" />} />
+            <Route path="posts/new" element={<PostEditorPage type="post" />} />
+            <Route path="posts/:id/edit" element={<PostEditorPage type="post" />} />
+            <Route path="pages" element={<PostsListPage type="page" />} />
+            <Route path="pages/new" element={<PostEditorPage type="page" />} />
+            <Route path="pages/:id/edit" element={<PostEditorPage type="page" />} />
+            <Route path="council" element={<CouncilAdminPage />} />
+            <Route path="registrations" element={<RegistrationsAdminPage />} />
+            <Route path="messages" element={<MessagesAdminPage />} />
+            <Route path="council-access" element={<CouncilAccessAdminPage />} />
+            <Route path="media" element={<MediaLibraryPage />} />
+            <Route path="taxonomies" element={<TaxonomiesPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="security" element={<SecurityPage user={user} onUserRefresh={refreshUser} />} />
+            <Route path="*" element={<Navigate to="/admin" replace />} />
+          </>
+        )}
       </Route>
     </Routes>
   );

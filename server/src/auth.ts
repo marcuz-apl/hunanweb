@@ -13,6 +13,7 @@ export interface AuthUser {
   display_name: string;
   role: string;
   mfa_enabled: boolean;
+  mfa_required: boolean;
 }
 
 export interface AuthedRequest extends Request {
@@ -54,12 +55,18 @@ export function getSessionUser(db: DatabaseSync, token: string | undefined): Aut
   const tokenHash = hashToken(token);
   const row = db
     .prepare(
-      `SELECT u.id, u.username, u.display_name, u.role, u.mfa_enabled, s.expires_at
+      `SELECT u.id, u.username, u.display_name, u.role, u.mfa_enabled, u.mfa_required, s.expires_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ?`
     )
-    .get(tokenHash) as (Omit<AuthUser, 'mfa_enabled'> & { mfa_enabled: number; expires_at: string }) | undefined;
+    .get(tokenHash) as
+    | (Omit<AuthUser, 'mfa_enabled' | 'mfa_required'> & {
+        mfa_enabled: number;
+        mfa_required: number;
+        expires_at: string;
+      })
+    | undefined;
 
   if (!row) return null;
   if (new Date(row.expires_at).getTime() <= Date.now()) {
@@ -72,6 +79,7 @@ export function getSessionUser(db: DatabaseSync, token: string | undefined): Aut
     display_name: row.display_name,
     role: row.role,
     mfa_enabled: Boolean(row.mfa_enabled),
+    mfa_required: Boolean(row.mfa_required),
   };
 }
 
@@ -136,12 +144,19 @@ export function ensureSiteMgrAccount(db: DatabaseSync, defaultPassword?: string)
   ).run('sitemgr', 'Site Manager', hashPassword(pw), 'admin', new Date().toISOString());
 }
 
-export function requireAuth(db: DatabaseSync) {
+export function requireAuth(db: DatabaseSync, opts?: { allowPendingMfa?: boolean }) {
   return (req: AuthedRequest, res: Response, next: NextFunction): void => {
     const token = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
     const user = getSessionUser(db, token);
     if (!user) {
       res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+    if (!opts?.allowPendingMfa && user.mfa_required && !user.mfa_enabled) {
+      res.status(403).json({
+        error: 'Two-factor authentication setup is required before accessing Admin resources.',
+        mfaSetupRequired: true,
+      });
       return;
     }
     req.user = user;

@@ -31,12 +31,17 @@ interface FullUserRow {
   password_hash: string;
   role: string;
   mfa_enabled: number;
+  mfa_required: number;
   mfa_secret: string;
   mfa_pending_secret: string;
   mfa_recovery_hashes: string;
   mfa_last_step: number;
   mfa_enabled_at: string;
   created_at: string;
+}
+
+function isPrimaryAdmin(user: { username: string } | undefined): boolean {
+  return (user?.username || '').toLowerCase() === 'admin';
 }
 
 function parseRecoveryHashes(raw: string): string[] {
@@ -95,6 +100,7 @@ export function createAuthRouter(db: DatabaseSync): Router {
         display_name: user.display_name,
         role: user.role,
         mfa_enabled: Boolean(user.mfa_enabled),
+        mfa_required: Boolean(user.mfa_required),
       },
     });
   });
@@ -159,6 +165,7 @@ export function createAuthRouter(db: DatabaseSync): Router {
         display_name: user.display_name,
         role: user.role,
         mfa_enabled: true,
+        mfa_required: Boolean(user.mfa_required),
       },
       usedRecoveryCode,
       remainingRecoveryCodes,
@@ -182,7 +189,9 @@ export function createAuthRouter(db: DatabaseSync): Router {
     res.json({ user });
   });
 
-  router.post('/change-password', requireAuth(db), (req: AuthedRequest, res) => {
+  const authAllowPendingMfa = requireAuth(db, { allowPendingMfa: true });
+
+  router.post('/change-password', authAllowPendingMfa, (req: AuthedRequest, res) => {
     const currentPassword = String(req.body?.currentPassword || '');
     const newPassword = String(req.body?.newPassword || '');
 
@@ -209,11 +218,11 @@ export function createAuthRouter(db: DatabaseSync): Router {
   });
 
   // --- Security & MFA Management (Admin Role Accounts: admin & sitemgr) ---
-  router.get('/security', requireAuth(db), (req: AuthedRequest, res) => {
+  router.get('/security', authAllowPendingMfa, (req: AuthedRequest, res) => {
     const nowIso = new Date().toISOString();
     const rows = db
       .prepare(
-        `SELECT u.id, u.username, u.display_name, u.role, u.mfa_enabled, u.mfa_enabled_at,
+        `SELECT u.id, u.username, u.display_name, u.role, u.mfa_enabled, u.mfa_required, u.mfa_enabled_at,
                 u.mfa_recovery_hashes, u.created_at,
                 (SELECT COUNT(*) FROM sessions s WHERE s.user_id = u.id AND s.expires_at > ?) AS active_sessions
          FROM users u
@@ -225,6 +234,7 @@ export function createAuthRouter(db: DatabaseSync): Router {
       display_name: string;
       role: string;
       mfa_enabled: number;
+      mfa_required: number;
       mfa_enabled_at: string;
       mfa_recovery_hashes: string;
       created_at: string;
@@ -237,6 +247,7 @@ export function createAuthRouter(db: DatabaseSync): Router {
       display_name: r.display_name,
       role: r.role,
       mfa_enabled: Boolean(r.mfa_enabled),
+      mfa_required: Boolean(r.mfa_required),
       mfa_enabled_at: r.mfa_enabled_at || '',
       recovery_codes_remaining: parseRecoveryHashes(r.mfa_recovery_hashes).length,
       active_sessions: Number(r.active_sessions || 0),
@@ -245,11 +256,12 @@ export function createAuthRouter(db: DatabaseSync): Router {
 
     res.json({
       currentUser: req.user,
+      canManageOtherAdmins: isPrimaryAdmin(req.user),
       accounts,
     });
   });
 
-  router.post('/mfa/setup', requireAuth(db), async (req: AuthedRequest, res) => {
+  router.post('/mfa/setup', authAllowPendingMfa, async (req: AuthedRequest, res) => {
     const secret = generateTotpSecret();
     const otpauthUri = buildOtpAuthUri(req.user!.username, secret, 'HAWC Admin');
     const qrSvg = await QRCode.toString(otpauthUri, {
@@ -268,7 +280,7 @@ export function createAuthRouter(db: DatabaseSync): Router {
     });
   });
 
-  router.post('/mfa/enable', requireAuth(db), (req: AuthedRequest, res) => {
+  router.post('/mfa/enable', authAllowPendingMfa, (req: AuthedRequest, res) => {
     const code = String(req.body?.code || '').trim();
     const row = db
       .prepare('SELECT mfa_pending_secret FROM users WHERE id = ?')
@@ -305,16 +317,25 @@ export function createAuthRouter(db: DatabaseSync): Router {
     });
   });
 
-  router.post('/mfa/disable', requireAuth(db), (req: AuthedRequest, res) => {
+  router.post('/mfa/disable', authAllowPendingMfa, (req: AuthedRequest, res) => {
     const currentPassword = String(req.body?.currentPassword || '');
     const code = String(req.body?.code || '').trim();
 
     const row = db
-      .prepare('SELECT password_hash, mfa_enabled, mfa_secret, mfa_recovery_hashes, mfa_last_step FROM users WHERE id = ?')
+      .prepare(
+        'SELECT password_hash, mfa_enabled, mfa_required, mfa_secret, mfa_recovery_hashes, mfa_last_step FROM users WHERE id = ?'
+      )
       .get(req.user!.id) as FullUserRow | undefined;
 
     if (!row || !verifyPassword(currentPassword, row.password_hash)) {
       res.status(400).json({ error: 'Current password is incorrect' });
+      return;
+    }
+
+    if (row.mfa_required && !isPrimaryAdmin(req.user)) {
+      res.status(403).json({
+        error: 'MFA is enforced by the primary administrator (admin). Contact admin to revoke your 2FA if you lost your phone.',
+      });
       return;
     }
 
@@ -347,7 +368,7 @@ export function createAuthRouter(db: DatabaseSync): Router {
     res.json({ ok: true });
   });
 
-  router.post('/mfa/recovery-codes', requireAuth(db), (req: AuthedRequest, res) => {
+  router.post('/mfa/recovery-codes', authAllowPendingMfa, (req: AuthedRequest, res) => {
     const currentPassword = String(req.body?.currentPassword || '');
     const row = db
       .prepare('SELECT password_hash, mfa_enabled FROM users WHERE id = ?')
@@ -371,13 +392,42 @@ export function createAuthRouter(db: DatabaseSync): Router {
     res.json({ ok: true, recoveryCodes: plain });
   });
 
-  router.post('/security/revoke-other-sessions', requireAuth(db), (req: AuthedRequest, res) => {
+  router.post('/security/revoke-other-sessions', authAllowPendingMfa, (req: AuthedRequest, res) => {
     const currentToken = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
     const revoked = revokeOtherSessions(db, req.user!.id, currentToken);
     res.json({ ok: true, revoked });
   });
 
-  // Peer-admin password reset (e.g., admin setting/resetting sitemgr password or vice versa)
+  // Primary admin sets or clears Force MFA policy for another account (e.g. sitemgr)
+  router.post('/security/users/:id/mfa-policy', requireAuth(db), (req: AuthedRequest, res) => {
+    const targetId = Number(req.params.id);
+    const required = Boolean(req.body?.required);
+
+    if (!Number.isInteger(targetId)) {
+      res.status(400).json({ error: 'Invalid user ID' });
+      return;
+    }
+    if (!isPrimaryAdmin(req.user)) {
+      res.status(403).json({ error: 'Only the primary admin account can enforce MFA policies.' });
+      return;
+    }
+    const target = db.prepare('SELECT id, username FROM users WHERE id = ?').get(targetId) as
+      | { id: number; username: string }
+      | undefined;
+    if (!target) {
+      res.status(404).json({ error: 'Admin account not found' });
+      return;
+    }
+    if (target.username.toLowerCase() === 'admin') {
+      res.status(400).json({ error: 'Primary admin manages its own MFA directly.' });
+      return;
+    }
+
+    db.prepare('UPDATE users SET mfa_required = ? WHERE id = ?').run(required ? 1 : 0, targetId);
+    res.json({ ok: true, username: target.username, mfa_required: required });
+  });
+
+  // Primary admin password reset for other accounts (e.g. admin resetting sitemgr password)
   router.post('/security/users/:id/reset-password', requireAuth(db), (req: AuthedRequest, res) => {
     const targetId = Number(req.params.id);
     const currentPassword = String(req.body?.currentPassword || '');
@@ -385,6 +435,10 @@ export function createAuthRouter(db: DatabaseSync): Router {
 
     if (!Number.isInteger(targetId)) {
       res.status(400).json({ error: 'Invalid user ID' });
+      return;
+    }
+    if (targetId !== req.user!.id && !isPrimaryAdmin(req.user)) {
+      res.status(403).json({ error: 'Only the primary admin account can reset another account password.' });
       return;
     }
     if (newPassword.length < 6) {
@@ -416,13 +470,17 @@ export function createAuthRouter(db: DatabaseSync): Router {
     res.json({ ok: true, username: target.username });
   });
 
-  // Self or peer-admin 2FA revocation (for lost cellphone recovery)
-  router.post('/security/users/:id/reset-mfa', requireAuth(db), (req: AuthedRequest, res) => {
+  // Self or primary-admin 2FA revocation (for lost cellphone recovery)
+  router.post('/security/users/:id/reset-mfa', authAllowPendingMfa, (req: AuthedRequest, res) => {
     const targetId = Number(req.params.id);
     const currentPassword = String(req.body?.currentPassword || '');
 
     if (!Number.isInteger(targetId)) {
       res.status(400).json({ error: 'Invalid user ID' });
+      return;
+    }
+    if (targetId !== req.user!.id && !isPrimaryAdmin(req.user)) {
+      res.status(403).json({ error: 'Only the primary admin account can revoke another account 2FA.' });
       return;
     }
 
@@ -434,11 +492,17 @@ export function createAuthRouter(db: DatabaseSync): Router {
       return;
     }
 
-    const target = db.prepare('SELECT id, username FROM users WHERE id = ?').get(targetId) as
-      | { id: number; username: string }
+    const target = db.prepare('SELECT id, username, mfa_required FROM users WHERE id = ?').get(targetId) as
+      | { id: number; username: string; mfa_required: number }
       | undefined;
     if (!target) {
       res.status(404).json({ error: 'Admin account not found' });
+      return;
+    }
+    if (targetId === req.user!.id && target.mfa_required && !isPrimaryAdmin(req.user)) {
+      res.status(403).json({
+        error: 'MFA is enforced by the primary administrator (admin). Contact admin if you lost your phone.',
+      });
       return;
     }
 

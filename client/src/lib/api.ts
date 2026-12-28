@@ -91,6 +91,7 @@ export interface AuthUser {
   display_name: string;
   role: string;
   mfa_enabled?: boolean;
+  mfa_required?: boolean;
 }
 
 export interface AdminAccountSecurity {
@@ -99,6 +100,7 @@ export interface AdminAccountSecurity {
   display_name: string;
   role: string;
   mfa_enabled: boolean;
+  mfa_required: boolean;
   mfa_enabled_at: string;
   recovery_codes_remaining: number;
   active_sessions: number;
@@ -339,7 +341,9 @@ export const api = {
       body: JSON.stringify({ currentPassword, newPassword }),
     }),
   getSecurityOverview: () =>
-    request<{ currentUser: AuthUser; accounts: AdminAccountSecurity[] }>('/api/auth/security'),
+    request<{ currentUser: AuthUser; canManageOtherAdmins: boolean; accounts: AdminAccountSecurity[] }>(
+      '/api/auth/security'
+    ),
   setupMfa: () =>
     request<{ secret: string; otpauthUri: string; qrSvg: string }>('/api/auth/mfa/setup', {
       method: 'POST',
@@ -373,6 +377,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ currentPassword }),
     }),
+  setAdminUserMfaPolicy: (userId: number, required: boolean) =>
+    request<{ ok: boolean; username: string; mfa_required: boolean }>(
+      `/api/auth/security/users/${userId}/mfa-policy`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ required }),
+      }
+    ),
 
   // Admin
   getAdminStats: () =>
