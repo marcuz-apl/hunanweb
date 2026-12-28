@@ -259,6 +259,10 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     } catch {
       // ignore non-json
     }
+    if (res.status === 401 && url.startsWith('/api/admin/')) {
+      window.dispatchEvent(new CustomEvent('hunanweb:session-expired'));
+      msg = 'Your admin session expired. Please sign in again and retry.';
+    }
     throw new Error(msg);
   }
   return (await res.json()) as T;

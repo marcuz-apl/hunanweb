@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
+  AlertTriangle,
   BookOpen,
   ExternalLink,
   FileText,
@@ -42,6 +43,13 @@ const navItems = [
 
 export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  useEffect(() => {
+    const onExpired = () => setSessionExpired(true);
+    window.addEventListener('hunanweb:session-expired', onExpired);
+    return () => window.removeEventListener('hunanweb:session-expired', onExpired);
+  }, []);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
@@ -138,6 +146,37 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
+        {sessionExpired && (
+          <div className="border-b border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 sm:px-6 lg:px-8">
+            <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
+                <span>
+                  <strong>Your admin session expired</strong> (for example, after a server reset or sign-out). Sign in
+                  again in a new tab so you don&apos;t lose any unsaved text, then retry saving.
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href="/admin/login"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#C42026] px-3 py-1.5 font-semibold text-white hover:bg-[#9E181D]"
+                >
+                  Sign In (New Tab)
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setSessionExpired(false)}
+                  className="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 font-medium text-amber-900 hover:bg-amber-100 cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         <header className="flex h-14 items-center justify-between border-b border-[#E5E0D8] bg-white px-4 lg:hidden">
           <button
             type="button"
