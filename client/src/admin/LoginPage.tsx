@@ -100,7 +100,7 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="admin or sitemgr"
+                placeholder="admin, sitemgr, or editor"
                 className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#181715] focus:border-[#C42026] focus:bg-white focus:outline-none"
               />
             </div>

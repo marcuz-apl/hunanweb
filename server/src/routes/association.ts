@@ -9,6 +9,8 @@ import {
   createCouncilSession,
   deleteCouncilSession,
   hasCouncilAccess,
+  requireAdminRole,
+  type AuthedRequest,
 } from '../auth.js';
 import type { CouncilRoleEntry } from '../db.js';
 import { sanitizeRichHtml } from '../sanitize.js';
@@ -724,7 +726,11 @@ export function createAdminAssociationRouter(
     res.json({ ok: true });
   });
 
-  // --- Association Member Registrations ---
+  // --- Association Member Registrations (admin role only) ---
+  router.use('/registrations', requireAdminRole);
+  router.use('/council-access', requireAdminRole);
+  router.use('/messages', requireAdminRole);
+
   router.get('/registrations', (req, res) => {
     const q = String(req.query.q || '').trim();
     const fee = String(req.query.fee || '').trim();
@@ -1097,20 +1103,23 @@ export function createAdminAssociationRouter(
   });
 
   // --- Announcements / Notifier Manager ---
-  router.get('/announcements', (req, res) => {
+  router.get('/announcements', (req: AuthedRequest, res) => {
+    const isAdminRole = req.user?.role === 'admin';
     const category = String(req.query.category || '').trim();
     const audience = String(req.query.audience || '').trim();
     const q = String(req.query.q || '').trim();
     const where: string[] = [];
     const params: Array<string | number> = [];
 
+    if (!isAdminRole) {
+      where.push("audience = 'public'");
+    } else if (audience && ['public', 'council'].includes(audience)) {
+      where.push('audience = ?');
+      params.push(audience);
+    }
     if (category && ['event', 'training', 'meeting', 'notice'].includes(category)) {
       where.push('category = ?');
       params.push(category);
-    }
-    if (audience && ['public', 'council'].includes(audience)) {
-      where.push('audience = ?');
-      params.push(audience);
     }
     if (q) {
       const like = `%${q}%`;
@@ -1124,7 +1133,13 @@ export function createAdminAssociationRouter(
       .all(...params) as unknown as AnnouncementRow[];
 
     const nowIso = new Date().toISOString();
-    const allRows = db.prepare('SELECT is_active, is_banner, audience, starts_at, expires_at FROM announcements').all() as Array<{
+    const allRows = db
+      .prepare(
+        isAdminRole
+          ? 'SELECT is_active, is_banner, audience, starts_at, expires_at FROM announcements'
+          : "SELECT is_active, is_banner, audience, starts_at, expires_at FROM announcements WHERE audience = 'public'"
+      )
+      .all() as Array<{
       is_active: number;
       is_banner: number;
       audience: string;
@@ -1145,7 +1160,8 @@ export function createAdminAssociationRouter(
     res.json({ items: rows.map(formatAnnouncement), total: rows.length, counts });
   });
 
-  router.post('/announcements', (req, res) => {
+  router.post('/announcements', (req: AuthedRequest, res) => {
+    const isAdminRole = req.user?.role === 'admin';
     const body = (req.body || {}) as Record<string, unknown>;
     const title = String(body.title || '').trim();
     const titleZh = String(body.title_zh || '').trim();
@@ -1159,6 +1175,10 @@ export function createAdminAssociationRouter(
       : 'event';
     const audienceRaw = String(body.audience || 'public').trim();
     const audience: AnnouncementAudience = audienceRaw === 'council' ? 'council' : 'public';
+    if (audience === 'council' && !isAdminRole) {
+      res.status(403).json({ error: 'Only administrators can publish Council Only announcements.' });
+      return;
+    }
     const bodyText = String(body.body || '').trim();
     const bodyZh = String(body.body_zh || '').trim();
     const eventDate = String(body.event_date || '').trim();
@@ -1207,7 +1227,8 @@ export function createAdminAssociationRouter(
     res.status(201).json({ item: formatAnnouncement(item) });
   });
 
-  router.patch('/announcements/:id', (req, res) => {
+  router.patch('/announcements/:id', (req: AuthedRequest, res) => {
+    const isAdminRole = req.user?.role === 'admin';
     const id = Number(req.params.id);
     const existing = db.prepare('SELECT * FROM announcements WHERE id = ?').get(id) as unknown as
       | AnnouncementRow
@@ -1231,6 +1252,10 @@ export function createAdminAssociationRouter(
       : existing.category;
     const audienceRaw = body.audience !== undefined ? String(body.audience).trim() : existing.audience;
     const audience: AnnouncementAudience = audienceRaw === 'council' ? 'council' : 'public';
+    if (!isAdminRole && (existing.audience === 'council' || audience === 'council')) {
+      res.status(403).json({ error: 'Only administrators can modify Council Only announcements.' });
+      return;
+    }
     const bodyText = body.body !== undefined ? String(body.body).trim() : existing.body;
     const bodyZh = body.body_zh !== undefined ? String(body.body_zh).trim() : existing.body_zh;
     const eventDate = body.event_date !== undefined ? String(body.event_date).trim() : existing.event_date;
@@ -1280,13 +1305,21 @@ export function createAdminAssociationRouter(
     res.json({ item: formatAnnouncement(updated) });
   });
 
-  router.delete('/announcements/:id', (req, res) => {
+  router.delete('/announcements/:id', (req: AuthedRequest, res) => {
+    const isAdminRole = req.user?.role === 'admin';
     const id = Number(req.params.id);
-    const info = db.prepare('DELETE FROM announcements WHERE id = ?').run(id);
-    if (info.changes === 0) {
+    const existing = db.prepare('SELECT audience FROM announcements WHERE id = ?').get(id) as
+      | { audience: string }
+      | undefined;
+    if (!existing) {
       res.status(404).json({ error: 'Announcement not found' });
       return;
     }
+    if (!isAdminRole && existing.audience === 'council') {
+      res.status(403).json({ error: 'Only administrators can delete Council Only announcements.' });
+      return;
+    }
+    db.prepare('DELETE FROM announcements WHERE id = ?').run(id);
     res.json({ ok: true });
   });
 

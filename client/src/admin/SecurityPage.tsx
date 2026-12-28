@@ -70,10 +70,11 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
   const [peerBusy, setPeerBusy] = useState(false);
   const [accountsMsg, setAccountsMsg] = useState('');
 
-  // Create new Admin Role Account modal (primary admin only)
+  // Create new Portal Account modal (primary admin only)
   const [createOpen, setCreateOpen] = useState(false);
   const [newUsername, setNewUsername] = useState('');
   const [newDisplayName, setNewDisplayName] = useState('');
+  const [newRole, setNewRole] = useState<'admin' | 'editor'>('editor');
   const [newAccPassword, setNewAccPassword] = useState('');
   const [newAccMfaRequired, setNewAccMfaRequired] = useState(true);
   const [createActorPassword, setCreateActorPassword] = useState('');
@@ -277,17 +278,19 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
         username: newUsername.trim().toLowerCase(),
         display_name: newDisplayName.trim() || newUsername.trim(),
         password: newAccPassword,
+        role: newRole,
         mfa_required: newAccMfaRequired,
         currentPassword: createActorPassword,
       });
       setCreateOpen(false);
       setNewUsername('');
       setNewDisplayName('');
+      setNewRole('editor');
       setNewAccPassword('');
       setNewAccMfaRequired(true);
       setCreateActorPassword('');
       setAccountsMsg(
-        `Created admin account "${res.account.username}"${res.account.mfa_required ? ' (MFA required on sign-in)' : ''}.`
+        `Created ${res.account.role} account "${res.account.username}"${res.account.mfa_required ? ' (MFA required on sign-in)' : ''}.`
       );
       await loadSecurity();
     } catch (err) {
@@ -338,8 +341,9 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
         <h1 className="font-editorial text-3xl font-semibold text-[#181715]">Security &amp; MFA</h1>
         <p className="mt-1 text-sm text-[#6B655D]">
           Manage passwords, TOTP Authenticator MFA, recovery codes, and active sessions for{' '}
-          <code className="rounded bg-[#EFECE6] px-1.5 py-0.5 text-xs font-semibold text-[#181715]">admin</code> and{' '}
-          <code className="rounded bg-[#EFECE6] px-1.5 py-0.5 text-xs font-semibold text-[#181715]">sitemgr</code>{' '}
+          <code className="rounded bg-[#EFECE6] px-1.5 py-0.5 text-xs font-semibold text-[#181715]">admin</code>,{' '}
+          <code className="rounded bg-[#EFECE6] px-1.5 py-0.5 text-xs font-semibold text-[#181715]">sitemgr</code>, and{' '}
+          <code className="rounded bg-[#EFECE6] px-1.5 py-0.5 text-xs font-semibold text-[#181715]">editor</code>{' '}
           accounts.
         </p>
       </div>
@@ -368,10 +372,12 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
           <div>
             <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
               <UserCog className="h-5 w-5 text-[#C42026]" />
-              Admin Role Accounts
+              {user.role === 'admin' ? 'Portal Role Accounts' : 'My Account Security'}
             </h2>
             <p className="mt-1 text-xs text-[#6B655D]">
-              Admin-role accounts hold CMS access and can enroll independent TOTP Authenticator apps.
+              {user.role === 'admin'
+                ? 'Admin accounts hold full CMS access; Editor accounts are scoped strictly to day-to-day Posts, Pages, Media, and Public Announcements.'
+                : 'Your Content Editor account is scoped to day-to-day content operations. Manage your password, 2FA, and sessions below.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -391,7 +397,7 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#C42026] px-4 py-2 text-xs font-medium text-white hover:bg-[#9E181D] transition-colors cursor-pointer"
               >
                 <UserPlus className="h-3.5 w-3.5" />
-                Add Admin Account
+                Add Portal Account
               </button>
             )}
           </div>
@@ -433,9 +439,17 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                         <div className="text-xs text-[#6B655D]">{acc.display_name}</div>
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F1EA] px-2.5 py-1 text-xs font-medium text-[#3A3733] capitalize">
-                          <Shield className="h-3 w-3 text-[#C42026]" />
-                          {acc.role}
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium capitalize ${
+                            acc.role === 'editor'
+                              ? 'bg-sky-50 text-sky-800 ring-1 ring-sky-200/80'
+                              : 'bg-[#F5F1EA] text-[#3A3733]'
+                          }`}
+                        >
+                          <Shield
+                            className={`h-3 w-3 ${acc.role === 'editor' ? 'text-sky-600' : 'text-[#C42026]'}`}
+                          />
+                          {acc.username === 'admin' ? 'primary admin' : acc.role}
                         </span>
                       </td>
                       <td className="px-4 py-3.5">
@@ -1067,7 +1081,7 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
         </div>
       )}
 
-      {/* Create New Admin Role Account Modal (Primary Admin Only) */}
+      {/* Create New Portal Account Modal (Primary Admin Only) */}
       {createOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -1078,7 +1092,7 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3">
-              <h3 className="font-editorial text-xl font-semibold text-[#181715]">Add Admin Role Account</h3>
+              <h3 className="font-editorial text-xl font-semibold text-[#181715]">Add Portal Account</h3>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
@@ -1088,8 +1102,9 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
               </button>
             </div>
             <p className="mt-1.5 text-xs text-[#5E5952]">
-              Create a new CMS administrator account (e.g. <code>treasurer</code> or <code>media</code>). Only{' '}
-              <code>admin</code> can create, reset, or delete other admin accounts.
+              Create a delegated <strong>Content Editor</strong> (day-to-day content only) or{' '}
+              <strong>Site Manager</strong> (full CMS) account. Only <code>admin</code> can create, reset, or delete
+              other accounts.
             </p>
 
             <form onSubmit={handleCreateAccount} className="mt-5 space-y-3.5">
@@ -1105,7 +1120,7 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                     required
                     value={newUsername}
                     onChange={(e) => setNewUsername(e.target.value)}
-                    placeholder="e.g., treasurer"
+                    placeholder="e.g., media-ed"
                     className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 font-mono text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
                   />
                 </div>
@@ -1116,10 +1131,22 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                     required
                     value={newDisplayName}
                     onChange={(e) => setNewDisplayName(e.target.value)}
-                    placeholder="e.g., Treasurer"
+                    placeholder="e.g., Content Editor"
                     className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Access Role *</label>
+                <select
+                  value={newRole}
+                  onChange={(e) => setNewRole(e.target.value as 'admin' | 'editor')}
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                >
+                  <option value="editor">Content Editor (editor) — Posts, Pages, Media &amp; Public Notices only</option>
+                  <option value="admin">Site Manager (admin) — Full CMS incl. Registrations, Messages &amp; Settings</option>
+                </select>
               </div>
 
               <div>

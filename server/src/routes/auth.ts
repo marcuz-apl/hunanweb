@@ -217,18 +217,24 @@ export function createAuthRouter(db: DatabaseSync): Router {
     res.json({ ok: true });
   });
 
-  // --- Security & MFA Management (Admin Role Accounts: admin & sitemgr) ---
+  // --- Security & MFA Management (Portal Accounts: admin, sitemgr, editor) ---
   router.get('/security', authAllowPendingMfa, (req: AuthedRequest, res) => {
     const nowIso = new Date().toISOString();
-    const rows = db
-      .prepare(
-        `SELECT u.id, u.username, u.display_name, u.role, u.mfa_enabled, u.mfa_required, u.mfa_enabled_at,
+    const isAdminRole = req.user?.role === 'admin';
+    const sql = isAdminRole
+      ? `SELECT u.id, u.username, u.display_name, u.role, u.mfa_enabled, u.mfa_required, u.mfa_enabled_at,
                 u.mfa_recovery_hashes, u.created_at,
                 (SELECT COUNT(*) FROM sessions s WHERE s.user_id = u.id AND s.expires_at > ?) AS active_sessions
          FROM users u
-         ORDER BY CASE WHEN u.username = 'admin' THEN 0 WHEN u.username = 'sitemgr' THEN 1 ELSE 2 END, u.id ASC`
-      )
-      .all(nowIso) as Array<{
+         ORDER BY CASE WHEN u.username = 'admin' THEN 0 WHEN u.username = 'sitemgr' THEN 1 WHEN u.username = 'editor' THEN 2 ELSE 3 END, u.id ASC`
+      : `SELECT u.id, u.username, u.display_name, u.role, u.mfa_enabled, u.mfa_required, u.mfa_enabled_at,
+                u.mfa_recovery_hashes, u.created_at,
+                (SELECT COUNT(*) FROM sessions s WHERE s.user_id = u.id AND s.expires_at > ?) AS active_sessions
+         FROM users u
+         WHERE u.id = ?`;
+    const rows = (isAdminRole
+      ? db.prepare(sql).all(nowIso)
+      : db.prepare(sql).all(nowIso, req.user!.id)) as Array<{
       id: number;
       username: string;
       display_name: string;
@@ -398,10 +404,10 @@ export function createAuthRouter(db: DatabaseSync): Router {
     res.json({ ok: true, revoked });
   });
 
-  // Primary admin creates a new admin-role account
+  // Primary admin creates a new portal account (admin or editor role)
   router.post('/security/users', requireAuth(db), (req: AuthedRequest, res) => {
     if (!isPrimaryAdmin(req.user)) {
-      res.status(403).json({ error: 'Only the primary admin account can create admin accounts.' });
+      res.status(403).json({ error: 'Only the primary admin account can create portal accounts.' });
       return;
     }
 
@@ -409,7 +415,14 @@ export function createAuthRouter(db: DatabaseSync): Router {
     const username = String(req.body?.username || '').trim().toLowerCase();
     const displayName = String(req.body?.display_name || '').trim() || username;
     const password = String(req.body?.password || '');
+    const roleRaw = String(req.body?.role || 'admin').trim().toLowerCase();
     const mfaRequired = Boolean(req.body?.mfa_required);
+
+    if (roleRaw !== 'admin' && roleRaw !== 'editor') {
+      res.status(400).json({ error: 'Role must be either "admin" or "editor".' });
+      return;
+    }
+    const role: 'admin' | 'editor' = roleRaw;
 
     if (!/^[a-z][a-z0-9._-]{2,31}$/.test(username)) {
       res.status(400).json({
@@ -440,16 +453,16 @@ export function createAuthRouter(db: DatabaseSync): Router {
     const info = db
       .prepare(
         `INSERT INTO users (username, display_name, password_hash, role, mfa_required, created_at)
-         VALUES (?, ?, ?, 'admin', ?, ?)`
+         VALUES (?, ?, ?, ?, ?, ?)`
       )
-      .run(username, displayName, hashPassword(password), mfaRequired ? 1 : 0, now);
+      .run(username, displayName, hashPassword(password), role, mfaRequired ? 1 : 0, now);
 
     res.status(201).json({
       account: {
         id: Number(info.lastInsertRowid),
         username,
         display_name: displayName,
-        role: 'admin',
+        role,
         mfa_enabled: false,
         mfa_required: mfaRequired,
         mfa_enabled_at: '',

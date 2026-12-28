@@ -116,13 +116,22 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             <h3 className="text-sm font-semibold text-[#181715]">Admin Role Hierarchy &amp; MFA Policy</h3>
             <ul className="list-disc space-y-2 pl-4 text-xs leading-relaxed text-[#4A4640]">
               <li>
-                <strong><code>admin</code> (Primary Administrator):</strong> Full CMS access plus exclusive authority to
-                <strong>create or delete</strong> other admin-role accounts and manage them (<strong>Force MFA</strong>,{' '}
-                <strong>Revoke 2FA</strong>, and <strong>Reset Password</strong>).
+                <strong><code>admin</code> (Primary Administrator):</strong> Full CMS access plus exclusive authority to{' '}
+                <strong>create or delete</strong> other portal accounts (<code>admin</code> or <code>editor</code>) and
+                manage them (<strong>Force MFA</strong>, <strong>Revoke 2FA</strong>, and{' '}
+                <strong>Reset Password</strong>).
               </li>
               <li>
-                <strong><code>sitemgr</code> (Site Manager):</strong> Full CMS access; manages its own password, MFA,
-                and active sessions. Cannot modify <code>admin</code> (<code>403 Forbidden</code>).
+                <strong><code>sitemgr</code> (Site Manager · <code>admin</code> role):</strong> Full CMS &amp;
+                operations access (including Registrations, Messages, Site Settings, Council Access &amp; Admin Docs);
+                manages its own password, MFA, and sessions. Cannot modify <code>admin</code> or other accounts (
+                <code>403 Forbidden</code>).
+              </li>
+              <li>
+                <strong><code>editor</code> (Content Editor · <code>editor</code> role):</strong> Scoped strictly to
+                day-to-day content operations (Dashboard, Posts, Pages, Categories &amp; Tags, Media Library, and
+                Public Announcements) plus own password/MFA. Blocked (<code>403</code>) from Site Settings, Member
+                Registrations, Contact Messages, Council Access, Internal Archive, and Admin Docs.
               </li>
               <li>
                 <strong>Authenticator Apps (RFC 6238 TOTP):</strong> Works with Google Authenticator, Microsoft
@@ -130,14 +139,11 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
                 (store offline or in a password manager).
               </li>
               <li>
-                <strong>Force MFA on <code>sitemgr</code>:</strong> When enabled by <code>admin</code>,{' '}
-                <code>sitemgr</code> is locked onto <code>/admin/security</code> (both UI and API) until 2FA is
-                enrolled, and cannot self-disable 2FA.
-              </li>
-              <li>
-                <strong>Lost Phone / Forgot Password for <code>sitemgr</code>:</strong> <code>admin</code> clicks{' '}
-                <strong>Revoke 2FA</strong> or <strong>Reset Password</strong> on <code>sitemgr</code>&apos;s row in{' '}
-                <strong>Security</strong> (clears all <code>sitemgr</code> sessions immediately).
+                <strong>Force MFA &amp; Lost-Phone Recovery:</strong> When <code>admin</code> enables{' '}
+                <strong>Force MFA</strong> on <code>sitemgr</code> or <code>editor</code>, that account is locked onto{' '}
+                <code>/admin/security</code> (UI + API) until 2FA is enrolled and cannot self-disable 2FA. If they lose
+                their phone or forget their password, <code>admin</code> clicks <strong>Revoke 2FA</strong> or{' '}
+                <strong>Reset Password</strong> in <strong>Security</strong> (immediately clears all their sessions).
               </li>
             </ul>
           </div>
@@ -168,10 +174,68 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
                 command="npm run admin:reset-mfa"
               />
               <CopyCommand
-                label="Optional: target sitemgr from server CLI:"
-                command="npm run admin:reset-password -- sitemgr TheirNewPassword123!"
+                label="Optional: target sitemgr or editor from server CLI:"
+                command="npm run admin:reset-password -- editor TheirNewPassword123!"
               />
             </div>
+          </div>
+        </div>
+
+        {/* Role Comparison Matrix */}
+        <div className="space-y-2.5 pt-1">
+          <h3 className="text-sm font-semibold text-[#181715]">
+            Role Permissions Comparison (<code>admin</code> vs <code>sitemgr</code> vs <code>editor</code>)
+          </h3>
+          <div className="overflow-x-auto rounded-xl border border-[#ECE6DD]">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#FAF8F5] text-[11px] font-semibold uppercase tracking-wide text-[#6B655D]">
+                <tr>
+                  <th className="px-3.5 py-2.5">Capability / Section</th>
+                  <th className="px-3.5 py-2.5">
+                    <code>admin</code> (Primary Admin)
+                  </th>
+                  <th className="px-3.5 py-2.5">
+                    <code>sitemgr</code> (<code>admin</code> role)
+                  </th>
+                  <th className="px-3.5 py-2.5">
+                    <code>editor</code> (<code>editor</code> role)
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F0ECE5]">
+                {[
+                  ['Dashboard (content & media stats)', 'Full', 'Full', 'Full'],
+                  ['Posts, Pages & Board Directory', 'Full CRUD + Pin / Reorder', 'Full CRUD + Pin / Reorder', 'Full CRUD + Pin / Reorder'],
+                  ['Categories & Tags', 'Full CRUD', 'Full CRUD', 'Full CRUD'],
+                  ['Media Library (images & videos)', 'Upload / Sync / Edit / Delete', 'Upload / Sync / Edit / Delete', 'Upload / Sync / Edit / Delete'],
+                  ['Announcements (Public Notices)', 'Full CRUD', 'Full CRUD', 'Full CRUD'],
+                  ['Announcements (Council Only)', 'Full CRUD', 'Full CRUD', 'Blocked (403)'],
+                  ['Site Settings & Email Allocation', 'Full', 'Full', 'Blocked (403)'],
+                  ['Member Registrations (private PII)', 'Full + CSV Export', 'Full + CSV Export', 'Blocked (403)'],
+                  ['Contact Messages & Email Backup', 'Full + SMTP / Resend', 'Full + SMTP / Resend', 'Blocked (403)'],
+                  ['Council Access & Internal Archive🔒', 'Full + Auto-Unlock', 'Full + Auto-Unlock', 'Blocked (403 / 401)'],
+                  ['Admin Docs Handbook', 'Full', 'Full', 'Hidden'],
+                  ['Own Password, 2FA & Sessions', 'Full', 'Full (unless Force MFA)', 'Full (unless Force MFA)'],
+                  ['Create / Delete Accounts, Force MFA, Reset Others', 'Yes (Exclusive)', 'No (403)', 'No (403)'],
+                  ['Lockout Recovery Method', 'Host CLI scripts', 'By admin in Security tab', 'By admin in Security tab'],
+                ].map(([cap, pAdmin, siteMgr, ed]) => (
+                  <tr key={cap} className="bg-white">
+                    <td className="px-3.5 py-2.5 font-medium text-[#181715]">{cap}</td>
+                    <td className="px-3.5 py-2.5 text-[#2E2B28]">{pAdmin}</td>
+                    <td className="px-3.5 py-2.5 text-[#4A4640]">{siteMgr}</td>
+                    <td
+                      className={`px-3.5 py-2.5 ${
+                        ed.startsWith('Blocked') || ed.startsWith('No') || ed === 'Hidden'
+                          ? 'font-medium text-[#9E181D]'
+                          : 'text-[#2E2B28]'
+                      }`}
+                    >
+                      {ed}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -405,7 +469,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
               {[
                 ['HOST / PORT', '127.0.0.1 / 4060', 'Server bind address and HTTP listening port'],
                 ['DB_PATH', './data/hunanweb.db', 'Optional custom SQLite database file path'],
-                ['ADMIN_PASSWORD / SITEMGR_PASSWORD', '(fresh seed only)', 'Bootstrap passwords when initializing a brand-new database'],
+                ['ADMIN_PASSWORD / SITEMGR_PASSWORD / EDITOR_PASSWORD', '(fresh seed only)', 'Bootstrap passwords when initializing a brand-new database'],
                 ['MAIL_PROVIDER', 'none | resend | gmail', 'Contact Us backup forwarding mode (none = SQLite inbox only)'],
                 ['MAIL_TO', 'info@hunan.ca', 'Destination email for forwarded Contact Us backup copies'],
                 ['MAIL_FROM', 'Western Canada Hunan Association <noreply@hunan.ca>', 'Sender header shown on forwarded backup emails'],

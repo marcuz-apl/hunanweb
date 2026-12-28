@@ -11,7 +11,7 @@ import {
   slugify,
   stripHtml,
 } from './db.js';
-import { ensureSiteMgrAccount, hashPassword } from './auth.js';
+import { ensureEditorAccount, ensureSiteMgrAccount, hashPassword } from './auth.js';
 import { sanitizeRichHtml } from './sanitize.js';
 import { generateAutoCoverSync } from './coverGenerator.js';
 
@@ -516,7 +516,7 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
 
   db.exec('BEGIN;');
   try {
-    // 1. Default admin users: admin & sitemgr (do not overwrite existing passwords on re-seed)
+    // 1. Default portal users: admin, sitemgr & editor (do not overwrite existing passwords on re-seed)
     const adminPassword = options.adminPassword || process.env.ADMIN_PASSWORD || 'hunan2026!';
     const existingAdmin = db.prepare('SELECT id FROM users WHERE username = ?').get('admin');
     if (!existingAdmin) {
@@ -525,6 +525,7 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
       ).run('admin', 'Association Admin', hashPassword(adminPassword), 'admin', new Date().toISOString());
     }
     ensureSiteMgrAccount(db, adminPassword);
+    ensureEditorAccount(db, adminPassword);
 
     // 2. Site settings
     const defaultSettings: Record<string, string> = {

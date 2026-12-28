@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
+import { requireAdminRole } from '../auth.js';
 
 const ALLOWED_SETTING_KEYS = new Set([
   'site_name',
@@ -52,7 +53,7 @@ export function createAdminSettingsRouter(db: DatabaseSync): Router {
     });
   });
 
-  router.get('/settings', (_req, res) => {
+  router.get('/settings', requireAdminRole, (_req, res) => {
     const rows = db.prepare('SELECT key, value FROM site_settings').all() as Array<{
       key: string;
       value: string;
@@ -65,7 +66,7 @@ export function createAdminSettingsRouter(db: DatabaseSync): Router {
     res.json({ settings });
   });
 
-  router.put('/settings', (req, res) => {
+  router.put('/settings', requireAdminRole, (req, res) => {
     const updates = (req.body?.settings || req.body || {}) as Record<string, unknown>;
     const upsert = db.prepare(
       'INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'

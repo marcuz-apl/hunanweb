@@ -34,20 +34,21 @@ const navItems: Array<{
   end: boolean;
   label: string;
   icon: typeof LayoutDashboard;
-  dividerBefore?: boolean;
+  group: 'content' | 'ops';
+  adminOnly?: boolean;
 }> = [
-  { to: '/admin', end: true, label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/admin/posts', end: false, label: 'Posts', icon: FileText },
-  { to: '/admin/pages', end: false, label: 'Pages', icon: FolderOpen },
-  { to: '/admin/taxonomies', end: false, label: 'Categories & Tags', icon: Tags },
-  { to: '/admin/media', end: false, label: 'Media Library', icon: ImageIcon },
-  { to: '/admin/settings', end: false, label: 'Site Settings', icon: Settings, dividerBefore: true },
-  { to: '/admin/security', end: false, label: 'Security', icon: KeyRound },
-  { to: '/admin/announcements', end: false, label: 'Announcements', icon: Megaphone },
-  { to: '/admin/registrations', end: false, label: 'Registrations', icon: UserPlus },
-  { to: '/admin/messages', end: false, label: 'Messages', icon: Mail },
-  { to: '/admin/council-access', end: false, label: 'Council Access', icon: ShieldCheck },
-  { to: '/admin/docs', end: false, label: 'Admin Docs', icon: BookOpen },
+  { to: '/admin', end: true, label: 'Dashboard', icon: LayoutDashboard, group: 'content' },
+  { to: '/admin/posts', end: false, label: 'Posts', icon: FileText, group: 'content' },
+  { to: '/admin/pages', end: false, label: 'Pages', icon: FolderOpen, group: 'content' },
+  { to: '/admin/taxonomies', end: false, label: 'Categories & Tags', icon: Tags, group: 'content' },
+  { to: '/admin/media', end: false, label: 'Media Library', icon: ImageIcon, group: 'content' },
+  { to: '/admin/settings', end: false, label: 'Site Settings', icon: Settings, group: 'ops', adminOnly: true },
+  { to: '/admin/security', end: false, label: 'Security', icon: KeyRound, group: 'ops' },
+  { to: '/admin/announcements', end: false, label: 'Announcements', icon: Megaphone, group: 'ops' },
+  { to: '/admin/registrations', end: false, label: 'Registrations', icon: UserPlus, group: 'ops', adminOnly: true },
+  { to: '/admin/messages', end: false, label: 'Messages', icon: Mail, group: 'ops', adminOnly: true },
+  { to: '/admin/council-access', end: false, label: 'Council Access', icon: ShieldCheck, group: 'ops', adminOnly: true },
+  { to: '/admin/docs', end: false, label: 'Admin Docs', icon: BookOpen, group: 'ops', adminOnly: true },
 ];
 
 export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
@@ -55,6 +56,9 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
   const [sessionExpired, setSessionExpired] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [siteMeta, setSiteMeta] = useState<Pick<SiteData, 'version' | 'stats' | 'settings'> | null>(null);
+  const isAdminRole = user.role === 'admin';
+  const visibleNavItems = navItems.filter((item) => !item.adminOnly || isAdminRole);
+  const firstOpsIndex = visibleNavItems.findIndex((item) => item.group === 'ops');
 
   useEffect(() => {
     api
@@ -86,15 +90,17 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
             alt="Western Canada Hunan Association"
             className="h-11 w-auto self-start rounded-md object-contain ring-1 ring-black/10"
           />
-          <div className="text-[11px] font-medium text-[#7B746B] truncate">CMS Admin · {user.display_name}</div>
+          <div className="text-[11px] font-medium text-[#7B746B] truncate">
+            {isAdminRole ? 'CMS Admin' : 'CMS Editor'} · {user.display_name}
+          </div>
         </div>
 
         <nav className="flex-1 space-y-1 p-3">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item, idx) => {
             const Icon = item.icon;
             return (
               <div key={item.to}>
-                {item.dividerBefore && <div className="my-2.5 border-t border-[#E5E0D8]" />}
+                {idx === firstOpsIndex && <div className="my-2.5 border-t border-[#E5E0D8]" />}
                 <NavLink to={item.to} end={item.end} className={linkClass}>
                   <Icon className="h-4 w-4 shrink-0" />
                   {item.label}
@@ -151,11 +157,11 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
               </button>
             </div>
             <nav className="flex-1 space-y-1 p-3">
-              {navItems.map((item) => {
+              {visibleNavItems.map((item, idx) => {
                 const Icon = item.icon;
                 return (
                   <div key={item.to}>
-                    {item.dividerBefore && <div className="my-2.5 border-t border-[#E5E0D8]" />}
+                    {idx === firstOpsIndex && <div className="my-2.5 border-t border-[#E5E0D8]" />}
                     <NavLink
                       to={item.to}
                       end={item.end}

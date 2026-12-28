@@ -420,6 +420,7 @@ export const api = {
     username: string;
     display_name: string;
     password: string;
+    role?: 'admin' | 'editor';
     mfa_required?: boolean;
     currentPassword: string;
   }) =>

@@ -144,6 +144,28 @@ export function ensureSiteMgrAccount(db: DatabaseSync, defaultPassword?: string)
   ).run('sitemgr', 'Site Manager', hashPassword(pw), 'admin', new Date().toISOString());
 }
 
+export function ensureEditorAccount(db: DatabaseSync, defaultPassword?: string): void {
+  const existing = db.prepare('SELECT id FROM users WHERE username = ?').get('editor');
+  if (existing) return;
+  const pw =
+    defaultPassword ||
+    process.env.EDITOR_PASSWORD ||
+    process.env.SITEMGR_PASSWORD ||
+    process.env.ADMIN_PASSWORD ||
+    'hunan2026!';
+  db.prepare(
+    'INSERT INTO users (username, display_name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)'
+  ).run('editor', 'Content Editor', hashPassword(pw), 'editor', new Date().toISOString());
+}
+
+export function requireAdminRole(req: AuthedRequest, res: Response, next: NextFunction): void {
+  if (!req.user || req.user.role !== 'admin') {
+    res.status(403).json({ error: 'Administrator privileges required for this section.' });
+    return;
+  }
+  next();
+}
+
 export function requireAuth(db: DatabaseSync, opts?: { allowPendingMfa?: boolean }) {
   return (req: AuthedRequest, res: Response, next: NextFunction): void => {
     const token = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
@@ -204,7 +226,7 @@ export function deleteCouncilSession(db: DatabaseSync, token: string | undefined
 export function hasCouncilAccess(db: DatabaseSync, req: Request): { authorized: boolean; isAdmin: boolean; email: string | null } {
   const adminToken = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
   const adminUser = getSessionUser(db, adminToken);
-  if (adminUser) {
+  if (adminUser && adminUser.role === 'admin') {
     return { authorized: true, isAdmin: true, email: adminUser.username };
   }
   const councilToken = req.cookies?.[COUNCIL_COOKIE_NAME] as string | undefined;

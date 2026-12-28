@@ -568,4 +568,137 @@ describe('Association modules: Council cards, Member Registrations, and Council 
       assert.equal(del.status, 200);
     }
   });
+
+  it('enforces scoped Content Editor (editor) RBAC across content, admin-only, and Council endpoints', async () => {
+    // 1. Seeded `editor` account signs in with role = 'editor'
+    const edLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'editor', password: 'admin-test-password' }),
+    });
+    assert.equal(edLogin.status, 200);
+    const edLoginData = (await edLogin.json()) as { user: { username: string; role: string } };
+    assert.equal(edLoginData.user.username, 'editor');
+    assert.equal(edLoginData.user.role, 'editor');
+    const editorCookie = (edLogin.headers.get('set-cookie') || '').split(';')[0];
+    assert.ok(editorCookie.startsWith('hunan_session='));
+
+    // 2. Editor CAN access day-to-day content endpoints
+    assert.equal((await fetch(`${baseUrl}/api/admin/stats`, { headers: { Cookie: editorCookie } })).status, 200);
+    assert.equal((await fetch(`${baseUrl}/api/admin/posts`, { headers: { Cookie: editorCookie } })).status, 200);
+    assert.equal((await fetch(`${baseUrl}/api/admin/media`, { headers: { Cookie: editorCookie } })).status, 200);
+    assert.equal((await fetch(`${baseUrl}/api/admin/categories`, { headers: { Cookie: editorCookie } })).status, 200);
+    assert.equal((await fetch(`${baseUrl}/api/admin/council-terms`, { headers: { Cookie: editorCookie } })).status, 200);
+
+    // 3. Editor security overview returns ONLY its own account row
+    const secRes = await fetch(`${baseUrl}/api/auth/security`, { headers: { Cookie: editorCookie } });
+    assert.equal(secRes.status, 200);
+    const secData = (await secRes.json()) as {
+      canManageOtherAdmins: boolean;
+      accounts: Array<{ username: string; role: string }>;
+    };
+    assert.equal(secData.canManageOtherAdmins, false);
+    assert.equal(secData.accounts.length, 1);
+    assert.equal(secData.accounts[0].username, 'editor');
+
+    // 4. Editor is BLOCKED (403) from admin-only sections
+    assert.equal((await fetch(`${baseUrl}/api/admin/settings`, { headers: { Cookie: editorCookie } })).status, 403);
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/admin/settings`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Cookie: editorCookie },
+          body: JSON.stringify({ settings: { site_name: 'Hacked' } }),
+        })
+      ).status,
+      403
+    );
+    assert.equal((await fetch(`${baseUrl}/api/admin/registrations`, { headers: { Cookie: editorCookie } })).status, 403);
+    assert.equal((await fetch(`${baseUrl}/api/admin/messages`, { headers: { Cookie: editorCookie } })).status, 403);
+    assert.equal((await fetch(`${baseUrl}/api/admin/council-access`, { headers: { Cookie: editorCookie } })).status, 403);
+
+    // 5. Editor does NOT auto-unlock confidential Council Portal docs
+    const edDoc = await fetch(`${baseUrl}/media/docs/drive/1_Reg-n-Annual-Return/secret.pdf`, {
+      headers: { Cookie: editorCookie },
+    });
+    assert.equal(edDoc.status, 401);
+
+    // 6. Editor can manage Public announcements, but CANNOT create/see/modify Council Only announcements
+    const edCouncilAttempt = await fetch(`${baseUrl}/api/admin/announcements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: editorCookie },
+      body: JSON.stringify({ category: 'meeting', audience: 'council', title: 'Forbidden Council Note' }),
+    });
+    assert.equal(edCouncilAttempt.status, 403);
+
+    const adminCouncil = await fetch(`${baseUrl}/api/admin/announcements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ category: 'meeting', audience: 'council', title: 'Private Council Note' }),
+    });
+    assert.equal(adminCouncil.status, 201);
+    const adminCouncilId = ((await adminCouncil.json()) as { item: { id: number } }).item.id;
+
+    const edPubCreate = await fetch(`${baseUrl}/api/admin/announcements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: editorCookie },
+      body: JSON.stringify({ category: 'event', audience: 'public', title: 'Editor Public Event' }),
+    });
+    assert.equal(edPubCreate.status, 201);
+    const edPubId = ((await edPubCreate.json()) as { item: { id: number } }).item.id;
+
+    const edList = (await (
+      await fetch(`${baseUrl}/api/admin/announcements`, { headers: { Cookie: editorCookie } })
+    ).json()) as { items: Array<{ id: number; audience: string }> };
+    assert.ok(edList.items.some((i) => i.id === edPubId));
+    assert.ok(!edList.items.some((i) => i.id === adminCouncilId));
+
+    assert.equal(
+      (await fetch(`${baseUrl}/api/admin/announcements/${adminCouncilId}`, {
+        method: 'DELETE',
+        headers: { Cookie: editorCookie },
+      })).status,
+      403
+    );
+
+    // Cleanup announcements
+    assert.equal(
+      (await fetch(`${baseUrl}/api/admin/announcements/${edPubId}`, {
+        method: 'DELETE',
+        headers: { Cookie: editorCookie },
+      })).status,
+      200
+    );
+    assert.equal(
+      (await fetch(`${baseUrl}/api/admin/announcements/${adminCouncilId}`, {
+        method: 'DELETE',
+        headers: { Cookie: adminCookie },
+      })).status,
+      200
+    );
+
+    // 7. Primary admin can create another `editor` role account and delete it
+    const createEd = await fetch(`${baseUrl}/api/auth/security/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        username: 'press_ed',
+        display_name: 'Press Editor',
+        role: 'editor',
+        password: 'PressPassword123!',
+        mfa_required: false,
+        currentPassword: 'admin-test-password',
+      }),
+    });
+    assert.equal(createEd.status, 201);
+    const createdAccount = ((await createEd.json()) as { account: { id: number; role: string } }).account;
+    assert.equal(createdAccount.role, 'editor');
+
+    const delEd = await fetch(`${baseUrl}/api/auth/security/users/${createdAccount.id}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ currentPassword: 'admin-test-password' }),
+    });
+    assert.equal(delEd.status, 200);
+  });
 });

@@ -86,7 +86,7 @@ function getScheduleStatus(item: Announcement): { label: string; cls: string } {
   return { label: 'Live Now', cls: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80' };
 }
 
-export function AnnouncementsAdminPage() {
+export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
   const [items, setItems] = useState<Announcement[]>([]);
   const [counts, setCounts] = useState({ all: 0, live: 0, banner: 0, council: 0 });
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -226,12 +226,14 @@ export function AnnouncementsAdminPage() {
       </div>
 
       {/* Summary Strip */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={`grid gap-4 sm:grid-cols-2 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         {[
           { label: 'Total Announcements', val: counts.all, icon: Megaphone, accent: 'text-[#181715]' },
           { label: 'Live in Header Bell', val: counts.live, icon: Bell, accent: 'text-emerald-700' },
           { label: 'Pinned as Top Banner', val: counts.banner, icon: Pin, accent: 'text-[#C42026]' },
-          { label: 'Council Only', val: counts.council, icon: Lock, accent: 'text-amber-800' },
+          ...(isAdmin
+            ? [{ label: 'Council Only', val: counts.council, icon: Lock, accent: 'text-amber-800' }]
+            : []),
         ].map((card) => {
           const Icon = card.icon;
           return (
@@ -277,20 +279,22 @@ export function AnnouncementsAdminPage() {
             </button>
           ))}
 
-          <select
-            aria-label="Filter by audience"
-            value={audienceFilter}
-            onChange={(e) => setAudienceFilter(e.target.value)}
-            className={`rounded-full border px-3.5 py-1.5 text-xs font-medium cursor-pointer focus:outline-none ${
-              audienceFilter
-                ? 'border-[#C42026] bg-[#FDF2F2] text-[#C42026]'
-                : 'border-[#E2DCD2] bg-white text-[#3A3733] hover:border-[#181715]'
-            }`}
-          >
-            <option value="">All Audiences</option>
-            <option value="public">Public</option>
-            <option value="council">Council Only</option>
-          </select>
+          {isAdmin && (
+            <select
+              aria-label="Filter by audience"
+              value={audienceFilter}
+              onChange={(e) => setAudienceFilter(e.target.value)}
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium cursor-pointer focus:outline-none ${
+                audienceFilter
+                  ? 'border-[#C42026] bg-[#FDF2F2] text-[#C42026]'
+                  : 'border-[#E2DCD2] bg-white text-[#3A3733] hover:border-[#181715]'
+              }`}
+            >
+              <option value="">All Audiences</option>
+              <option value="public">Public</option>
+              <option value="council">Council Only</option>
+            </select>
+          )}
         </div>
 
         <div className="relative w-full max-w-xs">
@@ -508,14 +512,17 @@ export function AnnouncementsAdminPage() {
                 <div>
                   <label className="block text-xs font-medium text-[#4A4640]">Audience *</label>
                   <select
-                    value={form.audience}
+                    value={isAdmin ? form.audience : 'public'}
+                    disabled={!isAdmin}
                     onChange={(e) => setForm({ ...form, audience: e.target.value as AnnouncementAudience })}
-                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm disabled:opacity-75"
                   >
                     <option value="public">Public (Visible to all website visitors)</option>
-                    <option value="council">Council Only (Logged-in Admins &amp; Council Portal members)</option>
+                    {isAdmin && (
+                      <option value="council">Council Only (Logged-in Admins &amp; Council Portal members)</option>
+                    )}
                   </select>
-                  {form.category === 'meeting' && form.audience === 'public' && (
+                  {isAdmin && form.category === 'meeting' && form.audience === 'public' && (
                     <p className="mt-1 text-[11px] text-amber-700">
                       Tip: Switch Audience to <strong>Council Only</strong> if this meeting includes private Zoom links or board notes.
                     </p>

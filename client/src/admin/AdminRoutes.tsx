@@ -59,6 +59,7 @@ export default function AdminRoutes() {
   };
 
   const mustEnrollMfa = Boolean(user.mfa_required && !user.mfa_enabled);
+  const isAdminRole = user.role === 'admin';
 
   return (
     <Routes>
@@ -78,16 +79,20 @@ export default function AdminRoutes() {
             <Route path="pages" element={<PostsListPage type="page" />} />
             <Route path="pages/new" element={<PostEditorPage type="page" />} />
             <Route path="pages/:id/edit" element={<PostEditorPage type="page" />} />
-            <Route path="announcements" element={<AnnouncementsAdminPage />} />
-            <Route path="council" element={<CouncilAdminPage />} />
-            <Route path="registrations" element={<RegistrationsAdminPage />} />
-            <Route path="messages" element={<MessagesAdminPage />} />
-            <Route path="council-access" element={<CouncilAccessAdminPage />} />
+            <Route path="announcements" element={<AnnouncementsAdminPage isAdmin={isAdminRole} />} />
             <Route path="media" element={<MediaLibraryPage />} />
             <Route path="taxonomies" element={<TaxonomiesPage />} />
-            <Route path="settings" element={<SettingsPage />} />
             <Route path="security" element={<SecurityPage user={user} onUserRefresh={refreshUser} />} />
-            <Route path="docs" element={<AdminDocsPage user={user} />} />
+            {isAdminRole && (
+              <>
+                <Route path="council" element={<CouncilAdminPage />} />
+                <Route path="registrations" element={<RegistrationsAdminPage />} />
+                <Route path="messages" element={<MessagesAdminPage />} />
+                <Route path="council-access" element={<CouncilAccessAdminPage />} />
+                <Route path="settings" element={<SettingsPage />} />
+                <Route path="docs" element={<AdminDocsPage user={user} />} />
+              </>
+            )}
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </>
         )}

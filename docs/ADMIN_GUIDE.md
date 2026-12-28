@@ -1,15 +1,35 @@
 # Western Canada Hunan Association (HAWC) — Admin Operations Handbook
 
-> **Audience:** Authorized Site Administrators (`admin`, `sitemgr`, and any admin-role accounts).
+> **Audience:** Authorized Site Administrators (`admin`, `sitemgr`, and any `admin`-role accounts). Content Editors (`editor` role) operate strictly on Posts, Pages, Categories & Tags, Media Library, and Public Announcements.
 > **Repository Privacy:** `marcuz-apl/hunanweb` is a **private** repository. Never commit `.env`, `data/*.db-wal`, `data/*.db-shm`, `media/images/`, `media/docs/`, or `media/video/` to Git.
 
 ---
 
-## 1. Security, Admin Accounts & Emergency Recovery
+## 1. Security, Portal Accounts & Emergency Recovery
 
 ### Account Hierarchy
-- **`admin` (Primary Administrator):** Full CMS access **plus** exclusive control to **create/delete** additional admin-role accounts and manage them (**Force MFA**, **Revoke 2FA**, **Reset Password**).
-- **`sitemgr` (Site Manager) & Additional Admin Accounts:** Full CMS access (`admin` role) and manage their own password, own MFA, and own sessions. Cannot modify `admin` or other admin accounts.
+- **`admin` (Primary Administrator):** Full CMS access **plus** exclusive control to **create/delete** additional portal accounts (`admin` or `editor` role) and manage them (**Force MFA**, **Revoke 2FA**, **Reset Password**).
+- **`sitemgr` (Site Manager · `admin` role):** Full CMS & operations access (including Site Settings, Member Registrations, Contact Messages, Council Access, Internal Archive, and Admin Docs); manages its own password, own MFA, and own sessions. Cannot modify `admin` or other accounts (`403 Forbidden`).
+- **`editor` (Content Editor · `editor` role):** Scoped strictly to day-to-day content operations (Dashboard, Posts, Pages, Categories & Tags, Media Library, and Public Announcements) plus own password/MFA/sessions. Blocked (`403 Forbidden`) from Site Settings, Member Registrations, Contact Messages, Council Access, `Council Only` announcements, Internal Archive documents, and Admin Docs.
+
+### Role Permissions Comparison (`admin` vs `sitemgr` vs `editor`)
+
+| Capability / Section | `admin` (Primary Admin) | `sitemgr` (`admin` role) | `editor` (`editor` role) |
+| :--- | :--- | :--- | :--- |
+| **Dashboard (content & media stats)** | Full | Full | Full |
+| **Posts, Pages & Board Directory** | Full CRUD + Pin / Reorder | Full CRUD + Pin / Reorder | Full CRUD + Pin / Reorder |
+| **Categories & Tags** | Full CRUD | Full CRUD | Full CRUD |
+| **Media Library (images & videos)** | Upload / Sync / Edit / Delete | Upload / Sync / Edit / Delete | Upload / Sync / Edit / Delete |
+| **Announcements (Public Notices)** | Full CRUD | Full CRUD | Full CRUD |
+| **Announcements (Council Only)** | Full CRUD | Full CRUD | **Blocked (`403`)** |
+| **Site Settings & Email Allocation** | Full | Full | **Blocked (`403`)** |
+| **Member Registrations (private PII)** | Full + CSV Export | Full + CSV Export | **Blocked (`403`)** |
+| **Contact Messages & Email Backup** | Full + SMTP / Resend | Full + SMTP / Resend | **Blocked (`403`)** |
+| **Council Access & Internal Archive🔒** | Full + Auto-Unlock | Full + Auto-Unlock | **Blocked (`403` / `401`)** |
+| **Admin Docs Handbook** | Full | Full | **Hidden** |
+| **Own Password, 2FA & Sessions** | Full | Full (unless Force MFA) | Full (unless Force MFA) |
+| **Create / Delete Accounts, Force MFA, Reset Others** | **Yes (Exclusive)** | No (`403`) | No (`403`) |
+| **Lockout Recovery Method** | Host CLI scripts | By `admin` in Security tab | By `admin` in Security tab |
 
 ### TOTP Multi-Factor Authentication (MFA)
 - Compatible with **Google Authenticator**, **Microsoft Authenticator**, **Apple Passwords**, and **1Password**.
@@ -117,6 +137,7 @@ Copy-Item .env.example .env
 | `DB_PATH` | `./data/hunanweb.db` | Optional custom SQLite database file path |
 | `ADMIN_PASSWORD` | *(initial seed only)* | Initial password for `admin` on fresh DB creation |
 | `SITEMGR_PASSWORD` | *(initial seed only)* | Initial password for `sitemgr` on fresh DB creation |
+| `EDITOR_PASSWORD` | *(initial seed only)* | Initial password for `editor` on fresh DB creation |
 | `MAIL_PROVIDER` | `none` \| `resend` \| `gmail` | Contact Us backup forwarding mode (`none` = SQLite only) |
 | `MAIL_TO` | `info@hunan.ca` | Destination inbox for forwarded Contact Us copies |
 | `MAIL_FROM` | `Western Canada Hunan Association <noreply@hunan.ca>` | Sender header for forwarded emails |
