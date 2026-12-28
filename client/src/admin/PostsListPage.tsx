@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { ExternalLink, FilePlus2, Pencil, Search, Star, Trash2 } from 'lucide-react';
+import { ExternalLink, FilePlus2, Filter, Pencil, Search, Star, Trash2, X } from 'lucide-react';
 import { api, formatDate, postPath, type PostSummary, type Taxonomy } from '../lib/api';
 
 interface PostsListPageProps {
@@ -19,12 +19,15 @@ export function PostsListPage({ type }: PostsListPageProps) {
   const [items, setItems] = useState<PostSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  const [statusCounts, setStatusCounts] = useState({ all: 0, published: 0, draft: 0, archived: 0 });
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
   const [categories, setCategories] = useState<Taxonomy[]>([]);
   const [loading, setLoading] = useState(true);
 
   const base = type === 'page' ? '/admin/pages' : '/admin/posts';
   const label = type === 'page' ? 'Pages' : 'Posts';
   const currentListUrl = `${location.pathname}${location.search}`;
+  const hasActiveFilters = Boolean(status || category || q.trim());
 
   const updateQuery = (updates: Record<string, string | number | null>) => {
     const next = new URLSearchParams(searchParams);
@@ -60,6 +63,8 @@ export function PostsListPage({ type }: PostsListPageProps) {
       setItems(res.items);
       setTotal(res.total);
       setTotalPages(res.totalPages);
+      if (res.statusCounts) setStatusCounts(res.statusCounts);
+      if (res.categoryCounts) setCategoryCounts(res.categoryCounts);
       if (page > res.totalPages && res.totalPages >= 1) {
         updateQuery({ page: res.totalPages });
       }
@@ -89,12 +94,18 @@ export function PostsListPage({ type }: PostsListPageProps) {
     load();
   };
 
+  const visibleCategories = categories.filter(
+    (c) => (categoryCounts[c.slug] ?? c.post_count ?? 0) > 0 || category === c.slug
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-editorial text-3xl font-semibold text-[#181715]">{label}</h1>
-          <p className="mt-1 text-sm text-[#6B655D] tabular-nums">{total} total {label.toLowerCase()}</p>
+          <p className="mt-1 text-sm text-[#6B655D] tabular-nums">
+            {total} {hasActiveFilters ? 'matching' : 'total'} {label.toLowerCase()}
+          </p>
         </div>
         <Link
           to={`${base}/new`}
@@ -106,42 +117,61 @@ export function PostsListPage({ type }: PostsListPageProps) {
         </Link>
       </div>
 
-      {/* Filters */}
+      {/* Top Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {[
-            { val: '', label: 'All' },
-            { val: 'published', label: 'Published' },
-            { val: 'draft', label: 'Drafts' },
-            { val: 'archived', label: 'Archived' },
+            { val: '', label: 'All', count: statusCounts.all },
+            { val: 'published', label: 'Published', count: statusCounts.published },
+            { val: 'draft', label: 'Drafts', count: statusCounts.draft },
+            { val: 'archived', label: 'Archived', count: statusCounts.archived },
           ].map((tab) => (
             <button
               key={tab.label}
               type="button"
               onClick={() => updateQuery({ status: tab.val || null, page: null })}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer tabular-nums transition-colors ${
                 status === tab.val
                   ? 'bg-[#181715] text-white'
                   : 'border border-[#E2DCD2] bg-white text-[#4A4640] hover:border-[#181715]'
               }`}
             >
-              {tab.label}
+              {tab.label} ({tab.count})
             </button>
           ))}
 
-          {type === 'post' && categories.length > 0 && (
+          {type === 'post' && visibleCategories.length > 0 && (
             <select
+              aria-label="Filter by category"
               value={category}
               onChange={(e) => updateQuery({ category: e.target.value || null, page: null })}
-              className="rounded-full border border-[#E2DCD2] bg-white px-3.5 py-1.5 text-xs text-[#3A3733]"
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium cursor-pointer focus:outline-none ${
+                category
+                  ? 'border-[#C42026] bg-[#FDF2F2] text-[#C42026]'
+                  : 'border-[#E2DCD2] bg-white text-[#3A3733] hover:border-[#181715]'
+              }`}
             >
               <option value="">All Categories</option>
-              {categories.map((c) => (
+              {visibleCategories.map((c) => (
                 <option key={c.id} value={c.slug}>
-                  {c.name}
+                  {c.name} ({categoryCounts[c.slug] ?? c.post_count ?? 0})
                 </option>
               ))}
+              {(categoryCounts.__none__ ?? 0) > 0 && (
+                <option value="__none__">No Category ({categoryCounts.__none__})</option>
+              )}
             </select>
+          )}
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => updateQuery({ status: null, category: null, q: null, page: null })}
+              className="inline-flex items-center gap-1 rounded-full border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#5E5952] hover:border-[#C42026] hover:text-[#C42026] cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+              Clear Filters
+            </button>
           )}
         </div>
 
@@ -152,8 +182,18 @@ export function PostsListPage({ type }: PostsListPageProps) {
             value={q}
             onChange={(e) => updateQuery({ q: e.target.value || null, page: null })}
             placeholder={`Search ${label.toLowerCase()}...`}
-            className="w-full rounded-xl border border-[#DDD7CE] bg-white py-2 pr-3 pl-9 text-sm focus:border-[#C42026] focus:outline-none"
+            className="w-full rounded-xl border border-[#DDD7CE] bg-white py-2 pr-8 pl-9 text-sm focus:border-[#C42026] focus:outline-none"
           />
+          {q && (
+            <button
+              type="button"
+              onClick={() => updateQuery({ q: null, page: null })}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#8A8379] hover:text-[#181715] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -181,7 +221,7 @@ export function PostsListPage({ type }: PostsListPageProps) {
         </div>
       )}
 
-      {/* Table */}
+      {/* Table with Inline Column Filters on Categories & Status */}
       <div className="overflow-hidden rounded-2xl border border-[#E5E0D8] bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -189,8 +229,53 @@ export function PostsListPage({ type }: PostsListPageProps) {
               <tr>
                 {type === 'post' && <th className="w-10 px-4 py-3 text-center">Pin</th>}
                 <th className="px-4 py-3">Title</th>
-                {type === 'post' && <th className="px-4 py-3">Categories</th>}
-                <th className="px-4 py-3">Status</th>
+                {type === 'post' && (
+                  <th className="px-4 py-2.5">
+                    <div className="flex items-center gap-1.5">
+                      <Filter className={`h-3.5 w-3.5 shrink-0 ${category ? 'text-[#C42026]' : 'text-[#8A8379]'}`} />
+                      <select
+                        aria-label="Filter table by category"
+                        value={category}
+                        onChange={(e) => updateQuery({ category: e.target.value || null, page: null })}
+                        className={`rounded-lg border px-2 py-1 text-xs font-semibold normal-case cursor-pointer focus:outline-none ${
+                          category
+                            ? 'border-[#C42026] bg-[#FDF2F2] text-[#C42026]'
+                            : 'border-[#E2DCD2] bg-white text-[#4A4640] hover:border-[#181715]'
+                        }`}
+                      >
+                        <option value="">Categories: All</option>
+                        {visibleCategories.map((c) => (
+                          <option key={c.id} value={c.slug}>
+                            {c.name} ({categoryCounts[c.slug] ?? c.post_count ?? 0})
+                          </option>
+                        ))}
+                        {(categoryCounts.__none__ ?? 0) > 0 && (
+                          <option value="__none__">No Category ({categoryCounts.__none__})</option>
+                        )}
+                      </select>
+                    </div>
+                  </th>
+                )}
+                <th className="px-4 py-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <Filter className={`h-3.5 w-3.5 shrink-0 ${status ? 'text-[#C42026]' : 'text-[#8A8379]'}`} />
+                    <select
+                      aria-label="Filter table by status"
+                      value={status}
+                      onChange={(e) => updateQuery({ status: e.target.value || null, page: null })}
+                      className={`rounded-lg border px-2 py-1 text-xs font-semibold normal-case cursor-pointer focus:outline-none ${
+                        status
+                          ? 'border-[#C42026] bg-[#FDF2F2] text-[#C42026]'
+                          : 'border-[#E2DCD2] bg-white text-[#4A4640] hover:border-[#181715]'
+                      }`}
+                    >
+                      <option value="">Status: All ({statusCounts.all})</option>
+                      <option value="published">Published ({statusCounts.published})</option>
+                      <option value="draft">Draft ({statusCounts.draft})</option>
+                      <option value="archived">Archived ({statusCounts.archived})</option>
+                    </select>
+                  </div>
+                </th>
                 <th className="px-4 py-3">Published</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -236,34 +321,55 @@ export function PostsListPage({ type }: PostsListPageProps) {
                         >
                           {item.title}
                         </Link>
-                        <div className="text-xs text-[#8A8379] truncate max-w-md">/{item.slug}</div>
+                        <div className="text-xs text-[#8A8379] truncate max-w-xl">/{item.slug}</div>
                       </td>
                       {type === 'post' && (
                         <td className="px-4 py-3">
                           <div className="flex flex-wrap gap-1">
-                            {item.categories.map((c) => (
-                              <span
-                                key={c.id}
-                                className="rounded-full bg-[#F3EFE9] px-2 py-0.5 text-[11px] text-[#5E5952]"
-                              >
-                                {c.name}
-                              </span>
-                            ))}
+                            {item.categories.map((c) => {
+                              const isActiveCat = category === c.slug;
+                              return (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  onClick={() =>
+                                    updateQuery({ category: isActiveCat ? null : c.slug, page: null })
+                                  }
+                                  title={isActiveCat ? 'Clear category filter' : `Filter by ${c.name}`}
+                                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                                    isActiveCat
+                                      ? 'bg-[#C42026] text-white'
+                                      : 'bg-[#F3EFE9] text-[#5E5952] hover:bg-[#E7E0D6] hover:text-[#181715]'
+                                  }`}
+                                >
+                                  {c.name}
+                                </button>
+                              );
+                            })}
                           </div>
                         </td>
                       )}
                       <td className="px-4 py-3">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQuery({ status: status === item.status ? null : item.status, page: null })
+                          }
+                          title={
+                            status === item.status
+                              ? 'Clear status filter'
+                              : `Filter by status: ${item.status}`
+                          }
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize transition-colors cursor-pointer ${
                             item.status === 'published'
-                              ? 'bg-emerald-50 text-emerald-700'
+                              ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                               : item.status === 'draft'
-                                ? 'bg-amber-50 text-amber-700'
-                                : 'bg-stone-100 text-stone-600'
-                          }`}
+                                ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                          } ${status === item.status ? 'ring-1 ring-[#C42026]' : ''}`}
                         >
                           {item.status}
-                        </span>
+                        </button>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-xs text-[#5E5952] tabular-nums">
                         {formatDate(item.published_at)}

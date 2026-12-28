@@ -9,9 +9,10 @@ export function createAdminTaxonomiesRouter(db: DatabaseSync): Router {
   router.get('/categories', (_req, res) => {
     const items = db
       .prepare(
-        `SELECT c.id, c.name, c.slug, c.description, COUNT(pc.post_id) AS post_count
+        `SELECT c.id, c.name, c.slug, c.description, COUNT(p.id) AS post_count
          FROM categories c
          LEFT JOIN post_categories pc ON pc.category_id = c.id
+         LEFT JOIN posts p ON p.id = pc.post_id AND p.type = 'post'
          GROUP BY c.id
          ORDER BY c.name ASC`
       )

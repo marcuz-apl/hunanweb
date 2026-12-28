@@ -379,7 +379,12 @@ export const api = {
     for (const [k, v] of Object.entries(params)) {
       if (v !== undefined && v !== '') qs.set(k, String(v));
     }
-    return request<Paginated<PostSummary>>(`/api/admin/posts?${qs.toString()}`);
+    return request<
+      Paginated<PostSummary> & {
+        statusCounts?: { all: number; published: number; draft: number; archived: number };
+        categoryCounts?: Record<string, number>;
+      }
+    >(`/api/admin/posts?${qs.toString()}`);
   },
   getAdminPost: (id: number | string) => request<{ post: PostDetail }>(`/api/admin/posts/${id}`),
   createAdminPost: (payload: Record<string, unknown>) =>

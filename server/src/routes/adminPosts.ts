@@ -65,26 +65,85 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
     const where: string[] = ['p.type = ?'];
     const params: Array<string | number> = [type];
 
+    // Base filters without status (for live status facet counts)
+    const whereNoStatus: string[] = ['p.type = ?'];
+    const paramsNoStatus: Array<string | number> = [type];
+
+    // Base filters without category (for live category facet counts)
+    const whereNoCategory: string[] = ['p.type = ?'];
+    const paramsNoCategory: Array<string | number> = [type];
+
     if (status && ['published', 'draft', 'archived'].includes(status)) {
       where.push('p.status = ?');
       params.push(status);
+      whereNoCategory.push('p.status = ?');
+      paramsNoCategory.push(status);
     }
-    if (category) {
-      where.push(
-        'EXISTS (SELECT 1 FROM post_categories pc JOIN categories c ON c.id = pc.category_id WHERE pc.post_id = p.id AND c.slug = ?)'
-      );
+    if (category === '__none__') {
+      const noCatClause = 'NOT EXISTS (SELECT 1 FROM post_categories pc WHERE pc.post_id = p.id)';
+      where.push(noCatClause);
+      whereNoStatus.push(noCatClause);
+    } else if (category) {
+      const catClause =
+        'EXISTS (SELECT 1 FROM post_categories pc JOIN categories c ON c.id = pc.category_id WHERE pc.post_id = p.id AND c.slug = ?)';
+      where.push(catClause);
       params.push(category);
+      whereNoStatus.push(catClause);
+      paramsNoStatus.push(category);
     }
     if (q) {
       const like = `%${q}%`;
-      where.push('(p.title LIKE ? OR p.slug LIKE ? OR p.plain_text LIKE ?)');
+      const qClause = '(p.title LIKE ? OR p.slug LIKE ? OR p.plain_text LIKE ?)';
+      where.push(qClause);
       params.push(like, like, like);
+      whereNoStatus.push(qClause);
+      paramsNoStatus.push(like, like, like);
+      whereNoCategory.push(qClause);
+      paramsNoCategory.push(like, like, like);
     }
 
     const whereSql = where.join(' AND ');
     const total = Number(
       (db.prepare(`SELECT COUNT(*) AS c FROM posts p WHERE ${whereSql}`).get(...params) as { c: number }).c
     );
+
+    const statusRows = db
+      .prepare(
+        `SELECT p.status, COUNT(*) AS c FROM posts p WHERE ${whereNoStatus.join(' AND ')} GROUP BY p.status`
+      )
+      .all(...paramsNoStatus) as Array<{ status: string; c: number }>;
+    const statusCounts = { all: 0, published: 0, draft: 0, archived: 0 };
+    for (const r of statusRows) {
+      const cnt = Number(r.c || 0);
+      statusCounts.all += cnt;
+      if (r.status === 'published' || r.status === 'draft' || r.status === 'archived') {
+        statusCounts[r.status] = cnt;
+      }
+    }
+
+    const categoryCounts: Record<string, number> = {};
+    if (type === 'post') {
+      const catRows = db
+        .prepare(
+          `SELECT c.slug, COUNT(DISTINCT p.id) AS c
+           FROM categories c
+           LEFT JOIN post_categories pc ON pc.category_id = c.id
+           LEFT JOIN posts p ON p.id = pc.post_id AND ${whereNoCategory.join(' AND ')}
+           GROUP BY c.id`
+        )
+        .all(...paramsNoCategory) as Array<{ slug: string; c: number }>;
+      for (const r of catRows) {
+        categoryCounts[r.slug] = Number(r.c || 0);
+      }
+      const uncatRow = db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM posts p
+           WHERE ${whereNoCategory.join(' AND ')}
+             AND NOT EXISTS (SELECT 1 FROM post_categories pc WHERE pc.post_id = p.id)`
+        )
+        .get(...paramsNoCategory) as { c: number };
+      categoryCounts.__none__ = Number(uncatRow?.c || 0);
+    }
 
     const rows = db
       .prepare(
@@ -106,7 +165,15 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
       return { ...r, is_featured: Boolean(r.is_featured), categories: cats };
     });
 
-    res.json({ items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
+    res.json({
+      items,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      statusCounts,
+      categoryCounts,
+    });
   });
 
   router.get('/:id', (req, res) => {

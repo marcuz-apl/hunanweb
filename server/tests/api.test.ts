@@ -155,6 +155,33 @@ describe('Express REST API integration', () => {
     });
     assert.equal(updRes.status, 200);
 
+    // Verify Admin Posts filtering by status and category returns accurate facet counts
+    const draftFilterRes = await fetch(`${baseUrl}/api/admin/posts?type=post&status=draft`, {
+      headers: { Cookie: authCookie },
+    });
+    assert.equal(draftFilterRes.status, 200);
+    const draftFilterData = (await draftFilterRes.json()) as {
+      total: number;
+      items: Array<{ id: number; status: string }>;
+      statusCounts: { all: number; published: number; draft: number; archived: number };
+      categoryCounts: Record<string, number>;
+    };
+    assert.equal(draftFilterData.total, 1);
+    assert.equal(draftFilterData.items[0].id, created.id);
+    assert.equal(draftFilterData.statusCounts.draft, 1);
+    assert.ok(draftFilterData.statusCounts.published >= 100);
+
+    const eventsFilterRes = await fetch(`${baseUrl}/api/admin/posts?type=post&status=published&category=events`, {
+      headers: { Cookie: authCookie },
+    });
+    assert.equal(eventsFilterRes.status, 200);
+    const eventsFilterData = (await eventsFilterRes.json()) as {
+      total: number;
+      categoryCounts: Record<string, number>;
+    };
+    assert.ok(eventsFilterData.total > 0);
+    assert.equal(eventsFilterData.total, eventsFilterData.categoryCounts.events);
+
     // Delete post
     const delRes = await fetch(`${baseUrl}/api/admin/posts/${created.id}`, {
       method: 'DELETE',
