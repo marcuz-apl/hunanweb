@@ -16,6 +16,7 @@ type MemberStatus = 'registered' | 'pending' | 'observer';
 type FeeStatus = 'pending' | 'paid' | 'volunteer';
 
 interface EditFormState {
+  membership_id: string;
   name: string;
   email: string;
   phone: string;
@@ -29,6 +30,7 @@ interface EditFormState {
 }
 
 const EMPTY_FORM: EditFormState = {
+  membership_id: '',
   name: '',
   email: '',
   phone: '',
@@ -114,6 +116,7 @@ export function RegistrationsAdminPage() {
     setModalMode('edit');
     setEditingId(item.id);
     setForm({
+      membership_id: item.membership_id || '',
       name: item.name || '',
       email: item.email || '',
       phone: item.phone || '',
@@ -223,7 +226,7 @@ export function RegistrationsAdminPage() {
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search name, phone, WeChat..."
+            placeholder="Search ID, name, phone, WeChat..."
             className="w-full rounded-xl border border-[#DDD7CE] bg-white py-2 pr-3 pl-9 text-sm focus:border-[#C42026] focus:outline-none"
           />
         </div>
@@ -235,6 +238,7 @@ export function RegistrationsAdminPage() {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[#EFEBE4] bg-[#FAF8F5] text-xs uppercase text-[#6B655D]">
               <tr>
+                <th className="px-4 py-3">ID</th>
                 <th className="px-4 py-3">Member</th>
                 <th className="px-4 py-3">Email</th>
                 <th className="px-4 py-3">Phone#</th>
@@ -250,13 +254,13 @@ export function RegistrationsAdminPage() {
             <tbody className="divide-y divide-[#F0ECE5]">
               {loading ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                  <td colSpan={11} className="px-4 py-10 text-center text-sm text-[#7B746B]">
                     Loading...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                  <td colSpan={11} className="px-4 py-10 text-center text-sm text-[#7B746B]">
                     No member registrations match your filters.
                   </td>
                 </tr>
@@ -265,6 +269,9 @@ export function RegistrationsAdminPage() {
                   const mStatus: MemberStatus = item.member_status || 'pending';
                   return (
                     <tr key={item.id} className="hover:bg-[#FAF8F5]">
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-[#5E5952] tabular-nums">
+                        {item.membership_id || `#${item.id}`}
+                      </td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-[#181715]">{item.name}</div>
                         {item.notes && (
@@ -272,12 +279,12 @@ export function RegistrationsAdminPage() {
                         )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-xs text-[#3A3733]">
-                        {item.email ? (
+                        {item.email && item.email.includes('@') ? (
                           <a href={`mailto:${item.email}`} className="hover:text-[#C42026] hover:underline">
                             {item.email}
                           </a>
                         ) : (
-                          '—'
+                          <span className="text-[#8A8379]">{item.email || '—'}</span>
                         )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-xs text-[#3A3733] tabular-nums">
@@ -412,6 +419,16 @@ export function RegistrationsAdminPage() {
               )}
 
               <div className="grid gap-3.5 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4640]">Membership ID</label>
+                  <input
+                    type="text"
+                    value={form.membership_id}
+                    onChange={(e) => setForm({ ...form, membership_id: e.target.value })}
+                    placeholder="Auto (e.g. 2026001) if blank"
+                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 font-mono text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
                 <div>
                   <label className="block text-xs font-medium text-[#4A4640]">Name *</label>
                   <input

@@ -130,6 +130,7 @@ export interface CouncilTerm {
 
 export interface MemberRegistration {
   id: number;
+  membership_id: string;
   name: string;
   email: string;
   phone: string;
@@ -547,6 +548,7 @@ export const api = {
     }>(`/api/admin/registrations?${qs.toString()}`);
   },
   createAdminRegistration: (payload: {
+    membership_id?: string;
     name: string;
     email?: string;
     phone?: string;
@@ -565,6 +567,7 @@ export const api = {
   updateRegistration: (
     id: number,
     payload: Partial<{
+      membership_id: string;
       name: string;
       email: string;
       phone: string;

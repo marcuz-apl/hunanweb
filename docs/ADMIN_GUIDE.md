@@ -77,8 +77,8 @@ When a new Council Committee is elected at the AGM:
 ## 5. Member Registrations & Contact Messages
 
 ### Association Member Registrations (`Admin Panel → Registrations`)
-- Table columns mirror the public **Join Us** form 1-for-1:
-  `Member` · `Email` · `Phone#` · `WeChat` · `WhatsApp` · `Hometown` · `Fee` · `Status` · `Date` · `Actions`
+- Table columns mirror the public **Join Us** form plus a unique `YYYYNNN` **ID**:
+  `ID` · `Member` · `Email` · `Phone#` · `WeChat` · `WhatsApp` · `Hometown` · `Fee` · `Status` · `Date` · `Actions`
 - **Fee:** `Paid`, `Unpaid`, or `Volunteer` (2+ hrs community service).
 - **Membership Status:**
   - `Pending` — Newly submitted via `/page/members`, awaiting verification. Click **Approve** to promote to `Registered`.

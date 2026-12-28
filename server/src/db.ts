@@ -223,6 +223,9 @@ function ensureRegistrationsMemberStatusColumn(db: DatabaseSync): void {
       "UPDATE member_registrations SET member_status = CASE WHEN payment_status IN ('paid', 'volunteer') THEN 'registered' ELSE 'pending' END"
     );
   }
+  if (!cols.has('membership_id')) {
+    db.exec("ALTER TABLE member_registrations ADD COLUMN membership_id TEXT NOT NULL DEFAULT ''");
+  }
 }
 
 function ensurePostsSortOrderColumn(db: DatabaseSync): void {

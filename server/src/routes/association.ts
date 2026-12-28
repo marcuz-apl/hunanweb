@@ -164,6 +164,22 @@ function scanDriveTree(absDir: string, relParts: string[]): CouncilDriveNode[] {
   return [...folders, ...files];
 }
 
+function generateNextMembershipId(db: DatabaseSync, year = new Date().getFullYear()): string {
+  const prefix = String(year);
+  const rows = db
+    .prepare("SELECT membership_id FROM member_registrations WHERE membership_id LIKE ?")
+    .all(`${prefix}%`) as Array<{ membership_id: string }>;
+  let maxSeq = 0;
+  for (const r of rows) {
+    const suffix = String(r.membership_id || '').slice(prefix.length);
+    if (/^\d+$/.test(suffix)) {
+      const n = Number(suffix);
+      if (n > maxSeq) maxSeq = n;
+    }
+  }
+  return `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
+}
+
 export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string): Router {
   const router = Router();
 
@@ -209,17 +225,19 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
     else if (pmLow.includes('already paid')) paymentStatus = 'paid';
 
     const now = new Date().toISOString();
+    const membershipId = generateNextMembershipId(db);
     const info = db
       .prepare(
         `INSERT INTO member_registrations
-         (name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, member_status, notes, registered_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`
+         (membership_id, name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, member_status, notes, registered_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`
       )
-      .run(name, email, phone, wechatId, whatsappId, hometown, address, paymentMethod, paymentStatus, notes, now);
+      .run(membershipId, name, email, phone, wechatId, whatsappId, hometown, address, paymentMethod, paymentStatus, notes, now);
 
     res.status(201).json({
       ok: true,
       id: Number(info.lastInsertRowid),
+      membership_id: membershipId,
       registered_at: now,
     });
   });
@@ -647,12 +665,14 @@ export function createAdminAssociationRouter(
     }
     if (q) {
       const like = `%${q}%`;
-      where.push('(name LIKE ? OR email LIKE ? OR phone LIKE ? OR wechat_id LIKE ? OR whatsapp_id LIKE ? OR hometown LIKE ?)');
-      params.push(like, like, like, like, like, like);
+      where.push(
+        '(membership_id LIKE ? OR name LIKE ? OR email LIKE ? OR phone LIKE ? OR wechat_id LIKE ? OR whatsapp_id LIKE ? OR hometown LIKE ?)'
+      );
+      params.push(like, like, like, like, like, like, like);
     }
     const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
     const items = db
-      .prepare(`SELECT * FROM member_registrations ${whereSql} ORDER BY registered_at DESC, id DESC`)
+      .prepare(`SELECT * FROM member_registrations ${whereSql} ORDER BY registered_at DESC, membership_id ASC, id DESC`)
       .all(...params);
 
     const countRows = db
@@ -677,6 +697,7 @@ export function createAdminAssociationRouter(
       res.status(400).json({ error: 'Member name is required.' });
       return;
     }
+    const membershipId = String(body.membership_id || '').trim() || generateNextMembershipId(db);
     const email = String(body.email || '').trim();
     const phone = String(body.phone || '').trim();
     const wechatId = String(body.wechat_id || '').trim();
@@ -695,10 +716,10 @@ export function createAdminAssociationRouter(
     const info = db
       .prepare(
         `INSERT INTO member_registrations
-         (name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, member_status, notes, registered_at)
-         VALUES (?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)`
+         (membership_id, name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, member_status, notes, registered_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)`
       )
-      .run(name, email, phone, wechatId, whatsappId, hometown, paymentMethod, paymentStatus, memberStatus, notes, now);
+      .run(membershipId, name, email, phone, wechatId, whatsappId, hometown, paymentMethod, paymentStatus, memberStatus, notes, now);
 
     const item = db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(Number(info.lastInsertRowid));
     res.status(201).json({ item });
@@ -706,17 +727,17 @@ export function createAdminAssociationRouter(
 
   router.get('/registrations/export.csv', (_req, res) => {
     const rows = db
-      .prepare('SELECT * FROM member_registrations ORDER BY registered_at DESC, id DESC')
+      .prepare('SELECT * FROM member_registrations ORDER BY registered_at DESC, membership_id ASC, id DESC')
       .all() as Array<Record<string, unknown>>;
     const headers = [
-      'ID', 'Name', 'Email', 'Phone#', 'WeChat', 'WhatsApp',
+      'Membership ID', 'Name', 'Email', 'Phone#', 'WeChat', 'WhatsApp',
       'Hometown', 'Fee Method', 'Fee Status', 'Member Status', 'Notes', 'Registered At',
     ];
     const lines = [
       headers.join(','),
       ...rows.map((r) =>
         [
-          r.id, r.name, r.email, r.phone, r.wechat_id, r.whatsapp_id,
+          r.membership_id || r.id, r.name, r.email, r.phone, r.wechat_id, r.whatsapp_id,
           r.hometown, r.payment_method, r.payment_status === 'pending' ? 'unpaid' : r.payment_status,
           r.member_status || 'pending', r.notes, r.registered_at,
         ]
@@ -739,6 +760,8 @@ export function createAdminAssociationRouter(
       return;
     }
     const body = (req.body || {}) as Record<string, unknown>;
+    const membershipId =
+      body.membership_id !== undefined ? String(body.membership_id).trim() : String(existing.membership_id || '');
     const name = body.name !== undefined ? String(body.name).trim() || String(existing.name) : String(existing.name);
     const email = body.email !== undefined ? String(body.email).trim() : String(existing.email);
     const phone = body.phone !== undefined ? String(body.phone).trim() : String(existing.phone);
@@ -759,10 +782,10 @@ export function createAdminAssociationRouter(
 
     db.prepare(
       `UPDATE member_registrations
-       SET name = ?, email = ?, phone = ?, wechat_id = ?, whatsapp_id = ?, hometown = ?,
+       SET membership_id = ?, name = ?, email = ?, phone = ?, wechat_id = ?, whatsapp_id = ?, hometown = ?,
            payment_method = ?, payment_status = ?, member_status = ?, notes = ?
        WHERE id = ?`
-    ).run(name, email, phone, wechatId, whatsappId, hometown, paymentMethod, paymentStatus, memberStatus, notes, id);
+    ).run(membershipId, name, email, phone, wechatId, whatsappId, hometown, paymentMethod, paymentStatus, memberStatus, notes, id);
     res.json({ item: db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(id) });
   });
 
