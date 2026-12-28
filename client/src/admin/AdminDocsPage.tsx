@@ -53,6 +53,7 @@ const SECTIONS = [
   { id: 'council-portal', label: 'Council Portal & Drive' },
   { id: 'members-messages', label: 'Members & Messages' },
   { id: 'society', label: 'Society Identity' },
+  { id: 'env-config', label: '.env & Email Config' },
   { id: 'operations', label: 'Hosting & Backups' },
 ];
 
@@ -361,7 +362,65 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
         </div>
       </section>
 
-      {/* 6. Official Society Identity & 7. Hosting & Backups */}
+      {/* 7. Environment Configuration (.env.example & .env) */}
+      <section id="env-config" className="scroll-mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEBE4] pb-4">
+          <div>
+            <h2 className="flex items-center gap-2 font-editorial text-2xl font-semibold text-[#181715]">
+              <Terminal className="h-5 w-5 text-[#C42026]" />
+              7. Environment Configuration (<code>.env.example</code> &amp; <code>.env</code>)
+            </h2>
+            <p className="mt-1 text-xs text-[#6B655D]">
+              <code>.env.example</code> is tracked in Git as a template; <code>.env</code> lives in the project root,
+              is gitignored, auto-loads on server start, and stays automatically synced when you save Email Forwarding
+              Backup settings in <strong>Admin → Messages</strong>.
+            </p>
+          </div>
+          <Link
+            to="/admin/messages"
+            className="inline-flex items-center gap-1 rounded-full border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026]"
+          >
+            Configure Mail in Messages <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <CopyCommand
+          label="New server setup — copy template to local gitignored .env:"
+          command="Copy-Item .env.example .env"
+        />
+
+        <div className="overflow-x-auto rounded-xl border border-[#ECE6DD]">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#FAF8F5] text-[11px] font-semibold uppercase tracking-wide text-[#6B655D]">
+              <tr>
+                <th className="px-3.5 py-2.5">Variable</th>
+                <th className="px-3.5 py-2.5">Default / Values</th>
+                <th className="px-3.5 py-2.5">Purpose</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F0ECE5]">
+              {[
+                ['HOST / PORT', '127.0.0.1 / 4060', 'Server bind address and HTTP listening port'],
+                ['DB_PATH', './data/hunanweb.db', 'Optional custom SQLite database file path'],
+                ['ADMIN_PASSWORD / SITEMGR_PASSWORD', '(fresh seed only)', 'Bootstrap passwords when initializing a brand-new database'],
+                ['MAIL_PROVIDER', 'none | resend | gmail', 'Contact Us backup forwarding mode (none = SQLite inbox only)'],
+                ['MAIL_TO', 'info@hunan.ca', 'Destination email for forwarded Contact Us backup copies'],
+                ['MAIL_FROM', 'Western Canada Hunan Association <noreply@hunan.ca>', 'Sender header shown on forwarded backup emails'],
+                ['RESEND_API_KEY', '(secret, auto-synced)', 'Resend API key when MAIL_PROVIDER=resend'],
+                ['GMAIL_USER / GMAIL_APP_PASSWORD', '(16-char App Password)', 'Google account & App Password when MAIL_PROVIDER=gmail'],
+              ].map(([key, def, desc]) => (
+                <tr key={key} className="bg-white">
+                  <td className="whitespace-nowrap px-3.5 py-2.5 font-mono font-semibold text-[#181715]">{key}</td>
+                  <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-[#6B655D]">{def}</td>
+                  <td className="px-3.5 py-2.5 text-[#4A4640]">{desc}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* 6. Official Society Identity & 8. Hosting & Backups */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section id="society" className="scroll-mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-4">
           <h2 className="flex items-center gap-2 font-editorial text-2xl font-semibold text-[#181715]">
@@ -389,7 +448,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
         <section id="operations" className="scroll-mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-4">
           <h2 className="flex items-center gap-2 font-editorial text-2xl font-semibold text-[#181715]">
             <Server className="h-5 w-5 text-[#C42026]" />
-            7. Hosting, Backups &amp; Commands
+            8. Hosting, Backups &amp; Commands
           </h2>
           <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-950">
             <div className="flex items-center gap-1.5 font-semibold">

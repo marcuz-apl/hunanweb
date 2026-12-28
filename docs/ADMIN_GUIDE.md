@@ -109,7 +109,34 @@ When a new Council Committee is elected at the AGM:
 
 ---
 
-## 7. Server Operations, Backups & Deployment
+## 7. Environment Configuration (`.env.example` & `.env`)
+
+- **`.env.example`** (tracked in Git) documents all supported server and email variables.
+- **`.env`** (gitignored in the project root) holds real local/host secrets and is auto-loaded on server startup via Node 22's native `process.loadEnvFile()`.
+- When you save **Resend** or **Google App Mail** settings in **Admin Panel → Messages**, the server automatically writes those `MAIL_*`, `RESEND_API_KEY`, and `GMAIL_*` values back into `.env` while keeping your other `.env` lines intact.
+
+```powershell
+# First-time setup on a new server
+Copy-Item .env.example .env
+```
+
+| Variable | Default / Allowed Values | Purpose |
+| --- | --- | --- |
+| `HOST` | `127.0.0.1` | Bind address (`0.0.0.0` behind reverse proxy if needed) |
+| `PORT` | `4060` | HTTP server port |
+| `DB_PATH` | `./data/hunanweb.db` | Optional custom SQLite database file path |
+| `ADMIN_PASSWORD` | *(initial seed only)* | Initial password for `admin` on fresh DB creation |
+| `SITEMGR_PASSWORD` | *(initial seed only)* | Initial password for `sitemgr` on fresh DB creation |
+| `MAIL_PROVIDER` | `none` \| `resend` \| `gmail` | Contact Us backup email mode (`none` = SQLite only) |
+| `MAIL_TO` | `info@hunan.ca` | Destination inbox for forwarded Contact Us copies |
+| `MAIL_FROM` | `Western Canada Hunan Association <noreply@hunan.ca>` | Sender header for forwarded emails |
+| `RESEND_API_KEY` | *(secret)* | Resend API key when `MAIL_PROVIDER=resend` |
+| `GMAIL_USER` | *(e.g. `HunanAsso@gmail.com`)* | Google account used when `MAIL_PROVIDER=gmail` |
+| `GMAIL_APP_PASSWORD` | *(16-char secret)* | Google Account 16-char App Password for SMTP |
+
+---
+
+## 8. Server Operations, Backups & Deployment
 
 ### Private Host Data (Gitignored — Back Up Regularly!)
 These paths are **NOT** stored in GitHub and must be backed up before server migrations or upgrades:
