@@ -91,7 +91,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
             className="h-11 w-auto self-start rounded-md object-contain ring-1 ring-black/10"
           />
           <div className="text-[11px] font-medium text-[#7B746B] truncate">
-            {isAdminRole ? 'CMS Admin' : 'CMS Editor'} · {user.display_name}
+            {isAdminRole ? 'HAWC CMS Studio - Admin Panel' : 'HAWC CMS Studio - Editor Panel'}
           </div>
         </div>
 
