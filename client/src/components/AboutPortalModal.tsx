@@ -15,7 +15,7 @@ export function AboutPortalModal({ open, onClose, version, contactEmail = 'info@
   const { lang } = useI18n();
   const zh = lang === 'zh';
   const currentYear = new Date().getFullYear();
-  const appVersion = version || 'v0.5.8';
+  const appVersion = version || '';
 
   useEffect(() => {
     if (!open) return;
@@ -51,27 +51,29 @@ export function AboutPortalModal({ open, onClose, version, contactEmail = 'info@
             <X className="h-4 w-4" />
           </button>
 
-          <div className="flex items-center gap-4 pr-8">
+          <div className="flex items-center gap-3 sm:gap-4 pr-7 sm:pr-8">
             <img
               src="/hawc_icon.png?v=2"
               alt="Western Canada Hunan Association"
-              className="h-13 w-13 shrink-0 rounded-xl object-cover ring-1 ring-black/10"
+              className="h-10 w-10 sm:h-13 sm:w-13 shrink-0 rounded-xl object-cover ring-1 ring-black/10"
             />
-            <div className="flex min-w-0 items-start gap-3">
+            <div className="flex min-w-0 flex-wrap sm:flex-nowrap items-start gap-x-2.5 gap-y-1 sm:gap-3">
               <div className="inline-flex min-w-0 flex-col">
                 <h2
                   id="about-portal-title"
-                  className="font-editorial text-[26.5px] leading-tight font-semibold tracking-normal text-[#181715] whitespace-nowrap"
+                  className="font-editorial text-[19px] sm:text-[26.5px] leading-tight font-semibold tracking-normal text-[#181715] sm:whitespace-nowrap"
                 >
                   {zh ? '加西湖南同乡会数字门户' : 'HAWC Community Portal'}
                 </h2>
-                <p className="mt-0.5 text-[17px] leading-snug font-medium tracking-[0.024em] text-[#5E5952] whitespace-nowrap">
+                <p className="mt-0.5 text-[12px] sm:text-[17px] leading-snug font-medium tracking-[0.02em] sm:tracking-[0.024em] text-[#5E5952] sm:whitespace-nowrap">
                   Western Canada Hunan Association
                 </p>
               </div>
-              <span className="mt-1.5 inline-flex shrink-0 items-center rounded-full bg-[#C42026] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
-                {appVersion}
-              </span>
+              {appVersion && (
+                <span className="mt-0.5 sm:mt-1.5 inline-flex shrink-0 items-center rounded-full bg-[#C42026] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
+                  {appVersion}
+                </span>
+              )}
             </div>
           </div>
         </div>

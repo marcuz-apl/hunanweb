@@ -32,18 +32,37 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
   │     ├─► v0.4.5–v0.4.7 (Feat: Admin Force MFA/CLI Recovery, Admin Docs & 18px Community Scale)
   │     └─► v0.4.8–v0.4.9 (Feat: Admin Account Management, Docker .env Support & Council Committee Rebrand)
   │
-  └─► v0.5.0 (Fix: Always-Visible Revoke 2FA & Private Repo Tracking of data/hunanweb.db + legacy_wp/)
+  ├─► v0.5.0 (Fix: Always-Visible Revoke 2FA & Private Repo Tracking of data/hunanweb.db + legacy_wp/)
+  │     │
+  │     ├─► v0.5.1–v0.5.2 (Feat: Full GFM Markdown Editor + Live Preview & Collapsible Publishing Rail)
+  │     ├─► v0.5.3 (Feat: YYYYNNN Membership ID, 2018 Roster OCR Import & Compact Table Layout)
+  │     ├─► v0.5.4 (Feat: Announcements & Notifier System — Header Bell, Top Banner & Council Privacy)
+  │     ├─► v0.5.5–v0.5.7 (Fix: Session-Expired Banner, 4-Digit Year Auto-Advance & Docker SIGTERM)
+  │     ├─► v0.5.8 (Feat: Bilingual About Portal Modal, Synology Pull-Only Compose & Seed Relocation)
+  │     └─► v0.5.9 (Feat: Dynamic Official Email Allocation Across Portal & 1-Click Presets)
+  │
+  └─► v0.6.0 (Feat: Scoped Content Editor Role `editor` & 3-Tier Role Permissions Matrix)
         │
-        ├─► v0.5.1–v0.5.2 (Feat: Full GFM Markdown Editor + Live Preview & Collapsible Publishing Rail)
-        ├─► v0.5.3 (Feat: YYYYNNN Membership ID, 2018 Roster OCR Import & Compact Table Layout)
-        ├─► v0.5.4 (Feat: Announcements & Notifier System — Header Bell, Top Banner & Council Privacy)
-        ├─► v0.5.5–v0.5.6 (Fix: Non-Destructive Session-Expired Banner & 4-Digit Year Auto-Advance)
-        └─► v0.5.7 (Fix: Graceful Docker SIGTERM Shutdown, Hardened .dockerignore & Apache 2.0 License)
+        ├─► v0.6.1 (Fix: Dynamic Email Sync Across Admin Docs, Join Us & Legacy Post/Page HTML)
+        └─► v0.6.2 (Fix: Mobile About Modal Clamp, `council` Page RBAC Guard & Media Docs Hygiene)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.5.8 – v0.6.2] — 2026-12-28
+**Feature, RBAC & Production Release: Scoped `editor` Role, Official Email Allocation, About Portal Popup & Synology NAS Deployment**
+- **Type**: `feat` / `fix` / `style` / `chore` / `docs`
+- **Scope**: `server/src/auth.ts`, `server/src/index.ts`, `server/src/seed.ts`, `server/src/routes/auth.ts`, `server/src/routes/adminPosts.ts`, `server/src/routes/adminMedia.ts`, `server/src/routes/adminSettings.ts`, `server/src/routes/association.ts`, `server/src/routes/public.ts`, `client/src/lib/emails.ts`, `client/src/components/AboutPortalModal.tsx`, `client/src/admin/AdminLayout.tsx`, `client/src/admin/AdminRoutes.tsx`, `client/src/admin/SettingsPage.tsx`, `client/src/admin/SecurityPage.tsx`, `client/src/admin/PostsListPage.tsx`, `client/src/admin/MediaLibraryPage.tsx`, `client/src/admin/MessagesAdminPage.tsx`, `client/src/admin/AnnouncementsAdminPage.tsx`, `client/src/admin/AdminDocsPage.tsx`, `docker-compose.synology.yml`, `docs/ADMIN_GUIDE.md`
+- **Key Deliverables**:
+  - **Scoped Content Editor Role (`v0.6.0`, `v0.6.2`)**: Added 3-tier RBAC (`admin`, `sitemgr`, `editor`) with auto-seeded `editor` account (`Content Editor`), role selector in **Security → Add Portal Account**, and strict API + UI enforcement blocking `editor` (`403`/`401`) from Site Settings, Member Registrations, Contact Messages, Council Access, `Council Only` announcements, the `council` page, Internal Archive documents (`/media/docs/*`), and Admin Docs. Added a full 3-role comparison matrix to both **Admin Docs** and [docs/ADMIN_GUIDE.md](./docs/ADMIN_GUIDE.md).
+  - **Dynamic Official Email Allocation (`v0.5.9`, `v0.6.1`)**: Added **Site Settings → Official Email Allocation** (under the **General** card) with 1-click presets (`hunanasso@gmail.com` / `@hunan.ca`), dynamically wired across Footer, Contact Us, About Portal, Join Us (including post-submission confirmations), Support Us, Partners, Admin Docs, and legacy post/page HTML bodies.
+  - **About Portal Popup & Navigation Clarity (`v0.5.8`, `v0.6.1`, `v0.6.2`)**: Built the bilingual **About Portal** modal (`ⓘ About` in Footer + clickable version badge in the full-width 1-line Admin footer) with live `VERSION` and archive metrics, `0.0px` flush title/subtitle alignment on desktop (`564px`), and responsive mobile clamping (`0px` overflow at `390px`). Renamed Association pages to **Council Directory** (`理事会名录`) and **Internal Archive 🔒** (`内部档案`).
+  - **Admin Studio Ergonomics & Media Hygiene (`v0.5.9`–`v0.6.2`)**: Reorganized the Admin sidebar with a content/operations divider and kept **View Live Site** / **Sign Out** anchored right below **Admin Docs**; moved Posts & Media Library pagination inline right before Search; tuned Media Library to 2 rows (`12` items/page); expanded **Message Delivery & Email Forwarding Backup** by default; widened **Emergency Host Recovery Scripts** full-width below 2FA; removed 11 stale `/media/docs/` rows from `media` table (and guarded `/api/admin/media` against `/media/docs/*`); deleted orphaned `post-598.svg`; embedded `2018_summer_gathering_at_bowness_park.mp4` into Post `#1042` (**22/22** videos quoted in posts, original 2018 timestamps preserved).
+  - **Synology NAS & Docker Readiness (`v0.5.8`)**: Moved `raw/api/` → `server/seed-data/`, added pull-only `docker-compose.synology.yml` with classic `env_file: - .env`, gitignored/dockerignored `media/images/`, and re-encoded the two >100 MB 2018 videos to <100 MB at full 1080p with original timestamps preserved.
+
+---
 
 ### [v0.5.0 – v0.5.7] — 2026-12-27 to 2026-12-28
 **Feature & Production Hardening Release: Full Markdown Editor, Membership IDs, Announcements Notifier & Docker Polish**

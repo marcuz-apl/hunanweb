@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
+import type { AuthedRequest } from '../auth.js';
 import {
   ensureUniqueSlug,
   estimateReadingMinutes,
@@ -68,7 +69,8 @@ function getPostWithTaxonomies(db: DatabaseSync, id: number) {
 export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Router {
   const router = Router();
 
-  router.get('/', (req, res) => {
+  router.get('/', (req: AuthedRequest, res) => {
+    const isAdminRole = req.user?.role === 'admin';
     const type = String(req.query.type || 'post') === 'page' ? 'page' : 'post';
     const status = String(req.query.status || '').trim();
     const category = String(req.query.category || '').trim();
@@ -87,6 +89,13 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
     // Base filters without category (for live category facet counts)
     const whereNoCategory: string[] = ['p.type = ?'];
     const paramsNoCategory: Array<string | number> = [type];
+
+    // Hide the restricted Internal Archive (council) page from editor-role accounts
+    if (type === 'page' && !isAdminRole) {
+      where.push("p.slug != 'council'");
+      whereNoStatus.push("p.slug != 'council'");
+      whereNoCategory.push("p.slug != 'council'");
+    }
 
     if (status && ['published', 'draft', 'archived'].includes(status)) {
       where.push('p.status = ?');
@@ -221,7 +230,7 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
     res.json({ ok: true, orderedIds });
   });
 
-  router.get('/:id', (req, res) => {
+  router.get('/:id', (req: AuthedRequest, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid ID' });
@@ -230,6 +239,11 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
     const post = getPostWithTaxonomies(db, id);
     if (!post) {
       res.status(404).json({ error: 'Not found' });
+      return;
+    }
+    const postRecord = post as Record<string, unknown>;
+    if (postRecord.type === 'page' && postRecord.slug === 'council' && req.user?.role !== 'admin') {
+      res.status(403).json({ error: 'Administrator privileges required to access the Internal Archive page.' });
       return;
     }
     res.json({ post });
@@ -345,7 +359,7 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
     res.status(201).json({ post: getPostWithTaxonomies(db, newId) });
   });
 
-  router.put('/:id', async (req, res) => {
+  router.put('/:id', async (req: AuthedRequest, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid ID' });
@@ -354,6 +368,10 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
     const existing = db.prepare('SELECT * FROM posts WHERE id = ?').get(id) as Record<string, unknown> | undefined;
     if (!existing) {
       res.status(404).json({ error: 'Not found' });
+      return;
+    }
+    if (existing.type === 'page' && existing.slug === 'council' && req.user?.role !== 'admin') {
+      res.status(403).json({ error: 'Administrator privileges required to modify the Internal Archive page.' });
       return;
     }
 
@@ -491,17 +509,24 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
     res.json({ post: getPostWithTaxonomies(db, id) });
   });
 
-  router.delete('/:id', (req, res) => {
+  router.delete('/:id', (req: AuthedRequest, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid ID' });
       return;
     }
-    const info = db.prepare('DELETE FROM posts WHERE id = ?').run(id);
-    if (info.changes === 0) {
+    const existing = db.prepare('SELECT type, slug FROM posts WHERE id = ?').get(id) as
+      | { type: string; slug: string }
+      | undefined;
+    if (!existing) {
       res.status(404).json({ error: 'Not found' });
       return;
     }
+    if (existing.type === 'page' && existing.slug === 'council' && req.user?.role !== 'admin') {
+      res.status(403).json({ error: 'Administrator privileges required to delete the Internal Archive page.' });
+      return;
+    }
+    db.prepare('DELETE FROM posts WHERE id = ?').run(id);
     res.json({ ok: true });
   });
 

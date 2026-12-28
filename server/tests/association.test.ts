@@ -616,6 +616,11 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal((await fetch(`${baseUrl}/api/admin/registrations`, { headers: { Cookie: editorCookie } })).status, 403);
     assert.equal((await fetch(`${baseUrl}/api/admin/messages`, { headers: { Cookie: editorCookie } })).status, 403);
     assert.equal((await fetch(`${baseUrl}/api/admin/council-access`, { headers: { Cookie: editorCookie } })).status, 403);
+    assert.equal((await fetch(`${baseUrl}/api/admin/posts/1960`, { headers: { Cookie: editorCookie } })).status, 403);
+    const edPages = (await (
+      await fetch(`${baseUrl}/api/admin/posts?type=page`, { headers: { Cookie: editorCookie } })
+    ).json()) as { items: Array<{ slug: string }> };
+    assert.ok(!edPages.items.some((p) => p.slug === 'council'));
 
     // 5. Editor does NOT auto-unlock confidential Council Portal docs
     const edDoc = await fetch(`${baseUrl}/media/docs/drive/1_Reg-n-Annual-Return/secret.pdf`, {

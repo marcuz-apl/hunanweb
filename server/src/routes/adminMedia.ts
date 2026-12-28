@@ -65,7 +65,7 @@ export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Rout
     const limit = Math.min(100, Math.max(1, Number(req.query.limit || 36) || 36));
     const offset = (page - 1) * limit;
 
-    const where: string[] = [];
+    const where: string[] = ["file_path NOT LIKE '/media/docs/%'"];
     const params: Array<string | number> = [];
 
     if (kind && ['image', 'video', 'document'].includes(kind)) {
@@ -147,7 +147,7 @@ export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Rout
       return;
     }
     const existing = db.prepare('SELECT * FROM media WHERE id = ?').get(id) as Record<string, unknown> | undefined;
-    if (!existing) {
+    if (!existing || String(existing.file_path || '').startsWith('/media/docs/')) {
       res.status(404).json({ error: 'Media item not found' });
       return;
     }
@@ -168,7 +168,7 @@ export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Rout
     const existing = db.prepare('SELECT file_path FROM media WHERE id = ?').get(id) as
       | { file_path: string }
       | undefined;
-    if (!existing) {
+    if (!existing || existing.file_path.startsWith('/media/docs/')) {
       res.status(404).json({ error: 'Media item not found' });
       return;
     }
