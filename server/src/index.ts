@@ -36,9 +36,12 @@ const server = app.listen(port, host, () => {
   console.log(`Admin Panel: http://${host}:${port}/admin`);
 });
 
-process.on('SIGINT', () => {
+const shutdown = () => {
   server.close(() => {
     db.close();
     process.exit(0);
   });
-});
+};
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

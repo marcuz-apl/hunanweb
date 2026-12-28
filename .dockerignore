@@ -3,13 +3,17 @@
 .gitignore
 docs/
 README.md
+CHANGELOG.md
+VERSION
 
-# Dependencies & build artifacts (rebuilt cleanly inside image)
+# Dependencies, tests & build artifacts (rebuilt cleanly inside image)
 node_modules/
 server/node_modules/
 server/dist/
+server/tests/
 client/node_modules/
 client/dist/
+*.tsbuildinfo
 
 # Large runtime data & media (mounted via docker-compose volumes)
 media/
@@ -19,9 +23,10 @@ raw/
 # Legacy offline WordPress archiver folder
 legacy_wp/
 
-# OS & temporary files
+# OS, secrets & temporary files
 *.log
 *.part
 .DS_Store
 Thumbs.db
 .env
+.env.*

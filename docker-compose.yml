@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: hunanweb:latest
+    image: ${IMAGE_NAME:-hunanweb}:${IMAGE_TAG:-latest}
     container_name: hunanweb
     restart: unless-stopped
     ports:
