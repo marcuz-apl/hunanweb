@@ -239,6 +239,32 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
         <main className="mx-auto w-full max-w-[1600px] flex-1 p-5 sm:p-7 lg:px-10 lg:py-8">
           <Outlet />
         </main>
+
+        <footer className="border-t border-[#E5E0D8]/80 px-5 py-3 text-[11px] text-[#7B746B] sm:px-7 lg:px-10">
+          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2">
+            <span>© {new Date().getFullYear()} Western Canada Hunan Association · HAWC CMS Studio</span>
+            <div className="flex items-center gap-3">
+              {siteMeta?.version && (
+                <button
+                  type="button"
+                  onClick={() => setAboutOpen(true)}
+                  className="font-mono hover:text-[#181715] transition-colors cursor-pointer"
+                >
+                  {siteMeta.version}
+                </button>
+              )}
+              <span aria-hidden="true">·</span>
+              <Link
+                to="/"
+                target="_blank"
+                className="inline-flex items-center gap-1 hover:text-[#C42026] transition-colors"
+              >
+                Live Site
+                <ExternalLink className="h-3 w-3" />
+              </Link>
+            </div>
+          </div>
+        </footer>
       </div>
       <AboutPortalModal
         open={aboutOpen}
