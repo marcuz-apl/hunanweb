@@ -334,7 +334,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
               <code>Volunteer</code>), and click <strong>Approve</strong> → <strong>Registered</strong>.
             </p>
             <p>
-              Use <strong>Observer</strong> for lapsed/non-voting contacts, <strong>Reinstate</strong> to restore them,{' '}
+              Use <strong>Observe</strong> for lapsed/non-voting contacts, <strong>Reinstate</strong> to restore them,{' '}
               <strong>+ Add Member</strong> for walk-ins, and <strong>Export CSV</strong> for reports.
             </p>
           </div>

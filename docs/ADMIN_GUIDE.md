@@ -82,7 +82,7 @@ When a new Council Committee is elected at the AGM:
 - **Fee:** `Paid`, `Unpaid`, or `Volunteer` (2+ hrs community service).
 - **Membership Status:**
   - `Pending` — Newly submitted via `/page/members`, awaiting verification. Click **Approve** to promote to `Registered`.
-  - `Registered` — Active full member. Click **Observer** if renewal lapses.
+  - `Registered` — Active full member. Click **Observe** if renewal lapses.
   - `Observer` — Non-voting / lapsed contact kept for directory reference. Click **Reinstate** to return to `Registered`.
 - Use **+ Add Member** for offline/walk-in event sign-ups and **Export CSV** for spreadsheets.
 

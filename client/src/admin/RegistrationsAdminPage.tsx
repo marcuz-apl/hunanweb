@@ -365,7 +365,7 @@ export function RegistrationsAdminPage() {
                               className="inline-flex items-center gap-1 rounded-md border border-[#DDD7CE] bg-[#FAF8F5] px-1.5 py-1 text-[11px] font-medium text-[#4A4640] hover:border-[#181715] hover:text-[#181715] cursor-pointer"
                             >
                               <Eye className="h-3 w-3" />
-                              Observer
+                              Observe
                             </button>
                           )}
                           <button
