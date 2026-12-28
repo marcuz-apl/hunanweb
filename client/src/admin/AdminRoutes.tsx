@@ -10,6 +10,7 @@ import { MediaLibraryPage } from './MediaLibraryPage';
 import { TaxonomiesPage } from './TaxonomiesPage';
 import { SettingsPage } from './SettingsPage';
 import { SecurityPage } from './SecurityPage';
+import { AdminDocsPage } from './AdminDocsPage';
 import { CouncilAdminPage } from './CouncilAdminPage';
 import { RegistrationsAdminPage } from './RegistrationsAdminPage';
 import { MessagesAdminPage } from './MessagesAdminPage';
@@ -84,6 +85,7 @@ export default function AdminRoutes() {
             <Route path="taxonomies" element={<TaxonomiesPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="security" element={<SecurityPage user={user} onUserRefresh={refreshUser} />} />
+            <Route path="docs" element={<AdminDocsPage user={user} />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </>
         )}

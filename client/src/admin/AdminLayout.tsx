@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
+  BookOpen,
   ExternalLink,
   FileText,
   FolderOpen,
@@ -34,6 +35,7 @@ const navItems = [
   { to: '/admin/taxonomies', end: false, label: 'Categories & Tags', icon: Tags },
   { to: '/admin/settings', end: false, label: 'Site Settings', icon: Settings },
   { to: '/admin/security', end: false, label: 'Security', icon: KeyRound },
+  { to: '/admin/docs', end: false, label: 'Admin Docs', icon: BookOpen },
 ];
 
 export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
