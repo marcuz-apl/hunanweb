@@ -236,6 +236,7 @@ export function RegistrationsAdminPage() {
             <thead className="border-b border-[#EFEBE4] bg-[#FAF8F5] text-xs uppercase text-[#6B655D]">
               <tr>
                 <th className="px-4 py-3">Member</th>
+                <th className="px-4 py-3">Email</th>
                 <th className="px-4 py-3">Phone#</th>
                 <th className="px-4 py-3">WeChat</th>
                 <th className="px-4 py-3">WhatsApp</th>
@@ -249,13 +250,13 @@ export function RegistrationsAdminPage() {
             <tbody className="divide-y divide-[#F0ECE5]">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-[#7B746B]">
                     Loading...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-[#7B746B]">
                     No member registrations match your filters.
                   </td>
                 </tr>
@@ -266,9 +267,17 @@ export function RegistrationsAdminPage() {
                     <tr key={item.id} className="hover:bg-[#FAF8F5]">
                       <td className="px-4 py-3">
                         <div className="font-medium text-[#181715]">{item.name}</div>
-                        {item.email && <div className="text-xs text-[#7B746B]">{item.email}</div>}
                         {item.notes && (
                           <div className="mt-0.5 text-[11px] text-[#8A8379] italic line-clamp-1">{item.notes}</div>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-[#3A3733]">
+                        {item.email ? (
+                          <a href={`mailto:${item.email}`} className="hover:text-[#C42026] hover:underline">
+                            {item.email}
+                          </a>
+                        ) : (
+                          '—'
                         )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-xs text-[#3A3733] tabular-nums">

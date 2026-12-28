@@ -246,19 +246,6 @@ export function JoinUsView({ config }: { config?: Record<string, unknown> | null
 
             <div>
               <label className="block text-xs font-semibold text-[#3A3733]">
-                {zh ? '加拿大居住地址' : 'Address in Canada'}
-              </label>
-              <input
-                type="text"
-                value={form.address}
-                onChange={(e) => update('address', e.target.value)}
-                placeholder={zh ? '街道地址、城市、省份（如 Calgary, AB）' : 'Street address, City, Province (e.g., Calgary, AB)'}
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#3A3733]">
                 {zh
                   ? '年度会费方式（$20/家庭 或 $10/人，已缴费或捐赠可选择对应项）'
                   : 'Annual Membership Fee ($20/family or $10/person)'}
