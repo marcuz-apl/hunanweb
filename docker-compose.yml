@@ -8,13 +8,19 @@ services:
     restart: unless-stopped
     ports:
       - "${PORT:-4060}:4060"
+    env_file:
+      - path: .env
+        required: false
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 4060
       DB_PATH: /app/data/hunanweb.db
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-hunan2026!}
+      SITEMGR_PASSWORD: ${SITEMGR_PASSWORD:-hunan2026!}
     volumes:
       - ./data:/app/data
       - ./media:/app/media
       - ./raw:/app/raw:ro
+      # Uncomment below to allow Admin Panel -> Messages to write mail settings back to host .env:
+      # - ./.env:/app/.env

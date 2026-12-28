@@ -35,7 +35,7 @@ COPY --from=builder /app/server/dist ./server/dist
 COPY --from=builder /app/client/dist ./client/dist
 
 # Ensure mount points exist and declare volumes for SQLite database and mapped media folder
-RUN mkdir -p /app/data /app/media/images /app/media/video /app/raw/api
+RUN mkdir -p /app/data /app/media/images /app/media/video /app/media/docs/drive /app/raw/api
 VOLUME ["/app/data", "/app/media"]
 
 EXPOSE 4060

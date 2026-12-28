@@ -54,7 +54,7 @@ const SECTIONS = [
   { id: 'members-messages', label: 'Members & Messages' },
   { id: 'env-config', label: '.env & Email Config' },
   { id: 'society', label: 'Society Identity' },
-  { id: 'operations', label: 'Hosting & Backups' },
+  { id: 'operations', label: 'Hosting, Docker & Backups' },
 ];
 
 export function AdminDocsPage({ user }: { user: AuthUser }) {
@@ -448,7 +448,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
         <section id="operations" className="scroll-mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-4">
           <h2 className="flex items-center gap-2 font-editorial text-2xl font-semibold text-[#181715]">
             <Server className="h-5 w-5 text-[#C42026]" />
-            8. Hosting, Backups &amp; Commands
+            8. Hosting, Docker &amp; Backups
           </h2>
           <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-950">
             <div className="flex items-center gap-1.5 font-semibold">
@@ -462,9 +462,31 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             </p>
           </div>
           <div className="space-y-2.5">
+            <div className="text-xs font-semibold uppercase tracking-wide text-[#6B655D]">Local Node.js Commands</div>
             <CopyCommand label="Build server & client for production:" command="npm run build" />
             <CopyCommand label="Run full automated test suite:" command="npm test" />
             <CopyCommand label="Start production server (default port 4060):" command="npm start" />
+          </div>
+
+          <div className="space-y-2.5 border-t border-[#EFEBE4] pt-4">
+            <div className="text-xs font-semibold uppercase tracking-wide text-[#6B655D]">
+              Docker Deployment (<code>node:24-alpine</code> · Port 4060)
+            </div>
+            <p className="text-xs leading-relaxed text-[#5E5952]">
+              <code>docker-compose.yml</code> mounts <code>./data:/app/data</code>, <code>./media:/app/media</code>, and{' '}
+              <code>./raw:/app/raw:ro</code>, loads host <code>.env</code> via <code>env_file</code>, and runs a 30s
+              healthcheck on <code>/api/public/site</code>.
+            </p>
+            <CopyCommand label="Build image & start container in background:" command="docker compose up -d --build" />
+            <CopyCommand label="Tail live container logs:" command="docker compose logs -f hunanweb" />
+            <CopyCommand
+              label="Emergency admin password reset inside Docker:"
+              command="docker compose exec hunanweb node server/dist/resetPassword.js YourNewPassword123!"
+            />
+            <CopyCommand
+              label="Emergency admin 2FA revoke inside Docker:"
+              command="docker compose exec hunanweb node server/dist/resetMfa.js"
+            />
           </div>
         </section>
       </div>

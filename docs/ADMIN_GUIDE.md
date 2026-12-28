@@ -145,7 +145,7 @@ These paths are **NOT** stored in GitHub and must be backed up before server mig
 - `media/docs/` — Private Council Portal archives (`./media/docs/drive/`).
 - `media/video/` — Local H.264 `.mp4` videos and `.poster.jpg` thumbnails.
 
-### Standard Build, Test & Run Commands
+### Standard Local Build, Test & Run Commands
 ```powershell
 # Install dependencies (root, server, client)
 npm run install:all
@@ -158,6 +158,27 @@ npm test
 
 # Start production server (default http://127.0.0.1:4060)
 npm start
+```
+
+### Docker Deployment (`Dockerfile` & `docker-compose.yml`)
+- Base image: **`node:24-alpine`** (multi-stage build; uses built-in `node:sqlite`, zero native C++ build deps).
+- Health check: polls `http://127.0.0.1:4060/api/public/site` every 30 seconds.
+- Mapped host volumes: `./data:/app/data` (SQLite DB), `./media:/app/media` (images, videos, Council Portal `docs/drive/`), `./raw:/app/raw:ro` (seed archive). Loads host `.env` automatically via `env_file`.
+
+```powershell
+# Build image and start container in background (port 4060)
+docker compose up -d --build
+
+# View live container logs
+docker compose logs -f hunanweb
+
+# Restart or stop container
+docker compose restart hunanweb
+docker compose down
+
+# Emergency admin recovery inside Docker container (compiled JS — no tsx needed)
+docker compose exec hunanweb node server/dist/resetPassword.js YourNewPassword123!
+docker compose exec hunanweb node server/dist/resetMfa.js
 ```
 
 ### Repository Versioning Convention
