@@ -235,20 +235,20 @@ export function RegistrationsAdminPage() {
       {/* Table */}
       <div className="overflow-hidden rounded-2xl border border-[#E5E0D8] bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#EFEBE4] bg-[#FAF8F5] text-xs uppercase text-[#6B655D]">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[#EFEBE4] bg-[#FAF8F5] text-[11px] uppercase tracking-tight text-[#6B655D]">
               <tr>
-                <th className="px-4 py-3">ID</th>
-                <th className="px-4 py-3">Member</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Phone#</th>
-                <th className="px-4 py-3">WeChat</th>
-                <th className="px-4 py-3">WhatsApp</th>
-                <th className="px-4 py-3">Hometown</th>
-                <th className="px-4 py-3">Fee</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="whitespace-nowrap px-2 py-2.5">ID</th>
+                <th className="px-2 py-2.5">Member</th>
+                <th className="px-2 py-2.5">Email</th>
+                <th className="whitespace-nowrap px-1.5 py-2.5">Phone#</th>
+                <th className="px-2 py-2.5">WeChat</th>
+                <th className="px-1.5 py-2.5">WhatsApp</th>
+                <th className="px-2 py-2.5">Hometown</th>
+                <th className="whitespace-nowrap px-1.5 py-2.5">Fee</th>
+                <th className="whitespace-nowrap px-1.5 py-2.5">Status</th>
+                <th className="whitespace-nowrap px-1.5 py-2.5">Date</th>
+                <th className="whitespace-nowrap px-2 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0ECE5]">
@@ -267,18 +267,23 @@ export function RegistrationsAdminPage() {
               ) : (
                 items.map((item) => {
                   const mStatus: MemberStatus = item.member_status || 'pending';
+                  const shortDate = item.registered_at ? item.registered_at.slice(0, 10) : '—';
                   return (
                     <tr key={item.id} className="hover:bg-[#FAF8F5]">
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-[#5E5952] tabular-nums">
+                      <td className="whitespace-nowrap px-2 py-2 font-mono text-[11px] font-semibold text-[#5E5952] tabular-nums">
                         {item.membership_id || `#${item.id}`}
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-[#181715]">{item.name}</div>
+                      <td className="max-w-[130px] px-2 py-2">
+                        <div className="truncate font-medium text-[#181715]" title={item.name}>
+                          {item.name}
+                        </div>
                         {item.notes && (
-                          <div className="mt-0.5 text-[11px] text-[#8A8379] italic line-clamp-1">{item.notes}</div>
+                          <div className="truncate text-[10px] text-[#8A8379] italic" title={item.notes}>
+                            {item.notes}
+                          </div>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-[#3A3733]">
+                      <td className="max-w-[160px] truncate whitespace-nowrap px-2 py-2 text-[11px] text-[#3A3733]" title={item.email || undefined}>
                         {item.email && item.email.includes('@') ? (
                           <a href={`mailto:${item.email}`} className="hover:text-[#C42026] hover:underline">
                             {item.email}
@@ -287,22 +292,25 @@ export function RegistrationsAdminPage() {
                           <span className="text-[#8A8379]">{item.email || '—'}</span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-[#3A3733] tabular-nums">
+                      <td className="whitespace-nowrap px-1.5 py-2 font-mono text-[11px] text-[#3A3733] tabular-nums">
                         {item.phone || '—'}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-[#3A3733]">
+                      <td className="max-w-[96px] truncate whitespace-nowrap px-2 py-2 text-[11px] text-[#3A3733]" title={item.wechat_id || undefined}>
                         {item.wechat_id || '—'}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-[#3A3733]">
+                      <td className="max-w-[74px] truncate whitespace-nowrap px-1.5 py-2 text-[11px] text-[#3A3733]" title={item.whatsapp_id || undefined}>
                         {item.whatsapp_id || '—'}
                       </td>
-                      <td className="px-4 py-3 text-xs text-[#3A3733]">{item.hometown || '—'}</td>
-                      <td className="px-4 py-3">
+                      <td className="max-w-[78px] truncate whitespace-nowrap px-2 py-2 text-[11px] text-[#3A3733]" title={item.hometown || undefined}>
+                        {item.hometown || '—'}
+                      </td>
+                      <td className="whitespace-nowrap px-1.5 py-2">
                         <select
                           aria-label={`Fee status for ${item.name}`}
+                          title={item.payment_method || undefined}
                           value={item.payment_status}
                           onChange={(e) => changeFeeStatus(item.id, e.target.value as FeeStatus)}
-                          className={`rounded-lg border px-2 py-1 text-xs font-medium cursor-pointer ${
+                          className={`w-[78px] rounded-md border px-1 py-0.5 text-[11px] font-medium cursor-pointer ${
                             item.payment_status === 'paid'
                               ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                               : item.payment_status === 'volunteer'
@@ -314,31 +322,29 @@ export function RegistrationsAdminPage() {
                           <option value="paid">{FEE_LABELS.paid}</option>
                           <option value="volunteer">{FEE_LABELS.volunteer}</option>
                         </select>
-                        {item.payment_method && (
-                          <div className="mt-1 text-[11px] text-[#7B746B] truncate max-w-[170px]" title={item.payment_method}>
-                            {item.payment_method}
-                          </div>
-                        )}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3">
+                      <td className="whitespace-nowrap px-1.5 py-2">
                         <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${STATUS_BADGE[mStatus]}`}
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${STATUS_BADGE[mStatus]}`}
                         >
                           {mStatus}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-[#5E5952] tabular-nums">
-                        {formatDate(item.registered_at)}
+                      <td
+                        className="whitespace-nowrap px-1.5 py-2 font-mono text-[11px] text-[#5E5952] tabular-nums"
+                        title={formatDate(item.registered_at)}
+                      >
+                        {shortDate}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="whitespace-nowrap px-2 py-2 text-right">
+                        <div className="inline-flex items-center gap-1">
                           {mStatus === 'pending' && (
                             <button
                               type="button"
                               onClick={() => changeMemberStatus(item.id, 'registered')}
-                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-1 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100 cursor-pointer"
                             >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <CheckCircle2 className="h-3 w-3" />
                               Approve
                             </button>
                           )}
@@ -346,9 +352,9 @@ export function RegistrationsAdminPage() {
                             <button
                               type="button"
                               onClick={() => changeMemberStatus(item.id, 'registered')}
-                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-1 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100 cursor-pointer"
                             >
-                              <RotateCcw className="h-3.5 w-3.5" />
+                              <RotateCcw className="h-3 w-3" />
                               Reinstate
                             </button>
                           )}
@@ -356,16 +362,16 @@ export function RegistrationsAdminPage() {
                             <button
                               type="button"
                               onClick={() => changeMemberStatus(item.id, 'observer')}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#DDD7CE] bg-[#FAF8F5] px-2.5 py-1 text-xs font-medium text-[#4A4640] hover:border-[#181715] hover:text-[#181715] cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-md border border-[#DDD7CE] bg-[#FAF8F5] px-1.5 py-1 text-[11px] font-medium text-[#4A4640] hover:border-[#181715] hover:text-[#181715] cursor-pointer"
                             >
-                              <Eye className="h-3.5 w-3.5" />
+                              <Eye className="h-3 w-3" />
                               Observer
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            className="rounded-lg p-1.5 text-[#6B655D] hover:bg-[#EFECE6] hover:text-[#181715] cursor-pointer"
+                            className="rounded-md p-1 text-[#6B655D] hover:bg-[#EFECE6] hover:text-[#181715] cursor-pointer"
                             title="Edit member details"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -373,10 +379,10 @@ export function RegistrationsAdminPage() {
                           <button
                             type="button"
                             onClick={() => remove(item)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-1.5 py-1 text-[11px] font-medium text-red-700 hover:bg-red-50 cursor-pointer"
                             title="Remove member"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3 w-3" />
                             Remove
                           </button>
                         </div>
