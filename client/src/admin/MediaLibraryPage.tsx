@@ -22,7 +22,7 @@ export function MediaLibraryPage() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await api.getAdminMedia({ kind: kind || undefined, q: q.trim() || undefined, page, limit: 36 });
+      const res = await api.getAdminMedia({ kind: kind || undefined, q: q.trim() || undefined, page, limit: 12 });
       setItems(res.items);
       setTotal(res.total);
       setTotalPages(res.totalPages);
@@ -219,7 +219,7 @@ export function MediaLibraryPage() {
       {/* Grid */}
       {loading ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
+          {Array.from({ length: 12 }, (_, i) => (
             <div key={i} className="aspect-square animate-pulse rounded-xl bg-[#EAE6DF]" />
           ))}
         </div>
