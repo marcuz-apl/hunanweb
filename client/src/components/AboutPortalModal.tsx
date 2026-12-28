@@ -37,7 +37,7 @@ export function AboutPortalModal({ open, onClose, version, contactEmail = 'info@
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[440px] overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white shadow-2xl shadow-black/20"
+        className="w-full max-w-[476px] overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white shadow-2xl shadow-black/20"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Brand Header */}
@@ -57,8 +57,8 @@ export function AboutPortalModal({ open, onClose, version, contactEmail = 'info@
               alt="Western Canada Hunan Association"
               className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-black/10"
             />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
+            <div className="inline-flex min-w-0 flex-col">
+              <div className="flex items-center justify-between gap-3">
                 <h2 id="about-portal-title" className="font-editorial text-[21px] leading-tight font-semibold text-[#181715] whitespace-nowrap">
                   {zh ? '加西湖南同乡会数字门户' : 'HAWC Community Portal'}
                 </h2>
@@ -66,8 +66,8 @@ export function AboutPortalModal({ open, onClose, version, contactEmail = 'info@
                   {appVersion}
                 </span>
               </div>
-              <p className="mt-1 text-[16px] leading-snug font-medium tracking-[0.025em] text-[#5E5952] whitespace-nowrap">
-                {zh ? 'Western Canada Hunan Association' : 'Western Canada Hunan Association'}
+              <p className="mt-1 text-[16.5px] leading-snug font-medium tracking-[0.025em] text-[#5E5952] whitespace-nowrap">
+                Western Canada Hunan Association
               </p>
             </div>
           </div>
