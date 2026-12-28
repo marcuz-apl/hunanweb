@@ -498,7 +498,31 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                               </button>
                             </>
                           )}
-                          {acc.mfa_enabled && ((isSelf && (!acc.mfa_required || canManageOtherAdmins)) || (!isSelf && canManageOtherAdmins)) ? (
+                          {!isSelf && canManageOtherAdmins ? (
+                            <button
+                              type="button"
+                              disabled={!acc.mfa_enabled}
+                              title={
+                                acc.mfa_enabled
+                                  ? `Revoke 2FA for ${acc.username}`
+                                  : `2FA is not enrolled yet for ${acc.username}`
+                              }
+                              onClick={() => {
+                                if (!acc.mfa_enabled) return;
+                                setPeerErr('');
+                                setPeerActorPassword('');
+                                setPeerNewPassword('');
+                                setPeerModal({ action: 'mfa', account: acc });
+                              }}
+                              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                                acc.mfa_enabled
+                                  ? 'border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 cursor-pointer'
+                                  : 'border-[#E8E3DC] bg-[#FAF8F5] text-[#A8A198] cursor-not-allowed'
+                              }`}
+                            >
+                              Revoke 2FA
+                            </button>
+                          ) : isSelf && acc.mfa_enabled && (!acc.mfa_required || canManageOtherAdmins) ? (
                             <button
                               type="button"
                               onClick={() => {
