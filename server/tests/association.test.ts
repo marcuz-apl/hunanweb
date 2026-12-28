@@ -458,4 +458,114 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     });
     assert.equal(mailReset.status, 200);
   });
+
+  it('manages Announcements & Notifier with Public vs Council Only privacy, expiry, and banner flags', async () => {
+    // 1. Reject unsafe javascript: URL
+    const badLink = await fetch(`${baseUrl}/api/admin/announcements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        category: 'event',
+        audience: 'public',
+        title: 'Bad Link Test',
+        link_url: 'javascript:alert(1)',
+      }),
+    });
+    assert.equal(badLink.status, 400);
+
+    // 2. Create Public Event announcement (banner pinned)
+    const pubCreate = await fetch(`${baseUrl}/api/admin/announcements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        category: 'event',
+        audience: 'public',
+        title: '2026 Summer BBQ',
+        title_zh: '2026 夏日烧烤',
+        body: 'Bowness Park Picnic Site #2',
+        event_date: 'Jul 18, 2026',
+        link_url: '/page/members',
+        is_banner: true,
+        is_active: true,
+      }),
+    });
+    assert.equal(pubCreate.status, 201);
+    const pubItem = ((await pubCreate.json()) as { item: { id: number } }).item;
+
+    // 3. Create Council Only Committee Meeting announcement
+    const councilCreate = await fetch(`${baseUrl}/api/admin/announcements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        category: 'meeting',
+        audience: 'council',
+        title: 'Q3 Board Zoom Meeting',
+        body: 'Private Zoom link for council officers',
+        is_active: true,
+      }),
+    });
+    assert.equal(councilCreate.status, 201);
+    const councilItem = ((await councilCreate.json()) as { item: { id: number } }).item;
+
+    // 4. Create an expired announcement (must not appear in public API)
+    const expiredCreate = await fetch(`${baseUrl}/api/admin/announcements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        category: 'training',
+        audience: 'public',
+        title: 'Past Seminar',
+        expires_at: '2020-01-01T00:00:00.000Z',
+        is_active: true,
+      }),
+    });
+    assert.equal(expiredCreate.status, 201);
+    const expiredItem = ((await expiredCreate.json()) as { item: { id: number } }).item;
+
+    // 5. Unauthenticated public visitor sees ONLY the active Public Event (not Council Only, not Expired)
+    const anonRes = await fetch(`${baseUrl}/api/public/announcements`);
+    assert.equal(anonRes.status, 200);
+    const anonData = (await anonRes.json()) as {
+      items: Array<{ id: number; audience: string; is_banner: boolean }>;
+      councilAuthorized: boolean;
+    };
+    assert.equal(anonData.councilAuthorized, false);
+    assert.equal(anonData.items.length, 1);
+    assert.equal(anonData.items[0].id, pubItem.id);
+    assert.equal(anonData.items[0].is_banner, true);
+
+    // 6. Logged-in Admin sees BOTH Public Event AND Council Only Committee Meeting (still excludes Expired)
+    const authRes = await fetch(`${baseUrl}/api/public/announcements`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(authRes.status, 200);
+    const authData = (await authRes.json()) as {
+      items: Array<{ id: number; audience: string }>;
+      councilAuthorized: boolean;
+    };
+    assert.equal(authData.councilAuthorized, true);
+    assert.equal(authData.items.length, 2);
+    assert.ok(authData.items.some((i) => i.id === councilItem.id));
+
+    // 7. Pause Public announcement -> unauthenticated sees 0
+    const pauseRes = await fetch(`${baseUrl}/api/admin/announcements/${pubItem.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ is_active: false }),
+    });
+    assert.equal(pauseRes.status, 200);
+    const anonAfterPause = (await (await fetch(`${baseUrl}/api/public/announcements`)).json()) as {
+      items: unknown[];
+    };
+    assert.equal(anonAfterPause.items.length, 0);
+
+    // 8. Delete test records
+    for (const delId of [pubItem.id, councilItem.id, expiredItem.id]) {
+      const del = await fetch(`${baseUrl}/api/admin/announcements/${delId}`, {
+        method: 'DELETE',
+        headers: { Cookie: adminCookie },
+      });
+      assert.equal(del.status, 200);
+    }
+  });
 });

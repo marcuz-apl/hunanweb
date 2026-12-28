@@ -1,0 +1,328 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Bell, Calendar, ExternalLink, Lock, Megaphone, X } from 'lucide-react';
+import type { Announcement, AnnouncementCategory } from '../lib/api';
+import { useI18n } from '../lib/i18n';
+
+const SEEN_KEY = 'hunanweb_seen_announcement_ids';
+const DISMISSED_BANNER_KEY = 'hunanweb_dismissed_banner_ids';
+
+export const ANNOUNCEMENT_CATEGORY_META: Record<
+  AnnouncementCategory,
+  { en: string; zh: string; badgeCls: string }
+> = {
+  event: {
+    en: 'Event',
+    zh: '社区活动',
+    badgeCls: 'bg-[#FDF2F2] text-[#B41E24] ring-1 ring-[#F3D2D2]',
+  },
+  training: {
+    en: 'Training',
+    zh: '培训讲座',
+    badgeCls: 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80',
+  },
+  meeting: {
+    en: 'Committee Meeting',
+    zh: '理事会会议',
+    badgeCls: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80',
+  },
+  notice: {
+    en: 'Notice',
+    zh: '重要通知',
+    badgeCls: 'bg-stone-100 text-stone-700 ring-1 ring-stone-200',
+  },
+};
+
+function readIdSet(key: string): Set<number> {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr.map(Number).filter(Number.isFinite)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function writeIdSet(key: string, set: Set<number>) {
+  try {
+    localStorage.setItem(key, JSON.stringify([...set]));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function isExternalLink(url: string): boolean {
+  return /^https?:\/\//i.test(url) || /^mailto:/i.test(url);
+}
+
+interface AnnouncementBellProps {
+  announcements: Announcement[];
+}
+
+export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
+  const { lang } = useI18n();
+  const zh = lang === 'zh';
+  const [open, setOpen] = useState(false);
+  const [seenIds, setSeenIds] = useState<Set<number>>(() => readIdSet(SEEN_KEY));
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  const unreadCount = useMemo(
+    () => announcements.filter((a) => !seenIds.has(a.id)).length,
+    [announcements, seenIds]
+  );
+
+  const handleToggle = () => {
+    const nextOpen = !open;
+    setOpen(nextOpen);
+    if (nextOpen && announcements.length > 0) {
+      const merged = new Set(seenIds);
+      announcements.forEach((a) => merged.add(a.id));
+      setSeenIds(merged);
+      writeIdSet(SEEN_KEY, merged);
+    }
+  };
+
+  return (
+    <div ref={wrapRef} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={handleToggle}
+        aria-label={zh ? '查看社区通知与公告' : 'View community announcements'}
+        aria-expanded={open}
+        title={
+          announcements.length > 0
+            ? zh
+              ? `${announcements.length} 条最新公告`
+              : `${announcements.length} active announcement${announcements.length === 1 ? '' : 's'}`
+            : zh
+              ? '通知公告'
+              : 'Announcements'
+        }
+        className={`relative inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+          open
+            ? 'border-[#C42026] bg-[#FDF2F2] text-[#C42026]'
+            : unreadCount > 0
+              ? 'border-[#DFD9D0] bg-white text-[#181715] hover:border-[#C42026]/60 hover:text-[#C42026]'
+              : 'border-[#DFD9D0] bg-white text-[#5E5952] hover:border-[#C42026]/40 hover:text-[#181715]'
+        }`}
+      >
+        <Bell className="h-4 w-4" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#C42026] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-[#FAF8F5] tabular-nums">
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="fixed inset-x-3 top-16 z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[400px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white shadow-2xl shadow-black/10">
+          <div className="flex items-center justify-between border-b border-[#EFEBE4] bg-[#FAF8F5] px-4 py-3">
+            <div className="flex items-center gap-2">
+              <Megaphone className="h-4 w-4 text-[#C42026]" />
+              <span className="font-editorial text-base font-semibold text-[#181715]">
+                {zh ? '社区通知与公告' : 'Announcements'}
+              </span>
+              {announcements.length > 0 && (
+                <span className="rounded-full bg-[#EFECE6] px-2 py-0.5 text-[11px] font-semibold text-[#5E5952] tabular-nums">
+                  {announcements.length}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="rounded-lg p-1 text-[#7B746B] hover:bg-[#EFECE6] hover:text-[#181715] cursor-pointer"
+              aria-label={zh ? '关闭通知' : 'Close announcements'}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {announcements.length === 0 ? (
+            <div className="px-5 py-8 text-center">
+              <Bell className="mx-auto h-7 w-7 text-[#C8C0B4]" />
+              <p className="mt-2.5 text-sm font-medium text-[#3A3733]">
+                {zh ? '当前暂无最新公告' : 'No active announcements right now'}
+              </p>
+              <p className="mt-1 text-xs text-[#7B746B]">
+                {zh
+                  ? '最新活动、培训讲座与理事会通知将在此显示。'
+                  : 'Upcoming events, trainings, and community notices will appear here.'}
+              </p>
+            </div>
+          ) : (
+            <div className="max-h-[70vh] divide-y divide-[#F0ECE5] overflow-y-auto">
+              {announcements.map((item) => {
+                const cat = ANNOUNCEMENT_CATEGORY_META[item.category] || ANNOUNCEMENT_CATEGORY_META.notice;
+                const displayTitle = zh ? item.title_zh || item.title : item.title || item.title_zh;
+                const displayBody = zh ? item.body_zh || item.body : item.body || item.body_zh;
+                const displayLinkLabel =
+                  (zh ? item.link_label_zh || item.link_label : item.link_label || item.link_label_zh) ||
+                  (zh ? '查看详情' : 'View Details');
+
+                return (
+                  <div key={item.id} className="px-4 py-3.5 hover:bg-[#FCFBF9] transition-colors">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${cat.badgeCls}`}
+                      >
+                        {zh ? cat.zh : cat.en}
+                      </span>
+                      {item.audience === 'council' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#181715] px-2 py-0.5 text-[10px] font-semibold text-white">
+                          <Lock className="h-2.5 w-2.5" />
+                          {zh ? '理事内部' : 'Council Only'}
+                        </span>
+                      )}
+                      {item.event_date && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#6B655D]">
+                          <Calendar className="h-3 w-3 text-[#C42026]" />
+                          {item.event_date}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mt-1.5 text-sm font-semibold leading-snug text-[#181715]">
+                      {displayTitle}
+                    </div>
+                    {displayBody && (
+                      <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-[#5E5952]">
+                        {displayBody}
+                      </p>
+                    )}
+
+                    {item.link_url && (
+                      <div className="mt-2">
+                        {isExternalLink(item.link_url) ? (
+                          <a
+                            href={item.link_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setOpen(false)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#C42026] hover:underline"
+                          >
+                            {displayLinkLabel}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <Link
+                            to={item.link_url}
+                            onClick={() => setOpen(false)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#C42026] hover:underline"
+                          >
+                            {displayLinkLabel}
+                            <ArrowRight className="h-3 w-3" />
+                          </Link>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface AnnouncementTopBannerProps {
+  announcements: Announcement[];
+}
+
+export function AnnouncementTopBanner({ announcements }: AnnouncementTopBannerProps) {
+  const { lang } = useI18n();
+  const zh = lang === 'zh';
+  const [dismissedIds, setDismissedIds] = useState<Set<number>>(() => readIdSet(DISMISSED_BANNER_KEY));
+
+  const pinned = useMemo(
+    () => announcements.find((a) => a.is_banner && !dismissedIds.has(a.id)) || null,
+    [announcements, dismissedIds]
+  );
+
+  if (!pinned) return null;
+
+  const cat = ANNOUNCEMENT_CATEGORY_META[pinned.category] || ANNOUNCEMENT_CATEGORY_META.notice;
+  const displayTitle = zh ? pinned.title_zh || pinned.title : pinned.title || pinned.title_zh;
+  const displayLinkLabel =
+    (zh ? pinned.link_label_zh || pinned.link_label : pinned.link_label || pinned.link_label_zh) ||
+    (zh ? '了解详情' : 'Learn More');
+
+  const dismiss = () => {
+    const next = new Set(dismissedIds);
+    next.add(pinned.id);
+    setDismissedIds(next);
+    writeIdSet(DISMISSED_BANNER_KEY, next);
+  };
+
+  return (
+    <div className="relative z-50 bg-[#9E181D] text-white">
+      <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-3 px-3 py-2 text-xs sm:px-6 lg:px-6 xl:px-8 2xl:px-14">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-center sm:justify-start sm:text-left">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+            <Megaphone className="h-3 w-3" />
+            {zh ? cat.zh : cat.en}
+          </span>
+          {pinned.audience === 'council' && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-black/30 px-2 py-0.5 text-[10px] font-semibold">
+              <Lock className="h-2.5 w-2.5" />
+              {zh ? '理事内部' : 'Council Only'}
+            </span>
+          )}
+          <span className="font-medium leading-snug text-white">{displayTitle}</span>
+          {pinned.event_date && (
+            <span className="text-white/85">· {pinned.event_date}</span>
+          )}
+          {pinned.link_url &&
+            (isExternalLink(pinned.link_url) ? (
+              <a
+                href={pinned.link_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 font-semibold underline decoration-white/60 underline-offset-2 hover:decoration-white"
+              >
+                {displayLinkLabel}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            ) : (
+              <Link
+                to={pinned.link_url}
+                className="inline-flex shrink-0 items-center gap-1 font-semibold underline decoration-white/60 underline-offset-2 hover:decoration-white"
+              >
+                {displayLinkLabel}
+                <ArrowRight className="h-3 w-3" />
+              </Link>
+            ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label={zh ? '关闭横幅通知' : 'Dismiss banner announcement'}
+          className="shrink-0 rounded-full p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}

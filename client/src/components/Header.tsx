@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, Menu, Search, X } from 'lucide-react';
-import type { SiteData } from '../lib/api';
+import type { Announcement, SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
+import { AnnouncementBell } from './AnnouncementBell';
 
 interface HeaderProps {
   site: SiteData | null;
+  announcements: Announcement[];
   onOpenSearch: () => void;
 }
 
-export function Header({ site, onOpenSearch }: HeaderProps) {
+export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
   const { lang, setLang, t, pageLabel } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const [orgOpen, setOrgOpen] = useState(false);
@@ -66,7 +68,7 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
           <img
             src={logoPath}
             alt={`${siteName} ${siteNameZh}`}
-            className="h-8 max-w-[155px] sm:h-11 sm:max-w-none lg:h-10 xl:h-11 2xl:h-14 w-auto rounded-lg object-contain object-left ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
+            className="h-8 max-w-[132px] sm:h-11 sm:max-w-none lg:h-10 xl:h-11 2xl:h-14 w-auto rounded-lg object-contain object-left ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
           />
         </Link>
 
@@ -131,6 +133,8 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
         </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <AnnouncementBell announcements={announcements} />
+
           <button
             type="button"
             onClick={onOpenSearch}

@@ -1,8 +1,9 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { api, type SiteData } from './lib/api';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { api, type Announcement, type SiteData } from './lib/api';
 import { I18nProvider } from './lib/i18n';
 import { Header } from './components/Header';
+import { AnnouncementTopBanner } from './components/AnnouncementBell';
 import { Footer } from './components/Footer';
 import { SearchModal } from './components/SearchModal';
 import { HomePage } from './pages/HomePage';
@@ -14,12 +15,21 @@ import { GalleryPage } from './pages/GalleryPage';
 const AdminRoutes = lazy(() => import('./admin/AdminRoutes'));
 
 function PublicShell() {
+  const location = useLocation();
   const [site, setSite] = useState<SiteData | null>(null);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
     api.getSite().then(setSite).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    api
+      .getPublicAnnouncements()
+      .then((res) => setAnnouncements(res.items || []))
+      .catch(() => {});
+  }, [location.pathname]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -34,7 +44,8 @@ function PublicShell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header site={site} onOpenSearch={() => setSearchOpen(true)} />
+      <AnnouncementTopBanner announcements={announcements} />
+      <Header site={site} announcements={announcements} onOpenSearch={() => setSearchOpen(true)} />
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<HomePage site={site} />} />

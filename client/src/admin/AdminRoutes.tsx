@@ -14,6 +14,7 @@ import { AdminDocsPage } from './AdminDocsPage';
 import { CouncilAdminPage } from './CouncilAdminPage';
 import { RegistrationsAdminPage } from './RegistrationsAdminPage';
 import { MessagesAdminPage } from './MessagesAdminPage';
+import { AnnouncementsAdminPage } from './AnnouncementsAdminPage';
 import { CouncilAccessAdminPage } from './CouncilAccessAdminPage';
 
 export default function AdminRoutes() {
@@ -77,6 +78,7 @@ export default function AdminRoutes() {
             <Route path="pages" element={<PostsListPage type="page" />} />
             <Route path="pages/new" element={<PostEditorPage type="page" />} />
             <Route path="pages/:id/edit" element={<PostEditorPage type="page" />} />
+            <Route path="announcements" element={<AnnouncementsAdminPage />} />
             <Route path="council" element={<CouncilAdminPage />} />
             <Route path="registrations" element={<RegistrationsAdminPage />} />
             <Route path="messages" element={<MessagesAdminPage />} />

@@ -57,6 +57,9 @@ When a new Council Committee is elected at the AGM:
   - Drag rows by the **grip handle** (or `▲`/`▼` arrows) to arrange the live **Association ▾** dropdown and sidebar order.
   - Clicking **Edit** on built-in Association pages (`Who We Are`, `Join Us`, `Support Us`, `Partners`, `Council Committee`) opens structured bilingual visual editors — no raw HTML required.
   - Click **+ New Page** to create any custom page using the Visual / Markdown / HTML editor.
+- **Announcements & Notifier (`Admin Panel → Announcements`):**
+  - Publish bilingual **Events**, **Training**, **Committee Meetings**, or general **Notices** directly to the Header **Bell** icon (right before Search) with unread count badge, clickable popover, optional auto-expiry schedule, and optional **Highlight as Top Banner** toggle.
+  - Set **Audience** to **Public** (all visitors) or **Council Only** (private Committee Meetings visible only to logged-in Admins and unlocked Council Portal members).
 - **Media Library (`Admin Panel → Media Library`):**
   - Uploaded media is organized automatically into `YYYY/MM/snake_case` folders.
   - The public **Gallery (Community Media Theater)** displays both story-quoted media and unquoted archive media.

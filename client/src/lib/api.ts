@@ -145,6 +145,29 @@ export interface MemberRegistration {
   registered_at: string;
 }
 
+export type AnnouncementCategory = 'event' | 'training' | 'meeting' | 'notice';
+export type AnnouncementAudience = 'public' | 'council';
+
+export interface Announcement {
+  id: number;
+  category: AnnouncementCategory;
+  audience: AnnouncementAudience;
+  title: string;
+  title_zh: string;
+  body: string;
+  body_zh: string;
+  event_date: string;
+  link_url: string;
+  link_label: string;
+  link_label_zh: string;
+  is_banner: boolean;
+  is_active: boolean;
+  starts_at: string;
+  expires_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ContactMessage {
   id: number;
   name: string;
@@ -266,6 +289,8 @@ export const api = {
       councilAccess?: CouncilPortalStatus;
     }>(`/api/public/pages/${encodeURIComponent(slug)}`),
   getCouncilTerms: () => request<{ items: CouncilTerm[] }>('/api/public/council-terms'),
+  getPublicAnnouncements: () =>
+    request<{ items: Announcement[]; councilAuthorized: boolean }>('/api/public/announcements'),
   submitRegistration: (payload: Record<string, string>) =>
     request<{ ok: boolean; id: number; registered_at: string }>('/api/public/registrations', {
       method: 'POST',
@@ -664,6 +689,64 @@ export const api = {
     request<{ ok: boolean; provider: MailProvider; to: string }>('/api/admin/messages/mail-test', {
       method: 'POST',
     }),
+
+  // Admin Announcements / Notifier
+  getAdminAnnouncements: (params?: { category?: string; audience?: string; q?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.category) qs.set('category', params.category);
+    if (params?.audience) qs.set('audience', params.audience);
+    if (params?.q) qs.set('q', params.q);
+    return request<{
+      items: Announcement[];
+      total: number;
+      counts: { all: number; live: number; banner: number; council: number };
+    }>(`/api/admin/announcements?${qs.toString()}`);
+  },
+  createAdminAnnouncement: (payload: {
+    category: AnnouncementCategory;
+    audience: AnnouncementAudience;
+    title: string;
+    title_zh?: string;
+    body?: string;
+    body_zh?: string;
+    event_date?: string;
+    link_url?: string;
+    link_label?: string;
+    link_label_zh?: string;
+    is_banner?: boolean;
+    is_active?: boolean;
+    starts_at?: string;
+    expires_at?: string;
+  }) =>
+    request<{ item: Announcement }>('/api/admin/announcements', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateAdminAnnouncement: (
+    id: number,
+    payload: Partial<{
+      category: AnnouncementCategory;
+      audience: AnnouncementAudience;
+      title: string;
+      title_zh: string;
+      body: string;
+      body_zh: string;
+      event_date: string;
+      link_url: string;
+      link_label: string;
+      link_label_zh: string;
+      is_banner: boolean;
+      is_active: boolean;
+      starts_at: string;
+      expires_at: string;
+    }>
+  ) =>
+    request<{ item: Announcement }>(`/api/admin/announcements/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminAnnouncement: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/announcements/${id}`, { method: 'DELETE' }),
 };
 
 export function formatDate(iso: string | undefined): string {

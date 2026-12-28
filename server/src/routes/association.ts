@@ -164,6 +164,64 @@ function scanDriveTree(absDir: string, relParts: string[]): CouncilDriveNode[] {
   return [...folders, ...files];
 }
 
+type AnnouncementCategory = 'event' | 'training' | 'meeting' | 'notice';
+type AnnouncementAudience = 'public' | 'council';
+
+interface AnnouncementRow {
+  id: number;
+  category: AnnouncementCategory;
+  audience: AnnouncementAudience;
+  title: string;
+  title_zh: string;
+  body: string;
+  body_zh: string;
+  event_date: string;
+  link_url: string;
+  link_label: string;
+  link_label_zh: string;
+  is_banner: number;
+  is_active: number;
+  starts_at: string;
+  expires_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+function formatAnnouncement(row: AnnouncementRow) {
+  return {
+    id: Number(row.id),
+    category: row.category,
+    audience: row.audience,
+    title: row.title,
+    title_zh: row.title_zh,
+    body: row.body,
+    body_zh: row.body_zh,
+    event_date: row.event_date,
+    link_url: row.link_url,
+    link_label: row.link_label,
+    link_label_zh: row.link_label_zh,
+    is_banner: Boolean(row.is_banner),
+    is_active: Boolean(row.is_active),
+    starts_at: row.starts_at,
+    expires_at: row.expires_at,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+function sanitizeAnnouncementLink(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (
+    trimmed.startsWith('/') ||
+    /^https?:\/\//i.test(trimmed) ||
+    /^mailto:/i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  return '';
+}
+
 function generateNextMembershipId(db: DatabaseSync, year = new Date().getFullYear()): string {
   const prefix = String(year);
   const rows = db
@@ -189,6 +247,27 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
       .prepare('SELECT * FROM council_terms ORDER BY is_current DESC, sort_order ASC, id DESC')
       .all() as unknown as CouncilTermRow[];
     res.json({ items: rows.map(formatTerm) });
+  });
+
+  // Public + Council-aware active announcements for the Header Notifier & Top Banner
+  router.get('/announcements', (req, res) => {
+    const councilAccess = hasCouncilAccess(db, req);
+    const nowIso = new Date().toISOString();
+    const audienceClause = councilAccess.authorized ? "audience IN ('public', 'council')" : "audience = 'public'";
+    const rows = db
+      .prepare(
+        `SELECT * FROM announcements
+         WHERE is_active = 1
+           AND ${audienceClause}
+           AND (starts_at = '' OR starts_at <= ?)
+           AND (expires_at = '' OR expires_at >= ?)
+         ORDER BY is_banner DESC, created_at DESC, id DESC`
+      )
+      .all(nowIso, nowIso) as unknown as AnnouncementRow[];
+    res.json({
+      items: rows.map(formatAnnouncement),
+      councilAuthorized: councilAccess.authorized,
+    });
   });
 
   // Public local Join Us registration submission
@@ -1012,6 +1091,200 @@ export function createAdminAssociationRouter(
     const info = db.prepare('DELETE FROM contact_messages WHERE id = ?').run(id);
     if (info.changes === 0) {
       res.status(404).json({ error: 'Message not found' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  // --- Announcements / Notifier Manager ---
+  router.get('/announcements', (req, res) => {
+    const category = String(req.query.category || '').trim();
+    const audience = String(req.query.audience || '').trim();
+    const q = String(req.query.q || '').trim();
+    const where: string[] = [];
+    const params: Array<string | number> = [];
+
+    if (category && ['event', 'training', 'meeting', 'notice'].includes(category)) {
+      where.push('category = ?');
+      params.push(category);
+    }
+    if (audience && ['public', 'council'].includes(audience)) {
+      where.push('audience = ?');
+      params.push(audience);
+    }
+    if (q) {
+      const like = `%${q}%`;
+      where.push('(title LIKE ? OR title_zh LIKE ? OR body LIKE ? OR body_zh LIKE ? OR event_date LIKE ?)');
+      params.push(like, like, like, like, like);
+    }
+
+    const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+    const rows = db
+      .prepare(`SELECT * FROM announcements ${whereSql} ORDER BY is_active DESC, is_banner DESC, created_at DESC, id DESC`)
+      .all(...params) as unknown as AnnouncementRow[];
+
+    const nowIso = new Date().toISOString();
+    const allRows = db.prepare('SELECT is_active, is_banner, audience, starts_at, expires_at FROM announcements').all() as Array<{
+      is_active: number;
+      is_banner: number;
+      audience: string;
+      starts_at: string;
+      expires_at: string;
+    }>;
+    const counts = { all: allRows.length, live: 0, banner: 0, council: 0 };
+    for (const r of allRows) {
+      const isLive =
+        Boolean(r.is_active) &&
+        (!r.starts_at || r.starts_at <= nowIso) &&
+        (!r.expires_at || r.expires_at >= nowIso);
+      if (isLive) counts.live += 1;
+      if (isLive && r.is_banner) counts.banner += 1;
+      if (r.audience === 'council') counts.council += 1;
+    }
+
+    res.json({ items: rows.map(formatAnnouncement), total: rows.length, counts });
+  });
+
+  router.post('/announcements', (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const title = String(body.title || '').trim();
+    const titleZh = String(body.title_zh || '').trim();
+    if (!title && !titleZh) {
+      res.status(400).json({ error: 'Please provide an English or Chinese announcement title.' });
+      return;
+    }
+    const categoryRaw = String(body.category || 'event').trim();
+    const category: AnnouncementCategory = ['event', 'training', 'meeting', 'notice'].includes(categoryRaw)
+      ? (categoryRaw as AnnouncementCategory)
+      : 'event';
+    const audienceRaw = String(body.audience || 'public').trim();
+    const audience: AnnouncementAudience = audienceRaw === 'council' ? 'council' : 'public';
+    const bodyText = String(body.body || '').trim();
+    const bodyZh = String(body.body_zh || '').trim();
+    const eventDate = String(body.event_date || '').trim();
+    const linkUrl = sanitizeAnnouncementLink(String(body.link_url || ''));
+    if (String(body.link_url || '').trim() && !linkUrl) {
+      res.status(400).json({ error: 'Link URL must start with /, http://, https://, or mailto:' });
+      return;
+    }
+    const linkLabel = String(body.link_label || '').trim();
+    const linkLabelZh = String(body.link_label_zh || '').trim();
+    const isBanner = body.is_banner ? 1 : 0;
+    const isActive = body.is_active === false ? 0 : 1;
+    const startsAt = String(body.starts_at || '').trim();
+    const expiresAt = String(body.expires_at || '').trim();
+    const now = new Date().toISOString();
+
+    const info = db
+      .prepare(
+        `INSERT INTO announcements
+         (category, audience, title, title_zh, body, body_zh, event_date, link_url, link_label, link_label_zh,
+          is_banner, is_active, starts_at, expires_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        category,
+        audience,
+        title || titleZh,
+        titleZh,
+        bodyText,
+        bodyZh,
+        eventDate,
+        linkUrl,
+        linkLabel,
+        linkLabelZh,
+        isBanner,
+        isActive,
+        startsAt,
+        expiresAt,
+        now,
+        now
+      );
+
+    const item = db
+      .prepare('SELECT * FROM announcements WHERE id = ?')
+      .get(Number(info.lastInsertRowid)) as unknown as AnnouncementRow;
+    res.status(201).json({ item: formatAnnouncement(item) });
+  });
+
+  router.patch('/announcements/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT * FROM announcements WHERE id = ?').get(id) as unknown as
+      | AnnouncementRow
+      | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Announcement not found' });
+      return;
+    }
+
+    const body = (req.body || {}) as Record<string, unknown>;
+    const title = body.title !== undefined ? String(body.title).trim() : existing.title;
+    const titleZh = body.title_zh !== undefined ? String(body.title_zh).trim() : existing.title_zh;
+    if (!title && !titleZh) {
+      res.status(400).json({ error: 'Please provide an English or Chinese announcement title.' });
+      return;
+    }
+
+    const categoryRaw = body.category !== undefined ? String(body.category).trim() : existing.category;
+    const category: AnnouncementCategory = ['event', 'training', 'meeting', 'notice'].includes(categoryRaw)
+      ? (categoryRaw as AnnouncementCategory)
+      : existing.category;
+    const audienceRaw = body.audience !== undefined ? String(body.audience).trim() : existing.audience;
+    const audience: AnnouncementAudience = audienceRaw === 'council' ? 'council' : 'public';
+    const bodyText = body.body !== undefined ? String(body.body).trim() : existing.body;
+    const bodyZh = body.body_zh !== undefined ? String(body.body_zh).trim() : existing.body_zh;
+    const eventDate = body.event_date !== undefined ? String(body.event_date).trim() : existing.event_date;
+    let linkUrl = existing.link_url;
+    if (body.link_url !== undefined) {
+      const rawLink = String(body.link_url).trim();
+      linkUrl = sanitizeAnnouncementLink(rawLink);
+      if (rawLink && !linkUrl) {
+        res.status(400).json({ error: 'Link URL must start with /, http://, https://, or mailto:' });
+        return;
+      }
+    }
+    const linkLabel = body.link_label !== undefined ? String(body.link_label).trim() : existing.link_label;
+    const linkLabelZh = body.link_label_zh !== undefined ? String(body.link_label_zh).trim() : existing.link_label_zh;
+    const isBanner = body.is_banner !== undefined ? (body.is_banner ? 1 : 0) : existing.is_banner;
+    const isActive = body.is_active !== undefined ? (body.is_active ? 1 : 0) : existing.is_active;
+    const startsAt = body.starts_at !== undefined ? String(body.starts_at).trim() : existing.starts_at;
+    const expiresAt = body.expires_at !== undefined ? String(body.expires_at).trim() : existing.expires_at;
+    const now = new Date().toISOString();
+
+    db.prepare(
+      `UPDATE announcements
+       SET category = ?, audience = ?, title = ?, title_zh = ?, body = ?, body_zh = ?, event_date = ?,
+           link_url = ?, link_label = ?, link_label_zh = ?, is_banner = ?, is_active = ?,
+           starts_at = ?, expires_at = ?, updated_at = ?
+       WHERE id = ?`
+    ).run(
+      category,
+      audience,
+      title || titleZh,
+      titleZh,
+      bodyText,
+      bodyZh,
+      eventDate,
+      linkUrl,
+      linkLabel,
+      linkLabelZh,
+      isBanner,
+      isActive,
+      startsAt,
+      expiresAt,
+      now,
+      id
+    );
+
+    const updated = db.prepare('SELECT * FROM announcements WHERE id = ?').get(id) as unknown as AnnouncementRow;
+    res.json({ item: formatAnnouncement(updated) });
+  });
+
+  router.delete('/announcements/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const info = db.prepare('DELETE FROM announcements WHERE id = ?').run(id);
+    if (info.changes === 0) {
+      res.status(404).json({ error: 'Announcement not found' });
       return;
     }
     res.json({ ok: true });

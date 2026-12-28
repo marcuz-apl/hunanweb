@@ -245,6 +245,9 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             <Link to="/admin/pages" className="rounded-full border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium hover:border-[#C42026] hover:text-[#C42026]">
               Pages →
             </Link>
+            <Link to="/admin/announcements" className="rounded-full border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium hover:border-[#C42026] hover:text-[#C42026]">
+              Announcements →
+            </Link>
             <Link to="/admin/media" className="rounded-full border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium hover:border-[#C42026] hover:text-[#C42026]">
               Media →
             </Link>

@@ -195,6 +195,26 @@ export function initSchema(db: DatabaseSync): void {
       status TEXT NOT NULL CHECK(status IN ('unread', 'read', 'resolved')) DEFAULT 'unread',
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS announcements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      category TEXT NOT NULL CHECK(category IN ('event', 'training', 'meeting', 'notice')) DEFAULT 'event',
+      audience TEXT NOT NULL CHECK(audience IN ('public', 'council')) DEFAULT 'public',
+      title TEXT NOT NULL,
+      title_zh TEXT NOT NULL DEFAULT '',
+      body TEXT NOT NULL DEFAULT '',
+      body_zh TEXT NOT NULL DEFAULT '',
+      event_date TEXT NOT NULL DEFAULT '',
+      link_url TEXT NOT NULL DEFAULT '',
+      link_label TEXT NOT NULL DEFAULT '',
+      link_label_zh TEXT NOT NULL DEFAULT '',
+      is_banner INTEGER NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      starts_at TEXT NOT NULL DEFAULT '',
+      expires_at TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
   `);
 
   ensureUsersMfaColumns(db);
