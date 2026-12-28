@@ -622,6 +622,8 @@ export function AnnouncementsAdminPage() {
                   </label>
                   <input
                     type="datetime-local"
+                    min="1900-01-01T00:00"
+                    max="9999-12-31T23:59"
                     value={form.starts_at}
                     onChange={(e) => setForm({ ...form, starts_at: e.target.value })}
                     className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm tabular-nums"
@@ -633,6 +635,8 @@ export function AnnouncementsAdminPage() {
                   </label>
                   <input
                     type="datetime-local"
+                    min="1900-01-01T00:00"
+                    max="9999-12-31T23:59"
                     value={form.expires_at}
                     onChange={(e) => setForm({ ...form, expires_at: e.target.value })}
                     className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm tabular-nums"
