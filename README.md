@@ -1,6 +1,6 @@
 # Western Canada Hunan Association (`hunanweb`)
 
-> **Current Release:** `v0.6.3` · **Repository:** Private · [Changelog](./CHANGELOG.md) · [Release Notes](./docs/RELEASE_NOTES.md) · [Admin Operations Handbook](./docs/ADMIN_GUIDE.md)
+> **Current Release:** `v0.6.4` · **Repository:** Private · [Changelog](./CHANGELOG.md) · [Release Notes](./docs/RELEASE_NOTES.md) · [Admin Operations Handbook](./docs/ADMIN_GUIDE.md)
 
 Modern bilingual full-stack revival of **Western Canada Hunan Association (加西湖南同乡会)** — migrated from `hunanweb.wordpress.com` into a self-contained **React + TypeScript + Tailwind CSS + Express + SQLite3** community portal and CMS Admin Panel.
 
@@ -60,3 +60,13 @@ docker compose up -d --build
 docker compose exec hunanweb node server/dist/resetPassword.js NewStrongPass123!
 docker compose exec hunanweb node server/dist/resetMfa.js
 ```
+
+## License
+
+Copyright © 2026 Western Canada Hunan Association (加西湖南同乡会).
+
+Licensed under the **Apache License, Version 2.0** (the "License"); you may not use this software except in compliance with the License. You may obtain a copy of the License at:
+
+https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
