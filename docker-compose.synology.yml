@@ -1,0 +1,33 @@
+# Synology NAS Production Compose (Pull-only — no source code or Dockerfile needed on NAS)
+#
+# Folder layout on Synology NAS (e.g. /volume1/docker/hunanweb/):
+#   ├── docker-compose.yml   (copy of this file)
+#   ├── .env                 (copy from .env.example; set IMAGE_NAME / IMAGE_TAG / PORT)
+#   ├── data/
+#   │   └── hunanweb.db
+#   └── media/
+#       ├── images/
+#       ├── video/
+#       └── docs/drive/
+#
+# Deploy / Upgrade on NAS via SSH:
+#   docker-compose pull && docker-compose up -d
+
+services:
+  hunanweb:
+    image: ${IMAGE_NAME:-hunanweb}:${IMAGE_TAG:-latest}
+    container_name: hunanweb
+    restart: unless-stopped
+    ports:
+      - "${PORT:-4060}:4060"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4060
+      DB_PATH: /app/data/hunanweb.db
+    volumes:
+      - ./data:/app/data
+      - ./media:/app/media
+      - ./.env:/app/.env

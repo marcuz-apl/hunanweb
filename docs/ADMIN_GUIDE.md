@@ -167,10 +167,20 @@ npm test
 npm start
 ```
 
-### Docker Deployment (`Dockerfile` & `docker-compose.yml`)
+### Docker Deployment (`Dockerfile`, `docker-compose.yml` & `docker-compose.synology.yml`)
 - Base image: **`node:24-alpine`** (multi-stage build; uses built-in `node:sqlite`, zero native C++ build deps).
 - Health check: polls `http://127.0.0.1:4060/api/public/site` every 30 seconds.
 - Mapped host volumes: `./data:/app/data` (SQLite DB) and `./media:/app/media` (images, videos, Council Portal `docs/drive/`). Loads host `.env` automatically via `env_file`.
+- **Synology NAS Pull-Only Template:** Use `docker-compose.synology.yml` (copied to the NAS as `docker-compose.yml` alongside `.env`, `data/`, and `media/` — no source code or `Dockerfile` needed on the NAS).
+
+```bash
+# Build & push from WSL for Synology NAS (avoids BuildKit attestation manifest issues)
+docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
+  -t <your-registry>/hunanweb:v0.5.7 -t <your-registry>/hunanweb:latest --push .
+
+# Deploy or upgrade on Synology NAS via SSH
+docker-compose pull && docker-compose up -d
+```
 
 ```powershell
 # Build image and start container in background (port 4060)

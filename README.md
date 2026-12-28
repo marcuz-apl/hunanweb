@@ -53,8 +53,15 @@ npm run admin:reset-mfa                            # Emergency server-side 2FA r
 ## Docker Deployment
 
 ```bash
-# Build and start in background on port 4060 (loads .env; mounts ./data and ./media)
+# Local dev/build (mounts ./data and ./media; requires .env)
 docker compose up -d --build
+
+# Build & push from WSL for Synology NAS (classic manifest, Synology-compatible)
+docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
+  -t <your-registry>/hunanweb:v0.5.7 -t <your-registry>/hunanweb:latest --push .
+
+# On Synology NAS: copy docker-compose.synology.yml -> docker-compose.yml, .env, data/, media/
+docker-compose pull && docker-compose up -d
 
 # Run emergency admin recovery inside the running container
 docker compose exec hunanweb node server/dist/resetPassword.js NewStrongPass123!
