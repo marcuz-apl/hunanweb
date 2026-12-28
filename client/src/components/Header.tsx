@@ -53,7 +53,7 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
   const isAssocActive = location.pathname.startsWith('/page/');
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `px-2.5 xl:px-3 py-2 text-[15px] xl:text-base font-medium rounded-full whitespace-nowrap transition-colors ${
+    `px-2 xl:px-2.5 py-1.5 text-[15px] xl:text-[16px] font-medium rounded-full whitespace-nowrap transition-colors ${
       isActive
         ? 'text-[#C42026] bg-[#C42026]/8'
         : 'text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5'
@@ -61,17 +61,17 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E6E1D9]/90 bg-[#FAF8F5]/88 backdrop-blur-md">
-      <div className="mx-auto flex min-h-20 w-full max-w-[1680px] items-center justify-between gap-2 xl:gap-4 px-4 py-2.5 sm:px-6 lg:px-8 xl:px-10 2xl:px-16">
+      <div className="mx-auto flex min-h-18 w-full max-w-[1680px] items-center justify-between gap-2 xl:gap-3 px-4 py-2 sm:px-6 lg:px-6 xl:px-8 2xl:px-14">
         <Link to="/" className="flex items-center shrink-0 group">
           <img
             src={logoPath}
             alt={`${siteName} ${siteNameZh}`}
-            className="h-11 sm:h-12 lg:h-12 xl:h-14 2xl:h-16 w-auto rounded-lg object-contain ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
+            className="h-10 sm:h-11 lg:h-10 xl:h-11 2xl:h-14 w-auto rounded-lg object-contain ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
           />
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden lg:flex items-center gap-1">
+        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">
           <NavLink to="/" end className={navClass}>
             {t.nav.home}
           </NavLink>
@@ -90,7 +90,7 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
           <a
             href="/#contact"
             onClick={handleContactClick}
-            className={`px-2.5 xl:px-3 py-2 text-[15px] xl:text-base font-medium rounded-full whitespace-nowrap transition-colors ${
+            className={`px-2 xl:px-2.5 py-1.5 text-[15px] xl:text-[16px] font-medium rounded-full whitespace-nowrap transition-colors ${
               location.pathname === '/' && location.hash === '#contact'
                 ? 'text-[#C42026] bg-[#C42026]/8'
                 : 'text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5'
@@ -104,7 +104,7 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
               <button
                 type="button"
                 onClick={() => setOrgOpen((v) => !v)}
-                className={`inline-flex items-center gap-1 whitespace-nowrap px-2.5 xl:px-3 py-2 text-[15px] xl:text-base font-medium rounded-full transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 whitespace-nowrap px-2 xl:px-2.5 py-1.5 text-[15px] xl:text-[16px] font-medium rounded-full transition-colors cursor-pointer ${
                   isAssocActive
                     ? 'text-[#C42026] bg-[#C42026]/8'
                     : 'text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5'
@@ -134,14 +134,14 @@ export function Header({ site, onOpenSearch }: HeaderProps) {
           <button
             type="button"
             onClick={onOpenSearch}
-            className="inline-flex items-center justify-between gap-2.5 rounded-full border border-[#DFD9D0] bg-white px-3.5 py-2 text-sm text-[#5E5952] sm:w-44 md:w-52 lg:w-44 xl:w-56 2xl:w-68 hover:border-[#C42026]/40 hover:text-[#181715] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-between gap-2 rounded-full border border-[#DFD9D0] bg-white px-3 py-1.5 text-sm text-[#5E5952] sm:w-40 lg:w-auto xl:w-44 2xl:w-56 hover:border-[#C42026]/40 hover:text-[#181715] transition-colors cursor-pointer"
             aria-label={t.nav.searchAria}
           >
-            <span className="inline-flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 min-w-0">
               <Search className="h-4 w-4 shrink-0 text-[#8A8379]" />
-              <span className="hidden sm:inline truncate">{t.nav.searchPlaceholder}</span>
+              <span className="hidden sm:inline lg:hidden xl:inline truncate">{t.nav.searchPlaceholder}</span>
             </span>
-            <kbd className="hidden xl:inline-flex shrink-0 items-center rounded border border-[#E6E1D9] bg-[#FAF8F5] px-1.5 py-0.5 text-[11px] font-medium text-[#7B746B]">
+            <kbd className="hidden 2xl:inline-flex shrink-0 items-center rounded border border-[#E6E1D9] bg-[#FAF8F5] px-1.5 py-0.5 text-[11px] font-medium text-[#7B746B]">
               ⌘K
             </kbd>
           </button>

@@ -16,11 +16,18 @@
   }
 
   html {
+    font-size: 16.5px;
     font-family: var(--font-sans);
     background-color: var(--color-canvas);
     color: var(--color-ink);
     scroll-behavior: smooth;
     caret-color: var(--color-crimson);
+  }
+
+  @media (min-width: 640px) {
+    html {
+      font-size: 18px;
+    }
   }
 
   h1, h2, h3, .font-editorial {
