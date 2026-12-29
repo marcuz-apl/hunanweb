@@ -240,6 +240,7 @@ export function VisitorsAdminPage() {
                 <th className="px-4 py-3">Country</th>
                 <th className="px-4 py-3">State / Province</th>
                 <th className="px-4 py-3">Visited At</th>
+                <th className="px-4 py-3 text-center">Views</th>
                 <th className="px-4 py-3">Stay</th>
                 <th className="px-4 py-3 text-right">Action</th>
               </tr>
@@ -247,13 +248,13 @@ export function VisitorsAdminPage() {
             <tbody className="divide-y divide-[#F0ECE5]">
               {loading && items.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                  <td colSpan={8} className="px-4 py-10 text-center text-sm text-[#7B746B]">
                     Loading visitor log...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                  <td colSpan={8} className="px-4 py-10 text-center text-sm text-[#7B746B]">
                     {q.trim()
                       ? 'No visitor records match your search.'
                       : 'No public portal visits recorded yet. Open the live site to see visits appear here.'}
@@ -293,9 +294,25 @@ export function VisitorsAdminPage() {
                     </td>
                     <td
                       className="whitespace-nowrap px-4 py-3 text-xs text-[#4A4640] tabular-nums"
-                      title={`Entry: ${item.entry_path}${item.page_views > 1 ? ` · ${item.page_views} views` : ''}`}
+                      title={`Entry: ${item.entry_path}${item.last_path && item.last_path !== item.entry_path ? ` → ${item.last_path}` : ''}`}
                     >
                       {formatDateTime(item.visited_at)}
+                    </td>
+                    <td
+                      className="whitespace-nowrap px-4 py-3 text-center tabular-nums"
+                      title={`Entry: ${item.entry_path}${item.last_path && item.last_path !== item.entry_path ? ` → Last: ${item.last_path}` : ''}`}
+                    >
+                      <span
+                        className={`inline-flex min-w-[2rem] items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+                          item.page_views >= 5
+                            ? 'bg-[#FDF2F2] text-[#C42026] ring-1 ring-[#F4DADA]'
+                            : item.page_views >= 2
+                              ? 'bg-[#F3EFE9] text-[#181715]'
+                              : 'bg-stone-100 text-stone-600'
+                        }`}
+                      >
+                        {item.page_views}
+                      </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 tabular-nums">
                       <span
