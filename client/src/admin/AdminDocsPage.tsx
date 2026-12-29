@@ -499,55 +499,61 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
         </div>
       </section>
 
-      {/* 7. Official Society Identity & 8. Hosting & Backups */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section id="society" className="scroll-mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-4">
+      {/* 7. Official Society Identity */}
+      <section id="society" className="scroll-mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEBE4] pb-4">
           <h2 className="flex items-center gap-2 font-editorial text-2xl font-semibold text-[#181715]">
             <Building2 className="h-5 w-5 text-[#C42026]" />
             7. Official Society Identity
           </h2>
-          <dl className="divide-y divide-[#F0ECE5] text-xs">
-            {[
-              ['Legal Society Name', 'HUNAN ASSOCIATION OF WESTERN CANADA'],
-              ['Alberta Corporate Access #', '5021045017'],
-              ['Incorporation Date', 'November 24, 2017 (Alberta Societies Act)'],
-              ['Annual Return Due', 'After Nov 30 yearly (Service Alberta Form REG3185)'],
-              ['General & Contact Email', contactEmail],
-              ['Finance & E-Transfer Email', financeEmail],
-              ['Google Drive Backup Owner', 'HunanAsso@gmail.com'],
-            ].map(([k, v]) => (
-              <div key={k} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                <dt className="text-[#6B655D]">{k}</dt>
-                <dd className="font-semibold text-[#181715] font-mono">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="text-[11px] text-[#7B746B]">
-            Official emails reflect the live allocation in{' '}
-            <Link to="/admin/settings" className="font-medium text-[#C42026] hover:underline">
-              Site Settings → Official Email Allocation
-            </Link>
-            .
-          </p>
-        </section>
+          <Link
+            to="/admin/settings"
+            className="inline-flex items-center gap-1 rounded-full border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026]"
+          >
+            Official Email Allocation <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        <dl className="divide-y divide-[#F0ECE5] text-xs">
+          {[
+            ['Legal Society Name', 'HUNAN ASSOCIATION OF WESTERN CANADA'],
+            ['Alberta Corporate Access #', '5021045017'],
+            ['Incorporation Date', 'November 24, 2017 (Alberta Societies Act)'],
+            ['Annual Return Due', 'After Nov 30 yearly (Service Alberta Form REG3185)'],
+            ['General & Contact Email', contactEmail],
+            ['Finance & E-Transfer Email', financeEmail],
+            ['Google Drive Backup Owner', 'HunanAsso@gmail.com'],
+          ].map(([k, v]) => (
+            <div key={k} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <dt className="text-[#6B655D]">{k}</dt>
+              <dd className="font-semibold text-[#181715] font-mono">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-        <section id="operations" className="scroll-mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-4">
+      {/* 8. Hosting, Docker & Backups */}
+      <section id="operations" className="scroll-mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-5">
+        <div className="border-b border-[#EFEBE4] pb-4">
           <h2 className="flex items-center gap-2 font-editorial text-2xl font-semibold text-[#181715]">
             <Server className="h-5 w-5 text-[#C42026]" />
             8. Hosting, Docker &amp; Backups
           </h2>
-          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-950">
-            <div className="flex items-center gap-1.5 font-semibold">
-              <ShieldCheck className="h-4 w-4 text-amber-700" />
-              Private Repository &amp; Host Backups
-            </div>
-            <p className="mt-1.5">
-              <code>data/hunanweb.db</code> and <code>legacy_wp/</code> are tracked in the <strong>private</strong>{' '}
-              GitHub repo (flush WAL via <code>PRAGMA wal_checkpoint(TRUNCATE)</code> before committing DB snapshots).{' '}
-              Always back up host-only gitignored paths separately: <code>.env</code>, <code>media/images/</code>,{' '}
-              <code>media/docs/</code>, and <code>media/video/</code>.
-            </p>
+        </div>
+
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-950">
+          <div className="flex items-center gap-1.5 font-semibold">
+            <ShieldCheck className="h-4 w-4 text-amber-700" />
+            Private Repository &amp; Host Backups
           </div>
+          <p className="mt-1.5">
+            <code>data/hunanweb.db</code> and <code>legacy_wp/</code> are tracked in the <strong>private</strong>{' '}
+            GitHub repo (flush WAL via <code>PRAGMA wal_checkpoint(TRUNCATE)</code> before committing DB snapshots).{' '}
+            Always back up host-only gitignored paths separately: <code>.env</code>, <code>media/images/</code>,{' '}
+            <code>media/docs/</code>, and <code>media/video/</code>.
+          </p>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-2.5">
             <div className="text-xs font-semibold uppercase tracking-wide text-[#6B655D]">Local Node.js Commands</div>
             <CopyCommand label="Build server & client for production:" command="npm run build" />
@@ -555,7 +561,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             <CopyCommand label="Start production server (default port 4060):" command="npm start" />
           </div>
 
-          <div className="space-y-2.5 border-t border-[#EFEBE4] pt-4">
+          <div className="space-y-2.5">
             <div className="text-xs font-semibold uppercase tracking-wide text-[#6B655D]">
               Docker Deployment (<code>node:24-alpine</code> · Port 4060)
             </div>
@@ -575,8 +581,8 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
               command="docker compose exec hunanweb node server/dist/resetMfa.js"
             />
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }
