@@ -30,10 +30,10 @@ function CopyCommand({ command, label }: { command: string; label?: string }) {
   };
 
   return (
-    <div className="space-y-1">
+    <div className="min-w-0 space-y-1">
       {label && <div className="text-xs font-medium text-[#5E5952]">{label}</div>}
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E2DCD2] bg-[#FAF8F5] px-3.5 py-2">
-        <code className="overflow-x-auto font-mono text-xs text-[#181715] whitespace-nowrap">{command}</code>
+      <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[#E2DCD2] bg-[#FAF8F5] px-3.5 py-2">
+        <code className="min-w-0 flex-1 overflow-x-auto font-mono text-xs text-[#181715] whitespace-nowrap">{command}</code>
         <button
           type="button"
           onClick={onCopy}
@@ -123,7 +123,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
         </div>
 
         <div className="grid gap-5 lg:grid-cols-2">
-          <div className="space-y-3 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-5">
+          <div className="min-w-0 space-y-3 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-5">
             <h3 className="text-sm font-semibold text-[#181715]">Admin Role Hierarchy &amp; MFA Policy</h3>
             <ul className="list-disc space-y-2 pl-4 text-xs leading-relaxed text-[#4A4640]">
               <li>
@@ -159,7 +159,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             </ul>
           </div>
 
-          <div className="space-y-3 rounded-xl border border-[#E5D7C6] bg-[#FAF6F0] p-5">
+          <div className="min-w-0 space-y-3 rounded-xl border border-[#E5D7C6] bg-[#FAF6F0] p-5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[#181715]">
                 <Terminal className="h-4 w-4 text-[#C42026]" />
@@ -224,8 +224,8 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
                   ['Site Settings & Email Allocation', 'Full', 'Full', 'Blocked (403)'],
                   ['Member Registrations (private PII)', 'Full + CSV Export', 'Full + CSV Export', 'Blocked (403)'],
                   ['Contact Messages & Email Backup', 'Full + SMTP / Resend', 'Full + SMTP / Resend', 'Blocked (403)'],
-                  ['Visitor Log (IP, Country & Stay)', 'Full + 0s Cleanup', 'Full + 0s Cleanup', 'Blocked (403)'],
-                  ['Audit Log & SQLite DB Backup', 'Full + Download .db', 'Full + Download .db', 'Blocked (403)'],
+                  ['Activity & Logs (Visitor Log & Audit Log)', 'Full + 0s Cleanup & CSV', 'Full + 0s Cleanup & CSV', 'Blocked (403)'],
+                  ['One-Click SQLite DB Backup', 'Full (.db snapshot)', 'Full (.db snapshot)', 'Blocked (403)'],
                   ['Council Access & Internal Archive🔒', 'Full + Auto-Unlock', 'Full + Auto-Unlock', 'Blocked (403 / 401)'],
                   ['Admin Docs Handbook', 'Full', 'Full', 'Hidden'],
                   ['Own Password, 2FA & Sessions', 'Full', 'Full (unless Force MFA)', 'Full (unless Force MFA)'],
@@ -445,10 +445,12 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
       {/* 6. Environment Configuration (.env.example & .env) */}
       <section id="env-config" className="scroll-mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEBE4] pb-4">
-          <div>
-            <h2 className="flex items-center gap-2 font-editorial text-2xl font-semibold text-[#181715]">
-              <Terminal className="h-5 w-5 text-[#C42026]" />
-              6. Environment Configuration (<code>.env.example</code> &amp; <code>.env</code>)
+          <div className="min-w-0">
+            <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-editorial text-2xl font-semibold text-[#181715]">
+              <Terminal className="h-5 w-5 shrink-0 text-[#C42026]" />
+              <span>
+                6. Environment Configuration (<code>.env.example</code> &amp; <code>.env</code>)
+              </span>
             </h2>
             <p className="mt-1 text-xs text-[#6B655D]">
               <code>.env.example</code> is tracked in Git as a template; <code>.env</code> lives in the project root,
@@ -555,14 +557,14 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="space-y-2.5">
+          <div className="min-w-0 space-y-2.5">
             <div className="text-xs font-semibold uppercase tracking-wide text-[#6B655D]">Local Node.js Commands</div>
             <CopyCommand label="Build server & client for production:" command="npm run build" />
             <CopyCommand label="Run full automated test suite:" command="npm test" />
             <CopyCommand label="Start production server (default port 4060):" command="npm start" />
           </div>
 
-          <div className="space-y-2.5">
+          <div className="min-w-0 space-y-2.5">
             <div className="text-xs font-semibold uppercase tracking-wide text-[#6B655D]">
               Docker Deployment (<code>node:24-alpine</code> · Port 4060)
             </div>

@@ -41,22 +41,34 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
   │     ├─► v0.5.8 (Feat: Bilingual About Portal Modal, Synology Pull-Only Compose & Seed Relocation)
   │     └─► v0.5.9 (Feat: Dynamic Official Email Allocation Across Portal & 1-Click Presets)
   │
-  └─► v0.6.0 (Feat: Scoped Content Editor Role `editor` & 3-Tier Role Permissions Matrix)
-        │
-        ├─► v0.6.1 (Fix: Dynamic Email Sync Across Admin Docs, Join Us & Legacy Post/Page HTML)
-        ├─► v0.6.2 (Fix: Mobile About Modal Clamp, `council` Page RBAC Guard & Media Docs Hygiene)
-        ├─► v0.6.3 (Feat: Public Visitor Tracker & Admin Visitor Log with GeoIP, Views & 0s Cleanup)
-        ├─► v0.6.4 (Feat: WeChat/WhatsApp Dynamic OG & Sitemap, One-Click DB Backup & Admin Audit Log)
-        ├─► v0.6.5 (Feat: Event RSVP Sign-Up Sheet & Visitor Log Top-Locations Breakdown + CSV Export)
-        ├─► v0.6.6 (Feat: WhatsApp ID in Event RSVP Form, Attendee Roster & CSV Export)
-        ├─► v0.6.7 (Feat: Crimson Header `RSVP` Indicator Pill & Single-Icon `EN / 中文` Language Toggle)
-        ├─► v0.6.8 (Fix: `1024px` Tablet Header Overflow with Active RSVP Pill & Release Docs Sync)
-        └─► v0.6.9 (Feat: Events & Notices Rebrand, Custom Categories, Venue/GPS Map Links & Compact Admin Sidebar)
+  ├─► v0.6.0 (Feat: Scoped Content Editor Role `editor` & 3-Tier Role Permissions Matrix)
+  │     │
+  │     ├─► v0.6.1 (Fix: Dynamic Email Sync Across Admin Docs, Join Us & Legacy Post/Page HTML)
+  │     ├─► v0.6.2 (Fix: Mobile About Modal Clamp, `council` Page RBAC Guard & Media Docs Hygiene)
+  │     ├─► v0.6.3 (Feat: Public Visitor Tracker & Admin Visitor Log with GeoIP, Views & 0s Cleanup)
+  │     ├─► v0.6.4 (Feat: WeChat/WhatsApp Dynamic OG & Sitemap, One-Click DB Backup & Admin Audit Log)
+  │     ├─► v0.6.5 (Feat: Event RSVP Sign-Up Sheet & Visitor Log Top-Locations Breakdown + CSV Export)
+  │     ├─► v0.6.6 (Feat: WhatsApp ID in Event RSVP Form, Attendee Roster & CSV Export)
+  │     ├─► v0.6.7 (Feat: Crimson Header `RSVP` Indicator Pill & Single-Icon `EN / 中文` Language Toggle)
+  │     ├─► v0.6.8 (Fix: `1024px` Tablet Header Overflow with Active RSVP Pill & Release Docs Sync)
+  │     └─► v0.6.9 (Feat: Events & Notices Rebrand, Custom Categories, Venue/GPS Map Links & Activity & Logs)
+  │
+  └─► v0.7.0 (Fix: Readable Sticky Admin Sidebar/Footer & Zero-Overflow Mobile Admin Responsive Polish)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.7.0] — 2026-12-29
+**Production Polish & Responsive Hardening: Sticky Admin Sidebar/Footer, `text-sm` Readability & `390px` Mobile Admin Fix**
+- **Type**: `fix` / `style` / `docs`
+- **Scope**: `client/src/admin/AdminLayout.tsx`, `client/src/admin/AnnouncementsAdminPage.tsx`, `client/src/admin/AdminDocsPage.tsx`, `VERSION`, `CHANGELOG.md`, `docs/RELEASE_NOTES.md`, `README.md`, `docs/ADMIN_GUIDE.md`, `.env.example`
+- **Key Deliverables**:
+  - **Sticky Admin Footer & Readable Sidebar (`AdminLayout.tsx`)**: Restored full `text-sm` (`15.75px`) sidebar readability while keeping compact row padding so all 13 nav items plus the side-by-side **Live Site** / **Sign Out** row fit comfortably above the fold (`Sign Out` at `y = 654px` on a `768px` screen, zero sidebar scrolling). Pinned the 1-line Admin footer (`sticky bottom-0 z-20`) flush at the bottom of the viewport with the desktop sidebar aligned right above it (`lg:h-[calc(100vh-41px)]`).
+  - **Zero-Overflow Mobile Admin (`390px`)**: Eliminated `194px` mobile horizontal overflow in `Events & Notices` (`AnnouncementsAdminPage.tsx`: replaced `shrink-0` with `max-w-full` on quick-action button rows and added `break-all` on URL chips) and `320px` overflow in `Admin Docs` (`AdminDocsPage.tsx` + `AdminLayout.tsx`: added `min-w-0` constraints on `CopyCommand`, CSS grid tracks, and the main flex shell). Updated the in-app **Admin Docs** role permissions table to match `Activity & Logs` and `One-Click SQLite DB Backup`.
+
+---
 
 ### [v0.6.9] — 2026-12-29
 **Feature & Ergonomics Release: `Events & Notices` Rebrand, Custom Categories, Venue/GPS Navigation & Compact Admin Sidebar**

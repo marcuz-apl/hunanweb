@@ -603,8 +603,8 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] text-[#7B746B]">
                       {item.link_url && (
-                        <span className="inline-flex items-center gap-1 font-mono text-[#4A4640]">
-                          <ExternalLink className="h-3 w-3 text-[#C42026]" />
+                        <span className="inline-flex min-w-0 items-center gap-1 font-mono text-[#4A4640] break-all">
+                          <ExternalLink className="h-3 w-3 shrink-0 text-[#C42026]" />
                           {item.link_label || 'Link'}: {item.link_url}
                         </span>
                       )}
@@ -615,7 +615,7 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                   </div>
 
                   {/* Quick Actions */}
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <div className="flex max-w-full flex-wrap items-center gap-1.5">
                     {item.rsvp_enabled && (
                       <>
                         <button
