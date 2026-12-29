@@ -75,7 +75,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
   }, []);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] font-medium leading-snug transition-colors ${
+    `flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm font-medium leading-snug transition-colors ${
       isActive
         ? 'bg-[#C42026] text-white'
         : 'text-[#3F3B36] hover:bg-[#EFECE6] hover:text-[#181715]'
@@ -85,14 +85,14 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
     <div className="flex min-h-screen flex-col bg-[#F6F5F2] text-[#181715]">
       <div className="flex min-h-0 flex-1">
         {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-60 shrink-0 flex-col border-r border-[#E5E0D8] bg-white">
+      <aside className="hidden lg:flex lg:sticky lg:top-0 lg:self-start lg:h-[calc(100vh-41px)] lg:overflow-y-auto w-64 shrink-0 flex-col border-r border-[#E5E0D8] bg-white">
         <div className="flex flex-col gap-1 border-b border-[#EFEBE4] px-3.5 py-2.5">
           <img
             src="/hawc_banner.png"
             alt="Western Canada Hunan Association"
-            className="h-9 w-auto self-start rounded-md object-contain ring-1 ring-black/10"
+            className="h-10 w-auto self-start rounded-md object-contain ring-1 ring-black/10"
           />
-          <div className="text-[10.5px] font-medium text-[#7B746B] truncate">
+          <div className="text-[11px] font-medium text-[#7B746B] truncate">
             {isAdminRole ? 'HAWC CMS Studio - Admin Panel' : 'HAWC CMS Studio - Editor Panel'}
           </div>
         </div>
@@ -117,7 +117,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
             <Link
               to="/"
               target="_blank"
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-[#E5E0D8] bg-[#FAF8F5] px-2 py-1.5 text-[12px] font-medium text-[#4A4640] hover:border-[#181715] hover:text-[#181715] transition-colors whitespace-nowrap"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D8] bg-[#FAF8F5] px-2.5 py-1.5 text-sm font-medium text-[#4A4640] hover:border-[#181715] hover:text-[#181715] transition-colors whitespace-nowrap"
             >
               <span>Live Site</span>
               <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -125,7 +125,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
             <button
               type="button"
               onClick={onLogout}
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-[#E5E0D8] bg-white px-2 py-1.5 text-[12px] font-medium text-[#7B746B] hover:border-red-200 hover:bg-red-50 hover:text-[#C42026] transition-colors whitespace-nowrap cursor-pointer"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D8] bg-white px-2.5 py-1.5 text-sm font-medium text-[#7B746B] hover:border-red-200 hover:bg-red-50 hover:text-[#C42026] transition-colors whitespace-nowrap cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" />
               <span>Sign Out</span>
@@ -169,7 +169,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
                   to="/"
                   target="_blank"
                   onClick={() => setSidebarOpen(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-[#E5E0D8] bg-[#FAF8F5] px-2 py-1.5 text-[12px] font-medium text-[#4A4640] hover:border-[#181715] hover:text-[#181715]"
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D8] bg-[#FAF8F5] px-2.5 py-1.5 text-sm font-medium text-[#4A4640] hover:border-[#181715] hover:text-[#181715]"
                 >
                   <span>Live Site</span>
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -177,7 +177,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-[#E5E0D8] bg-white px-2 py-1.5 text-[12px] font-medium text-[#C42026] hover:bg-red-50 cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D8] bg-white px-2.5 py-1.5 text-sm font-medium text-[#C42026] hover:bg-red-50 cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5 shrink-0" />
                   <span>Sign Out</span>
@@ -242,7 +242,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
         </div>
       </div>
 
-      <footer className="w-full border-t border-[#E5E0D8] bg-white px-5 py-3 text-[11px] text-[#7B746B] sm:px-7 lg:px-10">
+      <footer className="sticky bottom-0 z-20 w-full border-t border-[#E5E0D8] bg-white/95 backdrop-blur-xs px-5 py-2.5 text-xs text-[#7B746B] sm:px-7 lg:px-10">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>© {new Date().getFullYear()} Western Canada Hunan Association · HAWC CMS Studio</span>
           <div className="flex items-center gap-3">
