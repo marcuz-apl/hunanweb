@@ -291,12 +291,11 @@ export function VisitorsAdminPage() {
                         <span className="ml-1.5 text-xs text-[#8A8379]">({item.city})</span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-[#4A4640] tabular-nums">
-                      <div>{formatDateTime(item.visited_at)}</div>
-                      <div className="mt-0.5 max-w-[220px] truncate font-mono text-[10px] text-[#8A8379]" title={item.entry_path}>
-                        {item.entry_path}
-                        {item.page_views > 1 ? ` · ${item.page_views} views` : ''}
-                      </div>
+                    <td
+                      className="whitespace-nowrap px-4 py-3 text-xs text-[#4A4640] tabular-nums"
+                      title={`Entry: ${item.entry_path}${item.page_views > 1 ? ` · ${item.page_views} views` : ''}`}
+                    >
+                      {formatDateTime(item.visited_at)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 tabular-nums">
                       <span
