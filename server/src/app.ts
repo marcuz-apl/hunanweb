@@ -11,6 +11,7 @@ import { createAdminMediaRouter } from './routes/adminMedia.js';
 import { createAdminTaxonomiesRouter } from './routes/adminTaxonomies.js';
 import { createAdminSettingsRouter } from './routes/adminSettings.js';
 import { createAdminAssociationRouter, createPublicAssociationRouter } from './routes/association.js';
+import { createAdminVisitorsRouter, createPublicVisitorsRouter } from './routes/visitors.js';
 
 export interface AppOptions {
   db: DatabaseSync;
@@ -21,6 +22,7 @@ export interface AppOptions {
 
 export function createApp({ db, mediaDir, clientDistDir, envFilePath }: AppOptions): express.Express {
   const app = express();
+  app.set('trust proxy', true);
 
   app.use(express.json({ limit: '10mb' }));
   app.use(cookieParser());
@@ -48,6 +50,7 @@ export function createApp({ db, mediaDir, clientDistDir, envFilePath }: AppOptio
   // API routes
   app.use('/api/public', createPublicRouter(db));
   app.use('/api/public', createPublicAssociationRouter(db, mediaDir));
+  app.use('/api/public', createPublicVisitorsRouter(db));
   app.use('/api/auth', createAuthRouter(db));
 
   const authGuard = requireAuth(db);
@@ -56,6 +59,7 @@ export function createApp({ db, mediaDir, clientDistDir, envFilePath }: AppOptio
   app.use('/api/admin', authGuard, createAdminTaxonomiesRouter(db));
   app.use('/api/admin', authGuard, createAdminSettingsRouter(db));
   app.use('/api/admin', authGuard, createAdminAssociationRouter(db, mediaDir, envFilePath));
+  app.use('/api/admin', authGuard, createAdminVisitorsRouter(db));
 
   // Built React SPA static files + fallback
   if (clientDistDir && fs.existsSync(clientDistDir)) {

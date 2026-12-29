@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FileText,
   FolderOpen,
+  Globe,
   Image as ImageIcon,
   KeyRound,
   LayoutDashboard,
@@ -46,6 +47,7 @@ const navItems: Array<{
   { to: '/admin/announcements', end: false, label: 'Announcements', icon: Megaphone, group: 'ops' },
   { to: '/admin/registrations', end: false, label: 'Registrations', icon: UserPlus, group: 'ops', adminOnly: true },
   { to: '/admin/messages', end: false, label: 'Messages', icon: Mail, group: 'ops', adminOnly: true },
+  { to: '/admin/visitors', end: false, label: 'Visitor Log', icon: Globe, group: 'ops', adminOnly: true },
   { to: '/admin/council-access', end: false, label: 'Council Access', icon: ShieldCheck, group: 'ops', adminOnly: true },
   { to: '/admin/docs', end: false, label: 'Admin Docs', icon: BookOpen, group: 'ops', adminOnly: true },
 ];

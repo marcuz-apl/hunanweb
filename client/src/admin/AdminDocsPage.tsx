@@ -224,6 +224,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
                   ['Site Settings & Email Allocation', 'Full', 'Full', 'Blocked (403)'],
                   ['Member Registrations (private PII)', 'Full + CSV Export', 'Full + CSV Export', 'Blocked (403)'],
                   ['Contact Messages & Email Backup', 'Full + SMTP / Resend', 'Full + SMTP / Resend', 'Blocked (403)'],
+                  ['Visitor Log (IP, Country & Stay)', 'Full + 0s Cleanup', 'Full + 0s Cleanup', 'Blocked (403)'],
                   ['Council Access & Internal Archive🔒', 'Full + Auto-Unlock', 'Full + Auto-Unlock', 'Blocked (403 / 401)'],
                   ['Admin Docs Handbook', 'Full', 'Full', 'Hidden'],
                   ['Own Password, 2FA & Sessions', 'Full', 'Full (unless Force MFA)', 'Full (unless Force MFA)'],

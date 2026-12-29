@@ -215,6 +215,34 @@ export function initSchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS visitor_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      guid TEXT NOT NULL UNIQUE,
+      ip_address TEXT NOT NULL DEFAULT '',
+      country TEXT NOT NULL DEFAULT '',
+      country_code TEXT NOT NULL DEFAULT '',
+      region TEXT NOT NULL DEFAULT '',
+      city TEXT NOT NULL DEFAULT '',
+      entry_path TEXT NOT NULL DEFAULT '/',
+      last_path TEXT NOT NULL DEFAULT '/',
+      page_views INTEGER NOT NULL DEFAULT 1,
+      visited_at TEXT NOT NULL,
+      last_seen_at TEXT NOT NULL,
+      duration_seconds INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_visitor_logs_visited_at ON visitor_logs(visited_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_visitor_logs_duration ON visitor_logs(duration_seconds);
+
+    CREATE TABLE IF NOT EXISTS ip_geo_cache (
+      ip_address TEXT PRIMARY KEY,
+      country TEXT NOT NULL DEFAULT '',
+      country_code TEXT NOT NULL DEFAULT '',
+      region TEXT NOT NULL DEFAULT '',
+      city TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL
+    );
   `);
 
   ensureUsersMfaColumns(db);

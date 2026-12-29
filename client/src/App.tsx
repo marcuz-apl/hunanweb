@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { api, type Announcement, type SiteData } from './lib/api';
 import { I18nProvider } from './lib/i18n';
+import { useVisitorTracker } from './lib/visitorTracker';
 import { Header } from './components/Header';
 import { AnnouncementTopBanner } from './components/AnnouncementBell';
 import { Footer } from './components/Footer';
@@ -16,6 +17,7 @@ const AdminRoutes = lazy(() => import('./admin/AdminRoutes'));
 
 function PublicShell() {
   const location = useLocation();
+  useVisitorTracker(location.pathname);
   const [site, setSite] = useState<SiteData | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);

@@ -706,4 +706,105 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     });
     assert.equal(delEd.status, 200);
   });
+
+  it('tracks public portal visits with shortened GUID, GeoIP cache, stay duration, 10/page pagination, search, and 0s cleanup', async () => {
+    process.env.DISABLE_GEOIP_LOOKUP = '1';
+
+    // Pre-populate ip_geo_cache for deterministic public IP geolocation assertions
+    const nowIso = new Date().toISOString();
+    db.prepare(
+      `INSERT OR REPLACE INTO ip_geo_cache (ip_address, country, country_code, region, city, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).run('203.0.113.42', 'Canada', 'CA', 'Alberta', 'Calgary', nowIso);
+
+    // 1. Seed 12 visits: 11 zero-stay visits + 1 active-stay visit (tests 10/page pagination + 0s cleanup)
+    let activeGuid = '';
+    for (let i = 0; i < 12; i++) {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (i === 0) headers['X-Forwarded-For'] = '203.0.113.42, 10.0.0.1';
+      const vRes = await fetch(`${baseUrl}/api/public/visit`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ path: i === 0 ? '/gallery' : '/' }),
+      });
+      assert.equal(vRes.status, 201);
+      const vData = (await vRes.json()) as { guid: string; shortGuid: string };
+      assert.equal(vData.shortGuid.length, 8);
+      if (i === 0) activeGuid = vData.guid;
+    }
+
+    // Backdate active visit by 90s so ping duration clamping accepts 45s stay
+    const ninetySecAgo = new Date(Date.now() - 90_000).toISOString();
+    db.prepare('UPDATE visitor_logs SET visited_at = ? WHERE guid = ?').run(ninetySecAgo, activeGuid);
+
+    const pingRes = await fetch(`${baseUrl}/api/public/visit/ping`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guid: activeGuid, path: '/page/about', durationSeconds: 45 }),
+    });
+    assert.equal(pingRes.status, 200);
+    const pingData = (await pingRes.json()) as { ok: boolean; duration_seconds: number };
+    assert.equal(pingData.duration_seconds, 45);
+
+    // 2. Editor role is blocked (403) from /api/admin/visitors
+    const edLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'editor', password: 'admin-test-password' }),
+    });
+    const edCookie = (edLogin.headers.get('set-cookie') || '').split(';')[0];
+    assert.equal((await fetch(`${baseUrl}/api/admin/visitors`, { headers: { Cookie: edCookie } })).status, 403);
+
+    // 3. Admin fetches Page 1 (10 per page) and Page 2 (2 remaining)
+    const p1Res = await fetch(`${baseUrl}/api/admin/visitors?page=1&limit=10`, { headers: { Cookie: adminCookie } });
+    assert.equal(p1Res.status, 200);
+    const p1 = (await p1Res.json()) as {
+      items: Array<{ id: number; guid: string; short_guid: string; ip_address: string; country: string; region: string; duration_seconds: number }>;
+      total: number;
+      totalPages: number;
+      stats: { totalVisits: number; zeroStayCount: number; uniqueCountries: number; uniqueRegions: number };
+    };
+    assert.equal(p1.items.length, 10);
+    assert.equal(p1.total, 12);
+    assert.equal(p1.totalPages, 2);
+    assert.equal(p1.stats.zeroStayCount, 11);
+    assert.equal(p1.stats.uniqueCountries, 1);
+    assert.equal(p1.stats.uniqueRegions, 1);
+
+    // 4. Search finds the Alberta/Canada visit cleanly
+    const searchRes = await fetch(`${baseUrl}/api/admin/visitors?q=Alberta`, { headers: { Cookie: adminCookie } });
+    assert.equal(searchRes.status, 200);
+    const searchData = (await searchRes.json()) as {
+      items: Array<{ id: number; guid: string; ip_address: string; country: string; region: string; duration_seconds: number }>;
+    };
+    assert.equal(searchData.items.length, 1);
+    assert.equal(searchData.items[0].guid, activeGuid);
+    assert.equal(searchData.items[0].ip_address, '203.0.113.42');
+    assert.equal(searchData.items[0].country, 'Canada');
+    assert.equal(searchData.items[0].region, 'Alberta');
+    assert.equal(searchData.items[0].duration_seconds, 45);
+
+    // 5. Delete all 0s stay records -> 11 deleted, 1 active visit preserved
+    const cleanRes = await fetch(`${baseUrl}/api/admin/visitors/zero-stay`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(cleanRes.status, 200);
+    const cleanData = (await cleanRes.json()) as { ok: boolean; deleted: number };
+    assert.equal(cleanData.deleted, 11);
+
+    const afterClean = (await (
+      await fetch(`${baseUrl}/api/admin/visitors`, { headers: { Cookie: adminCookie } })
+    ).json()) as { total: number; items: Array<{ id: number; guid: string }>; stats: { zeroStayCount: number } };
+    assert.equal(afterClean.total, 1);
+    assert.equal(afterClean.items[0].guid, activeGuid);
+    assert.equal(afterClean.stats.zeroStayCount, 0);
+
+    // 6. Single-row delete cleans up the remaining visit
+    const delRow = await fetch(`${baseUrl}/api/admin/visitors/${afterClean.items[0].id}`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(delRow.status, 200);
+  });
 });

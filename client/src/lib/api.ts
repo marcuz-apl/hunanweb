@@ -753,7 +753,52 @@ export const api = {
     }),
   deleteAdminAnnouncement: (id: number) =>
     request<{ ok: boolean }>(`/api/admin/announcements/${id}`, { method: 'DELETE' }),
+
+  // Admin Visitor Log
+  getAdminVisitors: (params?: { q?: string; page?: number; limit?: number }) => {
+    const sp = new URLSearchParams();
+    if (params?.q) sp.set('q', params.q);
+    if (params?.page) sp.set('page', String(params.page));
+    if (params?.limit) sp.set('limit', String(params.limit));
+    return request<{
+      items: VisitorLogItem[];
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+      stats: VisitorLogStats;
+    }>(`/api/admin/visitors?${sp.toString()}`);
+  },
+  deleteZeroStayVisitors: () =>
+    request<{ ok: boolean; deleted: number }>('/api/admin/visitors/zero-stay', { method: 'DELETE' }),
+  deleteAdminVisitor: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/visitors/${id}`, { method: 'DELETE' }),
 };
+
+export interface VisitorLogItem {
+  id: number;
+  guid: string;
+  short_guid: string;
+  ip_address: string;
+  country: string;
+  country_code: string;
+  region: string;
+  city: string;
+  entry_path: string;
+  last_path: string;
+  page_views: number;
+  visited_at: string;
+  last_seen_at: string;
+  duration_seconds: number;
+}
+
+export interface VisitorLogStats {
+  totalVisits: number;
+  zeroStayCount: number;
+  uniqueCountries: number;
+  uniqueRegions: number;
+  avgDurationSeconds: number;
+}
 
 export function formatDate(iso: string | undefined): string {
   if (!iso) return '';
