@@ -547,10 +547,10 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             Private Repository &amp; Host Backups
           </div>
           <p className="mt-1.5">
-            <code>data/hunanweb.db</code> and <code>legacy_wp/</code> are tracked in the <strong>private</strong>{' '}
-            GitHub repo (flush WAL via <code>PRAGMA wal_checkpoint(TRUNCATE)</code> before committing DB snapshots).{' '}
-            Always back up host-only gitignored paths separately: <code>.env</code>, <code>media/images/</code>,{' '}
-            <code>media/docs/</code>, and <code>media/video/</code>.
+            <code>legacy_wp/</code> is archived in the <strong>private</strong> GitHub repo, while live runtime data is
+            gitignored. Always back up host-only paths regularly (or use{' '}
+            <strong>Site Settings → Database Backup</strong>): <code>data/hunanweb.db</code>, <code>.env</code>,{' '}
+            <code>media/images/</code>, <code>media/docs/</code>, and <code>media/video/</code>.
           </p>
         </div>
 

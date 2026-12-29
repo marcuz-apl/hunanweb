@@ -1,7 +1,7 @@
 # Western Canada Hunan Association (HAWC) — Admin Operations Handbook
 
 > **Audience:** Authorized Site Administrators (`admin`, `sitemgr`, and any `admin`-role accounts). Content Editors (`editor` role) operate strictly on Posts, Pages, Categories & Tags, Media Library, and Public Announcements.
-> **Repository Privacy:** `marcuz-apl/hunanweb` is a **private** repository. Never commit `.env`, `data/*.db-wal`, `data/*.db-shm`, `media/images/`, `media/docs/`, or `media/video/` to Git.
+> **Repository Privacy:** `marcuz-apl/hunanweb` is a **private** repository. Never commit `.env`, `data/*.db*`, `media/images/`, `media/docs/`, or `media/video/` to Git.
 
 ---
 
@@ -174,9 +174,9 @@ Copy-Item .env.example .env
 
 ### Private Repository & Host Backups
 - **Tracked in Private GitHub Repo (`marcuz-apl/hunanweb`):**
-  - `data/hunanweb.db` — Canonical SQLite snapshot (before committing future DB updates, clear ephemeral sessions and run `PRAGMA wal_checkpoint(TRUNCATE)` so WAL writes are folded into the main `.db` file; `data/*.db-wal` and `data/*.db-shm` stay gitignored).
   - `legacy_wp/` — Historical WordPress offline archiver (`index.html`, `content/`, `archive_wordpress.py`, `archive_manifest.json`; excluded from Docker images).
 - **Host-Only Data (Gitignored — Back Up Regularly!):**
+  - `data/hunanweb.db` — Live SQLite database (member registrations, RSVPs, messages, visitor logs, credentials, and MFA secrets). Download compacted snapshots anytime via **Admin Panel → Site Settings → Database Backup**.
   - `.env` — Server port and optional Resend / Google App Mail credentials (template tracked in `.env.example`).
   - `media/images/` — Community photos, uploads, and auto-generated covers.
   - `media/docs/` — Private Council Portal archives (`./media/docs/drive/`).
