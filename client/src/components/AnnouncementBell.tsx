@@ -350,3 +350,138 @@ export function AnnouncementTopBanner({ announcements }: AnnouncementTopBannerPr
     </div>
   );
 }
+
+interface HeaderRsvpBadgeProps {
+  announcements: Announcement[];
+}
+
+export function HeaderRsvpBadge({ announcements }: HeaderRsvpBadgeProps) {
+  const { lang } = useI18n();
+  const zh = lang === 'zh';
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  const rsvpEvents = useMemo(() => {
+    const nowIso = new Date().toISOString();
+    return announcements.filter(
+      (a) =>
+        Boolean(a.rsvp_enabled) &&
+        Boolean(a.is_active) &&
+        (!a.starts_at || a.starts_at <= nowIso) &&
+        (!a.expires_at || a.expires_at >= nowIso)
+    );
+  }, [announcements]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  if (rsvpEvents.length === 0) return null;
+
+  const pillClasses =
+    'inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#C42026] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold tracking-wide text-white shadow-sm shadow-[#C42026]/20 hover:bg-[#9E181D] transition-colors whitespace-nowrap cursor-pointer';
+
+  const pulseDot = (
+    <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white/80 opacity-75" />
+      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
+    </span>
+  );
+
+  if (rsvpEvents.length === 1) {
+    const ev = rsvpEvents[0];
+    const title = zh ? ev.title_zh || ev.title : ev.title || ev.title_zh;
+    return (
+      <Link
+        to={`/rsvp/${ev.id}`}
+        title={title}
+        aria-label={zh ? `活动报名：${title}` : `RSVP: ${title}`}
+        className={pillClasses}
+      >
+        {pulseDot}
+        <span>{zh ? '报名' : 'RSVP'}</span>
+      </Link>
+    );
+  }
+
+  return (
+    <div ref={boxRef} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label={zh ? `${rsvpEvents.length} 个活动开放报名` : `${rsvpEvents.length} events open for RSVP`}
+        className={pillClasses}
+      >
+        {pulseDot}
+        <span>{zh ? '报名' : 'RSVP'}</span>
+        <span className="rounded-full bg-white/20 px-1.5 py-0.2 text-[10px] font-bold tabular-nums">
+          {rsvpEvents.length}
+        </span>
+      </button>
+
+      {open && (
+        <div className="absolute right-0 mt-2.5 w-[min(92vw,340px)] overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white shadow-xl shadow-black/10 z-50">
+          <div className="flex items-center justify-between border-b border-[#EFEBE4] bg-[#FAF8F5] px-4 py-2.5">
+            <span className="font-editorial text-sm font-semibold text-[#181715]">
+              {zh ? '开放报名的活动' : 'Open Event RSVPs'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="rounded-lg p-1 text-[#7B746B] hover:bg-[#EFECE6] cursor-pointer"
+              aria-label={zh ? '关闭' : 'Close'}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="max-h-72 divide-y divide-[#F0ECE5] overflow-y-auto">
+            {rsvpEvents.map((ev) => {
+              const title = zh ? ev.title_zh || ev.title : ev.title || ev.title_zh;
+              return (
+                <Link
+                  key={ev.id}
+                  to={`/rsvp/${ev.id}`}
+                  onClick={() => setOpen(false)}
+                  className="block px-4 py-3 hover:bg-[#FAF8F5] transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-xs font-semibold leading-snug text-[#181715]">{title}</span>
+                    <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C42026]" />
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#6B655D]">
+                    {ev.event_date && (
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3 w-3 text-[#C42026]" />
+                        {ev.event_date}
+                      </span>
+                    )}
+                    {typeof ev.rsvp_guests === 'number' && (
+                      <span className="tabular-nums">
+                        {zh ? `${ev.rsvp_guests} 人已报名` : `${ev.rsvp_guests} attending`}
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

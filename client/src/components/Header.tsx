@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, Lock, Menu, Search, X } from 'lucide-react';
 import type { Announcement, SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
-import { AnnouncementBell } from './AnnouncementBell';
+import { AnnouncementBell, HeaderRsvpBadge } from './AnnouncementBell';
 
 interface HeaderProps {
   site: SiteData | null;
@@ -137,6 +137,7 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
         </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <HeaderRsvpBadge announcements={announcements} />
           <AnnouncementBell announcements={announcements} />
 
           <button
