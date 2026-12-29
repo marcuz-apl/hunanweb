@@ -14,7 +14,7 @@ import { AdminDocsPage } from './AdminDocsPage';
 import { CouncilAdminPage } from './CouncilAdminPage';
 import { RegistrationsAdminPage } from './RegistrationsAdminPage';
 import { MessagesAdminPage } from './MessagesAdminPage';
-import { AnnouncementsAdminPage } from './AnnouncementsAdminPage';
+import { EventsNoticesWorkspace } from './EventsNoticesWorkspace';
 import { CouncilAccessAdminPage } from './CouncilAccessAdminPage';
 import { ActivityLogsPage } from './ActivityLogsPage';
 
@@ -80,7 +80,8 @@ export default function AdminRoutes() {
             <Route path="pages" element={<PostsListPage type="page" />} />
             <Route path="pages/new" element={<PostEditorPage type="page" />} />
             <Route path="pages/:id/edit" element={<PostEditorPage type="page" />} />
-            <Route path="events-notices" element={<AnnouncementsAdminPage isAdmin={isAdminRole} />} />
+            <Route path="events-notices" element={<EventsNoticesWorkspace isAdmin={isAdminRole} />} />
+            <Route path="polls" element={<Navigate to="/admin/events-notices?tab=polls" replace />} />
             <Route path="announcements" element={<Navigate to="/admin/events-notices" replace />} />
             <Route path="media" element={<MediaLibraryPage />} />
             <Route path="taxonomies" element={<TaxonomiesPage />} />

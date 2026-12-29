@@ -144,6 +144,39 @@ function resolvePageMeta(db: DatabaseSync, req: Request): ResolvedMeta {
     }
   }
 
+  // /poll/:id (shareable Community Poll page for WeChat / WhatsApp; council polls stay private & noindex)
+  const pollMatch = /^\/poll\/(\d+)\/?$/.exec(reqPath);
+  if (pollMatch) {
+    const pollId = Number(pollMatch[1]);
+    const poll = db
+      .prepare(
+        `SELECT id, title, title_zh, description, audience, is_active
+         FROM polls WHERE id = ? AND is_active = 1`
+      )
+      .get(pollId) as
+      | { id: number; title: string; title_zh: string; description: string; audience: string; is_active: number }
+      | undefined;
+    if (poll) {
+      if (poll.audience === 'council') {
+        return {
+          title: `Council Poll — ${siteName}`,
+          description: 'Private poll restricted to authorized Council Committee members.',
+          image: defaultImg,
+          url: `${origin}/poll/${poll.id}`,
+          type: 'website',
+          noindex: true,
+        };
+      }
+      return {
+        title: `Poll: ${poll.title}${poll.title_zh ? ` (${poll.title_zh})` : ''} — ${siteName}`,
+        description: (poll.description || 'Cast your vote and view live community poll results.').slice(0, 220),
+        image: defaultImg,
+        url: `${origin}/poll/${poll.id}`,
+        type: 'website',
+      };
+    }
+  }
+
   // /page/:slug (never leak private council page details)
   const pageMatch = /^\/page\/([^/]+)\/?$/.exec(reqPath);
   if (pageMatch) {

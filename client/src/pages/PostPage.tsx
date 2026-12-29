@@ -5,6 +5,30 @@ import { api, postPath, type CommentItem, type PostDetail, type SiteData } from 
 import { applySiteEmails, getSiteEmails } from '../lib/emails';
 import { useI18n } from '../lib/i18n';
 import { Lightbox, type LightboxImage } from '../components/Lightbox';
+import { PollWidget } from '../components/PollWidget';
+
+type ContentSegment = { kind: 'html'; html: string } | { kind: 'poll'; pollId: number };
+
+function splitHtmlWithPolls(html: string): ContentSegment[] {
+  const re = /<p>\s*\[\[poll:(\d+)\]\]\s*<\/p>|\[\[poll:(\d+)\]\]/gi;
+  const segments: ContentSegment[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(html)) !== null) {
+    if (match.index > lastIndex) {
+      segments.push({ kind: 'html', html: html.slice(lastIndex, match.index) });
+    }
+    const pollId = Number(match[1] || match[2]);
+    if (Number.isInteger(pollId) && pollId > 0) {
+      segments.push({ kind: 'poll', pollId });
+    }
+    lastIndex = re.lastIndex;
+  }
+  if (lastIndex < html.length) {
+    segments.push({ kind: 'html', html: html.slice(lastIndex) });
+  }
+  return segments.length > 0 ? segments : [{ kind: 'html', html }];
+}
 
 export function PostPage({ site }: { site?: SiteData | null }) {
   const { t, catLabel, fmtDate } = useI18n();
@@ -206,11 +230,15 @@ export function PostPage({ site }: { site?: SiteData | null }) {
           </figure>
         )}
 
-        <div
-          ref={proseRef}
-          className="article-prose prose prose-stone mt-8 max-w-none"
-          dangerouslySetInnerHTML={{ __html: applySiteEmails(post.content_html, emails) }}
-        />
+        <div ref={proseRef} className="article-prose prose prose-stone mt-8 max-w-none">
+          {splitHtmlWithPolls(applySiteEmails(post.content_html, emails)).map((seg, idx) =>
+            seg.kind === 'poll' ? (
+              <PollWidget key={`poll-${seg.pollId}-${idx}`} pollId={seg.pollId} embedded />
+            ) : (
+              <div key={`html-${idx}`} dangerouslySetInnerHTML={{ __html: seg.html }} />
+            )
+          )}
+        </div>
         </article>
 
         {/* Archived Comments */}

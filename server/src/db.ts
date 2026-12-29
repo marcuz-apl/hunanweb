@@ -288,6 +288,60 @@ export function initSchema(db: DatabaseSync): void {
     );
 
     CREATE INDEX IF NOT EXISTS idx_event_rsvps_announcement ON event_rsvps(announcement_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS polls (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      audience TEXT NOT NULL CHECK(audience IN ('public', 'council')) DEFAULT 'public',
+      title TEXT NOT NULL,
+      title_zh TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      description_zh TEXT NOT NULL DEFAULT '',
+      allow_multiple INTEGER NOT NULL DEFAULT 0,
+      show_results_live INTEGER NOT NULL DEFAULT 1,
+      anonymous_council INTEGER NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      is_closed INTEGER NOT NULL DEFAULT 0,
+      expires_at TEXT NOT NULL DEFAULT '',
+      linked_post_id INTEGER REFERENCES posts(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS poll_options (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      poll_id INTEGER NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+      label TEXT NOT NULL,
+      label_zh TEXT NOT NULL DEFAULT '',
+      sort_order INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_poll_options_poll ON poll_options(poll_id, sort_order ASC, id ASC);
+
+    CREATE TABLE IF NOT EXISTS poll_votes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      poll_id INTEGER NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+      option_id INTEGER NOT NULL REFERENCES poll_options(id) ON DELETE CASCADE,
+      voter_key TEXT NOT NULL,
+      voter_email TEXT NOT NULL DEFAULT '',
+      voter_name TEXT NOT NULL DEFAULT '',
+      channel TEXT NOT NULL CHECK(channel IN ('web', 'email', 'post')) DEFAULT 'web',
+      created_at TEXT NOT NULL,
+      UNIQUE(poll_id, option_id, voter_key)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_poll_votes_poll ON poll_votes(poll_id, option_id);
+    CREATE INDEX IF NOT EXISTS idx_poll_votes_voter ON poll_votes(poll_id, voter_key);
+
+    CREATE TABLE IF NOT EXISTS poll_ballots (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      poll_id INTEGER NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+      email TEXT NOT NULL,
+      member_name TEXT NOT NULL DEFAULT '',
+      token_hash TEXT NOT NULL UNIQUE,
+      sent_at TEXT NOT NULL,
+      used_at TEXT NOT NULL DEFAULT '',
+      UNIQUE(poll_id, email)
+    );
   `);
 
   ensureUsersMfaColumns(db);

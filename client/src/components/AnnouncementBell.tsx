@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bell, Calendar, ExternalLink, Lock, MapPin, Megaphone, X } from 'lucide-react';
-import type { Announcement, AnnouncementCategoryColor } from '../lib/api';
+import { ArrowRight, Bell, Calendar, ExternalLink, Lock, MapPin, Megaphone, Vote, X } from 'lucide-react';
+import { api, type Announcement, type AnnouncementCategoryColor, type PollItem } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { VenueMapLink } from './VenueMapLink';
 import { buildMapLinks } from '../lib/maps';
@@ -93,7 +93,15 @@ export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
   const zh = lang === 'zh';
   const [open, setOpen] = useState(false);
   const [seenIds, setSeenIds] = useState<Set<number>>(() => readIdSet(SEEN_KEY));
+  const [polls, setPolls] = useState<PollItem[]>([]);
   const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    api
+      .getPublicPolls()
+      .then((res) => setPolls((res.items || []).filter((p) => !p.is_closed)))
+      .catch(() => {});
+  }, [announcements]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -184,7 +192,7 @@ export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
             </button>
           </div>
 
-          {announcements.length === 0 ? (
+          {announcements.length === 0 && polls.length === 0 ? (
             <div className="px-5 py-8 text-center">
               <Bell className="mx-auto h-7 w-7 text-[#C8C0B4]" />
               <p className="mt-2.5 text-sm font-medium text-[#3A3733]">
@@ -198,6 +206,48 @@ export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
             </div>
           ) : (
             <div className="max-h-[70vh] divide-y divide-[#F0ECE5] overflow-y-auto">
+              {polls.map((poll) => {
+                const pTitle = zh ? poll.title_zh || poll.title : poll.title || poll.title_zh;
+                return (
+                  <div key={`poll-${poll.id}`} className="px-4 py-3.5 bg-[#FDF9F5] hover:bg-[#FAF4EC] transition-colors">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF2F2] px-2 py-0.5 text-[10px] font-semibold text-[#B41E24] ring-1 ring-[#F3D2D2]">
+                        <Vote className="h-2.5 w-2.5" />
+                        {zh ? '在线投票' : 'Live Poll'}
+                      </span>
+                      {poll.audience === 'council' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#181715] px-2 py-0.5 text-[10px] font-semibold text-white">
+                          <Lock className="h-2.5 w-2.5" />
+                          {zh ? '理事内部' : 'Council Only'}
+                        </span>
+                      )}
+                      <span className="text-[11px] text-[#6B655D] tabular-nums">
+                        {zh ? `${poll.totalVoters} 人已投` : `${poll.totalVoters} voted`}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 text-sm font-semibold leading-snug text-[#181715]">{pTitle}</div>
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      <Link
+                        to={`/poll/${poll.id}`}
+                        onClick={() => setOpen(false)}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#C42026] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#9E181D] transition-colors"
+                      >
+                        {zh ? '参与投票' : 'Vote Now'}
+                        <ArrowRight className="h-3 w-3" />
+                      </Link>
+                      {poll.linked_post_id && poll.linked_post_slug && (
+                        <Link
+                          to={`/post/${poll.linked_post_id}/${encodeURIComponent(poll.linked_post_slug)}`}
+                          onClick={() => setOpen(false)}
+                          className="text-xs font-medium text-[#5E5952] hover:text-[#C42026] hover:underline"
+                        >
+                          {zh ? '查看投票文章' : 'Read Poll Post'}
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
               {announcements.map((item) => {
                 const cat = getAnnouncementCategoryDisplay(item);
                 const displayTitle = zh ? item.title_zh || item.title : item.title || item.title_zh;

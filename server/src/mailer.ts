@@ -204,6 +204,7 @@ function escapeHtml(str: string): string {
 export async function sendMailViaConfiguredProvider(
   db: DatabaseSync,
   opts: {
+    to?: string;
     subject: string;
     replyTo?: string;
     text: string;
@@ -211,8 +212,9 @@ export async function sendMailViaConfiguredProvider(
   }
 ): Promise<{ sent: boolean; provider: MailProvider; to: string; skipped?: boolean }> {
   const cfg = getResolvedMailSettings(db);
+  const recipient = (opts.to || '').trim() || cfg.mailTo;
   if (cfg.provider === 'none') {
-    return { sent: false, skipped: true, provider: 'none', to: cfg.mailTo };
+    return { sent: false, skipped: true, provider: 'none', to: recipient };
   }
 
   if (cfg.provider === 'resend') {
@@ -227,7 +229,7 @@ export async function sendMailViaConfiguredProvider(
       },
       body: JSON.stringify({
         from: cfg.mailFrom,
-        to: [cfg.mailTo],
+        to: [recipient],
         ...(opts.replyTo ? { reply_to: opts.replyTo } : {}),
         subject: opts.subject,
         text: opts.text,
@@ -238,7 +240,7 @@ export async function sendMailViaConfiguredProvider(
       const detail = await resp.text().catch(() => '');
       throw new Error(`Resend API error (${resp.status}): ${detail.slice(0, 200)}`);
     }
-    return { sent: true, provider: 'resend', to: cfg.mailTo };
+    return { sent: true, provider: 'resend', to: recipient };
   }
 
   // Gmail / Google Workspace SMTP App Password
@@ -256,13 +258,13 @@ export async function sendMailViaConfiguredProvider(
   });
   await transporter.sendMail({
     from: cfg.mailFrom.includes('@') ? cfg.mailFrom : `Western Canada Hunan Association <${cfg.gmailUser}>`,
-    to: cfg.mailTo,
+    to: recipient,
     replyTo: opts.replyTo,
     subject: opts.subject,
     text: opts.text,
     html: opts.html,
   });
-  return { sent: true, provider: 'gmail', to: cfg.mailTo };
+  return { sent: true, provider: 'gmail', to: recipient };
 }
 
 export async function forwardContactMessageIfEnabled(

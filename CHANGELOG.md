@@ -54,11 +54,24 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
   │     └─► v0.6.9 (Feat: Events & Notices Rebrand, Custom Categories, Venue/GPS Map Links & Activity & Logs)
   │
   └─► v0.7.0 (Fix: Readable Sticky Admin Sidebar/Footer & Zero-Overflow Mobile Admin Responsive Polish)
+        │
+        └─► v0.7.1 (Feat: Public & Council-Only Polls, 1-Click Email/WeChat/WhatsApp Ballots & Live Embedded Poll Posts with Countdown)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.7.1] — 2026-12-29
+**Feature Release: Community & Council-Only Polls, 1-Click Email/WeChat/WhatsApp Ballots & Live Embedded Poll Posts with Countdown**
+- **Type**: `feat` / `docs`
+- **Scope**: `server/src/db.ts`, `server/src/mailer.ts`, `server/src/routes/polls.ts`, `server/src/app.ts`, `server/src/seo.ts`, `server/tests/association.test.ts`, `client/src/lib/api.ts`, `client/src/components/PollWidget.tsx`, `client/src/components/AnnouncementBell.tsx`, `client/src/pages/PollPage.tsx`, `client/src/pages/PostPage.tsx`, `client/src/App.tsx`, `client/src/admin/PollsAdminPage.tsx`, `client/src/admin/EventsNoticesWorkspace.tsx`, `client/src/admin/AdminRoutes.tsx`
+- **Key Deliverables**:
+  - **Public & Council-Only Polls (`polls`, `poll_options`, `poll_votes`, `poll_ballots`)**: Added bilingual single-choice and multi-choice polling with **`Public`** vs **`Council Only`** audience privacy (`editor` blocked `403` from Council polls), optional **Anonymous Council Ballot** mode, live results toggle, auto-expiry scheduling, and CSV results export (`/api/admin/polls/:id/results.csv`). Added **`Polls`** as a second top sub-tab inside **`Events & Notices`** (`/admin/events-notices?tab=polls`) so the compact above-the-fold Admin sidebar stays unchanged.
+  - **Live Embedded Poll Posts (`[[poll:ID]]`) + Ticking Deadline Countdown**: Built reusable `PollWidget.tsx` supporting standalone `/poll/:id` pages AND inline embedding inside any Post via `[[poll:ID]]` (`PostPage.tsx`), complete with a **1-second live ticking deadline countdown**, **15-second live result auto-refresh**, and a **1-click "Create Post"** button in Admin that publishes a bilingual story with an auto-generated cover and the live poll embedded.
+  - **1-Click Email, WeChat & WhatsApp Ballots + QR Codes**: Extended `server/src/mailer.ts` (`to?` override) to send scanner-safe 1-click HTML Email Ballots (clickable option buttons pre-selecting `?ballot=<token>&pick=<optionId>` for 1-tap confirmation) to Council members, Registered Members, or custom email lists; added **WeChat / WhatsApp Personal Ballots** (`/api/admin/polls/:id/ballot-link`, works even with no SMTP configured) with live **Voted ✓ / Pending** participation tracking; and added **Group Share cards + downloadable SVG QR Codes** (`/api/public/polls/:id/qr.svg`) plus dynamic `/poll/:id` Open Graph tags in `server/src/seo.ts`.
+
+---
 
 ### [v0.7.0] — 2026-12-29
 **Production Polish & Responsive Hardening: Sticky Admin Sidebar/Footer, `text-sm` Readability & `390px` Mobile Admin Fix**

@@ -12,6 +12,7 @@ import { createAdminTaxonomiesRouter } from './routes/adminTaxonomies.js';
 import { createAdminSettingsRouter } from './routes/adminSettings.js';
 import { createAdminAssociationRouter, createPublicAssociationRouter } from './routes/association.js';
 import { createAdminVisitorsRouter, createPublicVisitorsRouter } from './routes/visitors.js';
+import { createAdminPollsRouter, createPublicPollsRouter } from './routes/polls.js';
 import { createSeoHandlers } from './seo.js';
 
 export interface AppOptions {
@@ -52,6 +53,7 @@ export function createApp({ db, mediaDir, clientDistDir, envFilePath }: AppOptio
   app.use('/api/public', createPublicRouter(db));
   app.use('/api/public', createPublicAssociationRouter(db, mediaDir));
   app.use('/api/public', createPublicVisitorsRouter(db));
+  app.use('/api/public', createPublicPollsRouter(db));
   app.use('/api/auth', createAuthRouter(db));
 
   const authGuard = requireAuth(db);
@@ -61,6 +63,7 @@ export function createApp({ db, mediaDir, clientDistDir, envFilePath }: AppOptio
   app.use('/api/admin', authGuard, createAdminSettingsRouter(db));
   app.use('/api/admin', authGuard, createAdminAssociationRouter(db, mediaDir, envFilePath));
   app.use('/api/admin', authGuard, createAdminVisitorsRouter(db));
+  app.use('/api/admin', authGuard, createAdminPollsRouter(db, mediaDir));
 
   // Dynamic SEO endpoints (robots.txt + sitemap.xml)
   const seo = createSeoHandlers(db, clientDistDir);

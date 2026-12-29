@@ -206,6 +206,52 @@ export interface EventRsvpItem {
   created_at: string;
 }
 
+export interface PollOptionItem {
+  id: number;
+  label: string;
+  label_zh: string;
+  sort_order: number;
+  votes: number | null;
+  percent: number | null;
+}
+
+export interface PollItem {
+  id: number;
+  audience: AnnouncementAudience;
+  title: string;
+  title_zh: string;
+  description: string;
+  description_zh: string;
+  allow_multiple: boolean;
+  show_results_live: boolean;
+  anonymous_council: boolean;
+  is_active: boolean;
+  is_closed: boolean;
+  manually_closed: boolean;
+  expires_at: string;
+  linked_post_id: number | null;
+  linked_post_slug: string;
+  created_at: string;
+  updated_at: string;
+  totalVoters: number;
+  totalSelections: number;
+  resultsVisible: boolean;
+  hasVoted: boolean;
+  votedOptionIds: number[];
+  ballotsSent: number;
+  ballotsUsed: number;
+  ballotInfo?: { email: string; member_name: string; used: boolean } | null;
+  options: PollOptionItem[];
+}
+
+export interface CouncilBallotStatus {
+  id: number;
+  email: string;
+  member_name: string;
+  hasVoted: boolean;
+  ballotSentAt: string;
+}
+
 export interface VisitorTopLocation {
   country: string;
   country_code: string;
@@ -872,6 +918,113 @@ export const api = {
     }),
   deleteAdminRsvp: (id: number) =>
     request<{ ok: boolean }>(`/api/admin/rsvps/${id}`, { method: 'DELETE' }),
+
+  // Public & Admin Community / Council Polls
+  getPublicPolls: () =>
+    request<{ items: PollItem[]; councilAuthorized: boolean }>('/api/public/polls'),
+  getPublicPoll: (pollId: number, opts?: { ballot?: string; voterToken?: string }) => {
+    const qs = new URLSearchParams();
+    if (opts?.ballot) qs.set('ballot', opts.ballot);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return request<{ poll: PollItem }>(`/api/public/polls/${pollId}${suffix}`, {
+      headers: opts?.voterToken ? { 'x-poll-voter': opts.voterToken } : undefined,
+    });
+  },
+  votePublicPoll: (
+    pollId: number,
+    payload: {
+      option_ids: number[];
+      ballot?: string;
+      voter_token?: string;
+      channel?: 'web' | 'email' | 'post';
+    }
+  ) =>
+    request<{ ok: boolean; poll: PollItem }>(`/api/public/polls/${pollId}/vote`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getAdminPolls: (params?: { audience?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.audience) qs.set('audience', params.audience);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return request<{
+      items: PollItem[];
+      mailConfigured: boolean;
+      mailProvider: MailProvider;
+      councilEmailCount: number;
+      memberEmailCount: number;
+    }>(`/api/admin/polls${suffix}`);
+  },
+  createAdminPoll: (payload: {
+    audience: AnnouncementAudience;
+    title: string;
+    title_zh?: string;
+    description?: string;
+    description_zh?: string;
+    allow_multiple?: boolean;
+    show_results_live?: boolean;
+    anonymous_council?: boolean;
+    is_active?: boolean;
+    expires_at?: string;
+    options: Array<{ label: string; label_zh?: string }>;
+  }) =>
+    request<{ item: PollItem }>('/api/admin/polls', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateAdminPoll: (
+    id: number,
+    payload: Partial<{
+      audience: AnnouncementAudience;
+      title: string;
+      title_zh: string;
+      description: string;
+      description_zh: string;
+      allow_multiple: boolean;
+      show_results_live: boolean;
+      anonymous_council: boolean;
+      is_active: boolean;
+      is_closed: boolean;
+      expires_at: string;
+      options: Array<{ id?: number; label: string; label_zh?: string }>;
+    }>
+  ) =>
+    request<{ item: PollItem }>(`/api/admin/polls/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminPoll: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/polls/${id}`, { method: 'DELETE' }),
+  createAdminPollPost: (id: number) =>
+    request<{ post: { id: number; slug: string; title: string; status: string }; alreadyExisted: boolean }>(
+      `/api/admin/polls/${id}/create-post`,
+      { method: 'POST' }
+    ),
+  sendAdminPollBallots: (
+    id: number,
+    payload: { target: 'council' | 'members' | 'custom'; customEmails?: string[] | string }
+  ) =>
+    request<{
+      ok: boolean;
+      sent: number;
+      skippedAlreadyVoted: number;
+      failed: number;
+      totalRecipients: number;
+      errors: string[];
+    }>(`/api/admin/polls/${id}/send-ballots`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getAdminPollCouncilBallots: (id: number) =>
+    request<{ items: CouncilBallotStatus[] }>(`/api/admin/polls/${id}/council-ballots`),
+  createAdminPollBallotLink: (id: number, payload: { email: string; member_name?: string }) =>
+    request<{ ok: boolean; email: string; ballotUrl: string; shareMessage: string; whatsappUrl: string }>(
+      `/api/admin/polls/${id}/ballot-link`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
 
   // Admin Visitor Log
   getAdminVisitors: (params?: { q?: string; page?: number; limit?: number }) => {

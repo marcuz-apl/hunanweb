@@ -1099,4 +1099,180 @@ describe('Association modules: Council cards, Member Registrations, and Council 
       200
     );
   });
+
+  it('supports Public & Council-Only Polls, 1-click WeChat/WhatsApp/Email ballots, QR SVG, live Poll Posts, and RBAC', async () => {
+    const edLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'editor', password: 'admin-test-password' }),
+    });
+    const edCookie = (edLogin.headers.get('set-cookie') || '').split(';')[0];
+
+    // 1. Editor is blocked (403) from creating Council-Only polls
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/admin/polls`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Cookie: edCookie },
+          body: JSON.stringify({
+            audience: 'council',
+            title: 'Forbidden Council Poll',
+            options: [{ label: 'Yes' }, { label: 'No' }],
+          }),
+        })
+      ).status,
+      403
+    );
+
+    // 2. Admin creates a Public Poll with deadline
+    const futureIso = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
+    const pubPollRes = await fetch(`${baseUrl}/api/admin/polls`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        audience: 'public',
+        title: 'Best Park for 2027 Summer BBQ?',
+        title_zh: '2027 夏日烧烤最佳公园投票',
+        expires_at: futureIso,
+        options: [
+          { label: 'Bowness Park', label_zh: '鲍内斯公园' },
+          { label: 'Edworthy Park', label_zh: '埃德沃西公园' },
+        ],
+      }),
+    });
+    assert.equal(pubPollRes.status, 201);
+    const pubPoll = (
+      (await pubPollRes.json()) as {
+        item: { id: number; options: Array<{ id: number; label: string }> };
+      }
+    ).item;
+    assert.equal(pubPoll.options.length, 2);
+
+    // 3. Public visitor votes, sees live tally, and cannot double-vote (409)
+    const vote1 = await fetch(`${baseUrl}/api/public/polls/${pubPoll.id}/vote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        option_ids: [pubPoll.options[0].id],
+        voter_token: 'test-public-voter-1',
+        channel: 'post',
+      }),
+    });
+    assert.equal(vote1.status, 201);
+    const vote1Data = (await vote1.json()) as { poll: { totalVoters: number; options: Array<{ votes: number; percent: number }> } };
+    assert.equal(vote1Data.poll.totalVoters, 1);
+    assert.equal(vote1Data.poll.options[0].votes, 1);
+    assert.equal(vote1Data.poll.options[0].percent, 100);
+
+    const dupVote = await fetch(`${baseUrl}/api/public/polls/${pubPoll.id}/vote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        option_ids: [pubPoll.options[1].id],
+        voter_token: 'test-public-voter-1',
+      }),
+    });
+    assert.equal(dupVote.status, 409);
+
+    // 4. QR code SVG & 1-click Create Live Poll Post
+    const qrRes = await fetch(`${baseUrl}/api/public/polls/${pubPoll.id}/qr.svg`);
+    assert.equal(qrRes.status, 200);
+    assert.ok((await qrRes.text()).includes('<svg'));
+
+    const postCreateRes = await fetch(`${baseUrl}/api/admin/polls/${pubPoll.id}/create-post`, {
+      method: 'POST',
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(postCreateRes.status, 201);
+    const linkedPost = ((await postCreateRes.json()) as { post: { id: number; slug: string } }).post;
+    const fetchedPost = (await (await fetch(`${baseUrl}/api/public/posts/${linkedPost.id}`)).json()) as {
+      post: { content_html: string; cover_image: string };
+    };
+    assert.ok(fetchedPost.post.content_html.includes(`[[poll:${pubPoll.id}]]`));
+    assert.ok(fetchedPost.post.cover_image.includes('/media/images/covers/'));
+
+    // 5. Council-Only Private Poll: anonymous blocked (401), personal WeChat/WhatsApp ballot authenticates & casts 1 vote
+    const councilPollRes = await fetch(`${baseUrl}/api/admin/polls`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        audience: 'council',
+        title: 'Approve 2027 AGM Budget?',
+        title_zh: '是否批准 2027 年会预算？',
+        options: [
+          { label: 'Approve', label_zh: '赞成' },
+          { label: 'Revise', label_zh: '修改后再议' },
+        ],
+      }),
+    });
+    assert.equal(councilPollRes.status, 201);
+    const councilPoll = (
+      (await councilPollRes.json()) as { item: { id: number; options: Array<{ id: number }> } }
+    ).item;
+
+    // Anonymous cannot view Council poll or create public post for it
+    assert.equal((await fetch(`${baseUrl}/api/public/polls/${councilPoll.id}`)).status, 401);
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/admin/polls/${councilPoll.id}/create-post`, {
+          method: 'POST',
+          headers: { Cookie: adminCookie },
+        })
+      ).status,
+      400
+    );
+
+    // Mint a personal 1-click WeChat/WhatsApp ballot link for a Council member
+    const ballotRes = await fetch(`${baseUrl}/api/admin/polls/${councilPoll.id}/ballot-link`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ email: 'board.member@example.com', member_name: 'Director Li' }),
+    });
+    assert.equal(ballotRes.status, 200);
+    const ballotData = (await ballotRes.json()) as { ballotUrl: string; whatsappUrl: string; shareMessage: string };
+    assert.ok(ballotData.whatsappUrl.startsWith('https://wa.me/?text='));
+    const rawToken = new URL(ballotData.ballotUrl).searchParams.get('ballot') || '';
+    assert.ok(rawToken.length >= 32);
+
+    // Council member views & votes via personal ballot token without logging in
+    const ballotView = await fetch(`${baseUrl}/api/public/polls/${councilPoll.id}?ballot=${encodeURIComponent(rawToken)}`);
+    assert.equal(ballotView.status, 200);
+    const ballotVote = await fetch(`${baseUrl}/api/public/polls/${councilPoll.id}/vote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ option_ids: [councilPoll.options[0].id], ballot: rawToken, channel: 'email' }),
+    });
+    assert.equal(ballotVote.status, 201);
+
+    // Reusing the same ballot returns 409
+    const reuseBallot = await fetch(`${baseUrl}/api/public/polls/${councilPoll.id}/vote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ option_ids: [councilPoll.options[1].id], ballot: rawToken }),
+    });
+    assert.equal(reuseBallot.status, 409);
+
+    // Export CSV includes the named Council vote
+    const csvRes = await fetch(`${baseUrl}/api/admin/polls/${councilPoll.id}/results.csv`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(csvRes.status, 200);
+    const csvText = await csvRes.text();
+    assert.ok(csvText.includes('Approve'));
+    assert.ok(csvText.includes('board.member@example.com'));
+
+    // Cleanup polls & linked post
+    assert.equal(
+      (await fetch(`${baseUrl}/api/admin/polls/${pubPoll.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } })).status,
+      200
+    );
+    assert.equal(
+      (await fetch(`${baseUrl}/api/admin/polls/${councilPoll.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } })).status,
+      200
+    );
+    assert.equal(
+      (await fetch(`${baseUrl}/api/admin/posts/${linkedPost.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } })).status,
+      200
+    );
+  });
 });

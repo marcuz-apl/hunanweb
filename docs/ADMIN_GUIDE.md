@@ -84,6 +84,9 @@ When a new Council Committee is elected at the AGM:
   - Set **Audience** to **Public** (all visitors) or **Council Only** (private Committee Meetings visible only to logged-in Admins and unlocked Council Portal members).
   - Add a **Venue Name** and **GPS Address or Coordinates (`lat, lng`)** on Events, Trainings, Committee Meetings, or custom Venue-enabled categories — clicking the venue opens **Apple Maps** on iOS, **Google Maps** on Android/Desktop, or any native **`geo:` GPS app**.
   - Toggle **Enable Event RSVP** (and optional guest capacity) on any public event to activate a dedicated bilingual `/rsvp/:id` sign-up sheet (capturing Name, Party Size, WeChat ID, WhatsApp ID, Email, Phone, and Notes), display a crimson **`RSVP`** (`报名`) indicator pill before the Header Bell until expiry, and manage or CSV-export attendees directly from **Events & Notices**.
+- **Community & Council-Only Polls (`Admin Panel → Events & Notices → Polls`):**
+  - Run bilingual **Public Polls** (with optional 1-click **Create Post** embedding `[[poll:ID]]` with live updating results and a 1-second **deadline countdown**) or private **Council-Only Polls** (1 vote per Council Access email, optional **Anonymous Ballot** mode).
+  - Share or distribute ballots across 3 channels: **WeChat / WhatsApp Group Share + downloadable QR Code**, **WeChat / WhatsApp Personal 1-Click Ballots** for Council members (no SMTP required, tracks Voted ✓ / Pending status), or **1-Click Batch Email Ballots** via Resend / Google App Mail. Export tallies anytime as CSV.
 - **Media Library (`Admin Panel → Media Library`):**
   - Uploaded media is organized automatically into `YYYY/MM/snake_case` folders.
   - The public **Gallery (Community Media Theater)** displays both story-quoted media and unquoted archive media.
@@ -208,7 +211,7 @@ npm start
 ```bash
 # Build & push from WSL for Synology NAS (avoids BuildKit attestation manifest issues)
 docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
-  -t <your-registry>/hunanweb:v0.7.0 -t <your-registry>/hunanweb:latest --push .
+  -t <your-registry>/hunanweb:v0.7.1 -t <your-registry>/hunanweb:latest --push .
 
 # Deploy or upgrade on Synology NAS via SSH
 docker-compose pull && docker-compose up -d
