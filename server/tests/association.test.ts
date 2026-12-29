@@ -1124,7 +1124,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
       403
     );
 
-    // 2. Admin creates a Public Poll with deadline
+    // 2. Admin creates a Public Multi-Choice Poll (max 2 choices) with deadline
     const futureIso = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
     const pubPollRes = await fetch(`${baseUrl}/api/admin/polls`, {
       method: 'POST',
@@ -1133,10 +1133,12 @@ describe('Association modules: Council cards, Member Registrations, and Council 
         audience: 'public',
         title: 'Best Park for 2027 Summer BBQ?',
         title_zh: '2027 夏日烧烤最佳公园投票',
+        allow_multiple: true,
         expires_at: futureIso,
         options: [
           { label: 'Bowness Park', label_zh: '鲍内斯公园' },
           { label: 'Edworthy Park', label_zh: '埃德沃西公园' },
+          { label: 'Fish Creek Park', label_zh: '鱼溪公园' },
         ],
       }),
     });
@@ -1146,14 +1148,25 @@ describe('Association modules: Council cards, Member Registrations, and Council 
         item: { id: number; options: Array<{ id: number; label: string }> };
       }
     ).item;
-    assert.equal(pubPoll.options.length, 2);
+    assert.equal(pubPoll.options.length, 3);
 
-    // 3. Public visitor votes, sees live tally, and cannot double-vote (409)
+    // 3a. Multi-choice rejects 3 choices (400) — max is 2
+    const tooMany = await fetch(`${baseUrl}/api/public/polls/${pubPoll.id}/vote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        option_ids: [pubPoll.options[0].id, pubPoll.options[1].id, pubPoll.options[2].id],
+        voter_token: 'test-public-voter-1',
+      }),
+    });
+    assert.equal(tooMany.status, 400);
+
+    // 3b. Public visitor votes with 2 choices, sees live tally, and cannot double-vote (409)
     const vote1 = await fetch(`${baseUrl}/api/public/polls/${pubPoll.id}/vote`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        option_ids: [pubPoll.options[0].id],
+        option_ids: [pubPoll.options[0].id, pubPoll.options[1].id],
         voter_token: 'test-public-voter-1',
         channel: 'post',
       }),
@@ -1162,6 +1175,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     const vote1Data = (await vote1.json()) as { poll: { totalVoters: number; options: Array<{ votes: number; percent: number }> } };
     assert.equal(vote1Data.poll.totalVoters, 1);
     assert.equal(vote1Data.poll.options[0].votes, 1);
+    assert.equal(vote1Data.poll.options[1].votes, 1);
     assert.equal(vote1Data.poll.options[0].percent, 100);
 
     const dupVote = await fetch(`${baseUrl}/api/public/polls/${pubPoll.id}/vote`, {

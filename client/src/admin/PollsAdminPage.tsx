@@ -437,7 +437,7 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                       {poll.is_closed ? 'Closed' : 'Open'}
                     </span>
                     <span className="rounded-full bg-[#FAF8F5] px-2.5 py-0.5 text-[11px] font-medium text-[#5E5952] ring-1 ring-[#E6E0D6]">
-                      {poll.allow_multiple ? 'Multi-choice' : 'Single choice'}
+                      {poll.allow_multiple ? 'Multi-choice (max 2)' : 'Single choice'}
                     </span>
                     {poll.audience === 'council' && poll.anonymous_council && (
                       <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200/80">
@@ -769,7 +769,7 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                     onChange={(e) => setForm({ ...form, allow_multiple: e.target.checked })}
                     className="h-4 w-4 accent-[#C42026]"
                   />
-                  Allow multiple choices
+                  Allow multiple choices (max 2)
                 </label>
                 <label className="flex items-center gap-2 font-medium text-[#181715] cursor-pointer">
                   <input

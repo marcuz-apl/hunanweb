@@ -332,6 +332,10 @@ export function createPublicPollsRouter(db: DatabaseSync): Router {
       res.status(400).json({ error: 'Only one choice is allowed for this poll.' });
       return;
     }
+    if (poll.allow_multiple && optionIds.length > 2) {
+      res.status(400).json({ error: 'You may select up to 2 choices for this poll.' });
+      return;
+    }
 
     const validOpts = new Set(
       (db.prepare('SELECT id FROM poll_options WHERE poll_id = ?').all(id) as Array<{ id: number }>).map((r) =>

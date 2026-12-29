@@ -151,7 +151,14 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
     if (!poll || poll.is_closed || poll.hasVoted) return;
     setVoteErr('');
     if (poll.allow_multiple) {
-      setSelectedIds((prev) => (prev.includes(optId) ? prev.filter((x) => x !== optId) : [...prev, optId]));
+      setSelectedIds((prev) => {
+        if (prev.includes(optId)) return prev.filter((x) => x !== optId);
+        if (prev.length >= 2) {
+          setVoteErr(zh ? '最多可选择 2 项。' : 'You can select up to 2 choices.');
+          return prev;
+        }
+        return [...prev, optId];
+      });
     } else {
       setSelectedIds([optId]);
     }
@@ -249,7 +256,7 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
               </span>
             )}
             <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#5E5952] ring-1 ring-[#E5E0D8]">
-              {poll.allow_multiple ? (zh ? '可多选' : 'Multiple choice') : zh ? '单选' : 'Single choice'}
+              {poll.allow_multiple ? (zh ? '可多选（最多2项）' : 'Up to 2 choices') : zh ? '单选' : 'Single choice'}
             </span>
             {poll.is_closed ? (
               <span className="rounded-full bg-stone-200 px-2.5 py-0.5 text-[11px] font-semibold text-stone-700">
@@ -375,15 +382,17 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
               );
             }
 
+            const maxReached = Boolean(poll.allow_multiple && !isSelected && selectedIds.length >= 2);
+
             return (
               <button
                 key={opt.id}
                 type="button"
-                disabled={!canVote}
+                disabled={!canVote || maxReached}
                 onClick={() => toggleOption(opt.id)}
                 className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
-                  !canVote
-                    ? 'border-[#EAE4DC] bg-[#FAF8F5] opacity-80 cursor-default'
+                  !canVote || maxReached
+                    ? 'border-[#EAE4DC] bg-[#FAF8F5] opacity-65 cursor-not-allowed'
                     : isSelected
                       ? 'border-[#C42026] bg-[#FDF2F2] ring-1 ring-[#C42026] cursor-pointer'
                       : 'border-[#E2DCD2] bg-white hover:border-[#181715] hover:bg-[#FAF8F5] cursor-pointer'
