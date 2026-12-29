@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Lock, Menu, Search, X } from 'lucide-react';
+import { ChevronDown, Globe, Lock, Menu, Search, X } from 'lucide-react';
 import type { Announcement, SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { AnnouncementBell, HeaderRsvpBadge } from './AnnouncementBell';
@@ -155,33 +155,21 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
             </kbd>
           </button>
 
-          {/* Bilingual EN / 中文 Toggle */}
-          <div
-            className="inline-flex shrink-0 items-center rounded-full border border-[#DFD9D0] bg-white p-0.5 text-xs font-medium whitespace-nowrap"
-            role="group"
-            aria-label="Language switcher"
+          {/* Single-Button Bilingual EN ↔ 中文 Toggler */}
+          <button
+            type="button"
+            onClick={() => setLang(lang === 'en' ? 'zh' : 'en')}
+            title={lang === 'en' ? 'Switch to 中文' : 'Switch to English'}
+            aria-label={lang === 'en' ? 'Switch language to Chinese' : 'Switch language to English'}
+            className={`inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-full border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              lang === 'zh'
+                ? 'border-[#C42026]/30 bg-[#FDF2F2] text-[#C42026] hover:border-[#C42026]'
+                : 'border-[#DFD9D0] bg-white text-[#181715] hover:border-[#181715]'
+            }`}
           >
-            <button
-              type="button"
-              onClick={() => setLang('en')}
-              aria-pressed={lang === 'en'}
-              className={`rounded-full px-2.5 py-1.5 whitespace-nowrap transition-colors cursor-pointer ${
-                lang === 'en' ? 'bg-[#181715] text-white' : 'text-[#5E5952] hover:text-[#181715]'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => setLang('zh')}
-              aria-pressed={lang === 'zh'}
-              className={`rounded-full px-2.5 py-1.5 whitespace-nowrap transition-colors cursor-pointer ${
-                lang === 'zh' ? 'bg-[#C42026] text-white' : 'text-[#5E5952] hover:text-[#181715]'
-              }`}
-            >
-              中文
-            </button>
-          </div>
+            <Globe className="h-3.5 w-3.5 shrink-0" />
+            <span>{lang === 'en' ? 'EN' : '中文'}</span>
+          </button>
 
           <button
             type="button"
