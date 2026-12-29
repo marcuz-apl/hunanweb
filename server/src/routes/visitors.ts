@@ -387,6 +387,32 @@ export function createAdminVisitorsRouter(db: DatabaseSync): Router {
       avgDurationSeconds: number;
     };
 
+    const totalVisitsNum = Number(summary?.totalVisits || 0);
+    const topLocationRows = db
+      .prepare(
+        `SELECT
+           CASE WHEN country = '' THEN 'Unknown' ELSE country END AS country,
+           country_code,
+           region,
+           COUNT(*) AS visits
+         FROM visitor_logs
+         GROUP BY country, country_code, region
+         ORDER BY visits DESC, country ASC
+         LIMIT 8`
+      )
+      .all() as Array<{ country: string; country_code: string; region: string; visits: number }>;
+
+    const topLocations = topLocationRows.map((r) => {
+      const visits = Number(r.visits || 0);
+      return {
+        country: r.country,
+        country_code: r.country_code || '',
+        region: r.region || '',
+        visits,
+        percent: totalVisitsNum > 0 ? Math.round((visits / totalVisitsNum) * 100) : 0,
+      };
+    });
+
     res.json({
       items: rows.map(formatVisitor),
       total,
@@ -394,13 +420,65 @@ export function createAdminVisitorsRouter(db: DatabaseSync): Router {
       limit,
       totalPages: Math.max(1, Math.ceil(total / limit)),
       stats: {
-        totalVisits: Number(summary?.totalVisits || 0),
+        totalVisits: totalVisitsNum,
         zeroStayCount: Number(summary?.zeroStayCount || 0),
         uniqueCountries: Number(summary?.uniqueCountries || 0),
         uniqueRegions: Number(summary?.uniqueRegions || 0),
         avgDurationSeconds: Math.round(Number(summary?.avgDurationSeconds || 0)),
       },
+      topLocations,
     });
+  });
+
+  router.get('/visitors/export.csv', (req, res) => {
+    const rows = db
+      .prepare('SELECT * FROM visitor_logs ORDER BY visited_at DESC, id DESC')
+      .all() as unknown as VisitorRow[];
+    const csvCell = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const header = [
+      'Short GUID',
+      'Full GUID',
+      'IP Address',
+      'Country',
+      'Country Code',
+      'State/Province',
+      'City',
+      'Entry Path',
+      'Last Path',
+      'Views',
+      'Visited At',
+      'Stay (Seconds)',
+    ];
+    const lines = [
+      header.map(csvCell).join(','),
+      ...rows.map((r) =>
+        [
+          shortenGuid(r.guid),
+          r.guid,
+          r.ip_address,
+          r.country || 'Unknown',
+          r.country_code,
+          r.region,
+          r.city,
+          r.entry_path,
+          r.last_path,
+          r.page_views,
+          r.visited_at,
+          r.duration_seconds,
+        ]
+          .map(csvCell)
+          .join(',')
+      ),
+    ];
+    logAudit(db, req, {
+      action: 'visitors.export_csv',
+      targetType: 'visitors',
+      targetLabel: `${rows.length} record${rows.length === 1 ? '' : 's'}`,
+    });
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="hunanweb-visitor-log-${dateStamp}.csv"`);
+    res.send('\uFEFF' + lines.join('\r\n'));
   });
 
   router.delete('/visitors/zero-stay', (req, res) => {

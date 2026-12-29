@@ -184,13 +184,31 @@ interface AnnouncementRow {
   link_label_zh: string;
   is_banner: number;
   is_active: number;
+  rsvp_enabled: number;
+  rsvp_capacity: number;
   starts_at: string;
   expires_at: string;
   created_at: string;
   updated_at: string;
 }
 
-function formatAnnouncement(row: AnnouncementRow) {
+function getRsvpSummaryMap(db: DatabaseSync): Map<number, { count: number; guests: number }> {
+  const rows = db
+    .prepare(
+      `SELECT announcement_id, COUNT(*) AS cnt, COALESCE(SUM(guests), 0) AS total_guests
+       FROM event_rsvps
+       WHERE status = 'attending'
+       GROUP BY announcement_id`
+    )
+    .all() as Array<{ announcement_id: number; cnt: number; total_guests: number }>;
+  const map = new Map<number, { count: number; guests: number }>();
+  for (const r of rows) {
+    map.set(Number(r.announcement_id), { count: Number(r.cnt || 0), guests: Number(r.total_guests || 0) });
+  }
+  return map;
+}
+
+function formatAnnouncement(row: AnnouncementRow, rsvpStats?: { count: number; guests: number }) {
   return {
     id: Number(row.id),
     category: row.category,
@@ -205,6 +223,10 @@ function formatAnnouncement(row: AnnouncementRow) {
     link_label_zh: row.link_label_zh,
     is_banner: Boolean(row.is_banner),
     is_active: Boolean(row.is_active),
+    rsvp_enabled: Boolean(row.rsvp_enabled),
+    rsvp_capacity: Number(row.rsvp_capacity || 0),
+    rsvp_count: rsvpStats?.count ?? 0,
+    rsvp_guests: rsvpStats?.guests ?? 0,
     starts_at: row.starts_at,
     expires_at: row.expires_at,
     created_at: row.created_at,
@@ -267,9 +289,132 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
          ORDER BY is_banner DESC, created_at DESC, id DESC`
       )
       .all(nowIso, nowIso) as unknown as AnnouncementRow[];
+    const rsvpMap = getRsvpSummaryMap(db);
     res.json({
-      items: rows.map(formatAnnouncement),
+      items: rows.map((r) => formatAnnouncement(r, rsvpMap.get(Number(r.id)))),
       councilAuthorized: councilAccess.authorized,
+    });
+  });
+
+  // Public Event RSVP details & sign-up submission
+  router.get('/announcements/:id/rsvp', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid event ID' });
+      return;
+    }
+    const row = db.prepare('SELECT * FROM announcements WHERE id = ?').get(id) as unknown as
+      | AnnouncementRow
+      | undefined;
+    if (!row || !row.is_active || !row.rsvp_enabled) {
+      res.status(404).json({ error: 'Event RSVP not found or closed.' });
+      return;
+    }
+    if (row.audience === 'council') {
+      const access = hasCouncilAccess(db, req);
+      if (!access.authorized) {
+        res.status(401).json({ error: 'Council Portal authorization required for this event.' });
+        return;
+      }
+    }
+    const nowIso = new Date().toISOString();
+    const expired = Boolean(row.expires_at && row.expires_at < nowIso);
+    const stats = db
+      .prepare(
+        `SELECT COUNT(*) AS cnt, COALESCE(SUM(guests), 0) AS total_guests
+         FROM event_rsvps
+         WHERE announcement_id = ? AND status = 'attending'`
+      )
+      .get(id) as { cnt: number; total_guests: number };
+    const attendingCount = Number(stats?.cnt || 0);
+    const attendingGuests = Number(stats?.total_guests || 0);
+    const capacity = Number(row.rsvp_capacity || 0);
+    const spotsRemaining = capacity > 0 ? Math.max(0, capacity - attendingGuests) : null;
+
+    res.json({
+      event: formatAnnouncement(row, { count: attendingCount, guests: attendingGuests }),
+      expired,
+      attendingCount,
+      attendingGuests,
+      spotsRemaining,
+    });
+  });
+
+  router.post('/announcements/:id/rsvp', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid event ID' });
+      return;
+    }
+    const body = (req.body || {}) as Record<string, unknown>;
+    if (String(body.website || '').trim() !== '') {
+      res.status(201).json({ ok: true });
+      return;
+    }
+
+    const row = db.prepare('SELECT * FROM announcements WHERE id = ?').get(id) as unknown as
+      | AnnouncementRow
+      | undefined;
+    if (!row || !row.is_active || !row.rsvp_enabled) {
+      res.status(404).json({ error: 'Event RSVP is not open.' });
+      return;
+    }
+    if (row.audience === 'council') {
+      const access = hasCouncilAccess(db, req);
+      if (!access.authorized) {
+        res.status(401).json({ error: 'Council Portal authorization required for this event.' });
+        return;
+      }
+    }
+    const nowIso = new Date().toISOString();
+    if (row.expires_at && row.expires_at < nowIso) {
+      res.status(400).json({ error: 'RSVP for this event has closed.' });
+      return;
+    }
+
+    const name = String(body.name || '').trim();
+    if (!name || name.length > 120) {
+      res.status(400).json({ error: 'Please enter your name.' });
+      return;
+    }
+    const guests = Math.min(20, Math.max(1, Math.round(Number(body.guests || 1) || 1)));
+    const email = String(body.email || '').trim().slice(0, 160);
+    const wechatId = String(body.wechat_id || '').trim().slice(0, 80);
+    const phone = String(body.phone || '').trim().slice(0, 40);
+    const note = String(body.note || '').trim().slice(0, 500);
+
+    const currentGuests = Number(
+      (
+        db
+          .prepare("SELECT COALESCE(SUM(guests), 0) AS g FROM event_rsvps WHERE announcement_id = ? AND status = 'attending'")
+          .get(id) as { g: number }
+      ).g || 0
+    );
+    const capacity = Number(row.rsvp_capacity || 0);
+    if (capacity > 0 && currentGuests + guests > capacity) {
+      const left = Math.max(0, capacity - currentGuests);
+      res.status(409).json({
+        error:
+          left === 0
+            ? 'This event has reached full capacity.'
+            : `Only ${left} spot${left === 1 ? '' : 's'} remaining for this event.`,
+      });
+      return;
+    }
+
+    const info = db
+      .prepare(
+        `INSERT INTO event_rsvps (announcement_id, name, guests, email, wechat_id, phone, note, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'attending', ?)`
+      )
+      .run(id, name, guests, email, wechatId, phone, note, nowIso);
+
+    const newTotalGuests = currentGuests + guests;
+    res.status(201).json({
+      ok: true,
+      id: Number(info.lastInsertRowid),
+      attendingGuests: newTotalGuests,
+      spotsRemaining: capacity > 0 ? Math.max(0, capacity - newTotalGuests) : null,
     });
   });
 
@@ -1183,7 +1328,12 @@ export function createAdminAssociationRouter(
       if (r.audience === 'council') counts.council += 1;
     }
 
-    res.json({ items: rows.map(formatAnnouncement), total: rows.length, counts });
+    const rsvpMap = getRsvpSummaryMap(db);
+    res.json({
+      items: rows.map((r) => formatAnnouncement(r, rsvpMap.get(Number(r.id)))),
+      total: rows.length,
+      counts,
+    });
   });
 
   router.post('/announcements', (req: AuthedRequest, res) => {
@@ -1217,6 +1367,8 @@ export function createAdminAssociationRouter(
     const linkLabelZh = String(body.link_label_zh || '').trim();
     const isBanner = body.is_banner ? 1 : 0;
     const isActive = body.is_active === false ? 0 : 1;
+    const rsvpEnabled = body.rsvp_enabled ? 1 : 0;
+    const rsvpCapacity = Math.max(0, Math.min(10000, Math.round(Number(body.rsvp_capacity || 0) || 0)));
     const startsAt = String(body.starts_at || '').trim();
     const expiresAt = String(body.expires_at || '').trim();
     const now = new Date().toISOString();
@@ -1225,8 +1377,8 @@ export function createAdminAssociationRouter(
       .prepare(
         `INSERT INTO announcements
          (category, audience, title, title_zh, body, body_zh, event_date, link_url, link_label, link_label_zh,
-          is_banner, is_active, starts_at, expires_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          is_banner, is_active, rsvp_enabled, rsvp_capacity, starts_at, expires_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         category,
@@ -1241,6 +1393,8 @@ export function createAdminAssociationRouter(
         linkLabelZh,
         isBanner,
         isActive,
+        rsvpEnabled,
+        rsvpCapacity,
         startsAt,
         expiresAt,
         now,
@@ -1303,6 +1457,12 @@ export function createAdminAssociationRouter(
     const linkLabelZh = body.link_label_zh !== undefined ? String(body.link_label_zh).trim() : existing.link_label_zh;
     const isBanner = body.is_banner !== undefined ? (body.is_banner ? 1 : 0) : existing.is_banner;
     const isActive = body.is_active !== undefined ? (body.is_active ? 1 : 0) : existing.is_active;
+    const rsvpEnabled =
+      body.rsvp_enabled !== undefined ? (body.rsvp_enabled ? 1 : 0) : Number(existing.rsvp_enabled || 0);
+    const rsvpCapacity =
+      body.rsvp_capacity !== undefined
+        ? Math.max(0, Math.min(10000, Math.round(Number(body.rsvp_capacity || 0) || 0)))
+        : Number(existing.rsvp_capacity || 0);
     const startsAt = body.starts_at !== undefined ? String(body.starts_at).trim() : existing.starts_at;
     const expiresAt = body.expires_at !== undefined ? String(body.expires_at).trim() : existing.expires_at;
     const now = new Date().toISOString();
@@ -1311,7 +1471,7 @@ export function createAdminAssociationRouter(
       `UPDATE announcements
        SET category = ?, audience = ?, title = ?, title_zh = ?, body = ?, body_zh = ?, event_date = ?,
            link_url = ?, link_label = ?, link_label_zh = ?, is_banner = ?, is_active = ?,
-           starts_at = ?, expires_at = ?, updated_at = ?
+           rsvp_enabled = ?, rsvp_capacity = ?, starts_at = ?, expires_at = ?, updated_at = ?
        WHERE id = ?`
     ).run(
       category,
@@ -1326,6 +1486,8 @@ export function createAdminAssociationRouter(
       linkLabelZh,
       isBanner,
       isActive,
+      rsvpEnabled,
+      rsvpCapacity,
       startsAt,
       expiresAt,
       now,
@@ -1333,12 +1495,146 @@ export function createAdminAssociationRouter(
     );
 
     const updated = db.prepare('SELECT * FROM announcements WHERE id = ?').get(id) as unknown as AnnouncementRow;
+    const rsvpStats = db
+      .prepare(
+        "SELECT COUNT(*) AS cnt, COALESCE(SUM(guests), 0) AS total_guests FROM event_rsvps WHERE announcement_id = ? AND status = 'attending'"
+      )
+      .get(id) as { cnt: number; total_guests: number };
     logAudit(db, req, {
       action: 'announcement.update',
       targetType: 'announcement',
       targetLabel: `${updated.title} (${updated.audience})`,
     });
-    res.json({ item: formatAnnouncement(updated) });
+    res.json({
+      item: formatAnnouncement(updated, {
+        count: Number(rsvpStats?.cnt || 0),
+        guests: Number(rsvpStats?.total_guests || 0),
+      }),
+    });
+  });
+
+  // --- Admin Event RSVPs Management (admin role only: private attendee contact details) ---
+  router.get('/announcements/:id/rsvps', requireAdminRole, (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid announcement ID' });
+      return;
+    }
+    const items = db
+      .prepare('SELECT * FROM event_rsvps WHERE announcement_id = ? ORDER BY created_at DESC, id DESC')
+      .all(id) as Array<{
+      id: number;
+      announcement_id: number;
+      name: string;
+      guests: number;
+      email: string;
+      wechat_id: string;
+      phone: string;
+      note: string;
+      status: 'attending' | 'cancelled';
+      created_at: string;
+    }>;
+
+    let attendingGuests = 0;
+    let attendingResponses = 0;
+    let cancelledCount = 0;
+    for (const r of items) {
+      if (r.status === 'attending') {
+        attendingResponses += 1;
+        attendingGuests += Number(r.guests || 1);
+      } else {
+        cancelledCount += 1;
+      }
+    }
+
+    res.json({
+      items,
+      summary: {
+        totalResponses: items.length,
+        attendingResponses,
+        attendingGuests,
+        cancelledCount,
+      },
+    });
+  });
+
+  router.get('/announcements/:id/rsvps/export.csv', requireAdminRole, (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid announcement ID' });
+      return;
+    }
+    const items = db
+      .prepare('SELECT * FROM event_rsvps WHERE announcement_id = ? ORDER BY created_at ASC, id ASC')
+      .all(id) as Array<Record<string, unknown>>;
+    const header = ['Name', 'Guests', 'Email', 'WeChat', 'Phone', 'Note', 'Status', 'Submitted At'];
+    const lines = [
+      header.map(csvCell).join(','),
+      ...items.map((r) =>
+        [r.name, r.guests, r.email, r.wechat_id, r.phone, r.note, r.status, r.created_at].map(csvCell).join(',')
+      ),
+    ];
+    logAudit(db, req, {
+      action: 'rsvp.export_csv',
+      targetType: 'announcement',
+      targetLabel: `Event #${id} (${items.length} RSVPs)`,
+    });
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="hawc-event-${id}-rsvps-${dateStamp}.csv"`);
+    res.send('\uFEFF' + lines.join('\r\n'));
+  });
+
+  router.patch('/rsvps/:id', requireAdminRole, (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid RSVP ID' });
+      return;
+    }
+    const existing = db.prepare('SELECT * FROM event_rsvps WHERE id = ?').get(id) as
+      | { id: number; name: string; status: string; guests: number; note: string }
+      | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'RSVP not found' });
+      return;
+    }
+    const status =
+      req.body?.status === 'cancelled' || req.body?.status === 'attending'
+        ? req.body.status
+        : existing.status;
+    const guests =
+      req.body?.guests !== undefined
+        ? Math.min(20, Math.max(1, Math.round(Number(req.body.guests) || 1)))
+        : existing.guests;
+    const note = req.body?.note !== undefined ? String(req.body.note).trim().slice(0, 500) : existing.note;
+
+    db.prepare('UPDATE event_rsvps SET status = ?, guests = ?, note = ? WHERE id = ?').run(status, guests, note, id);
+    logAudit(db, req, {
+      action: 'rsvp.update',
+      targetType: 'rsvp',
+      targetLabel: `${existing.name} (${status}, ${guests} guests)`,
+    });
+    res.json({ item: db.prepare('SELECT * FROM event_rsvps WHERE id = ?').get(id) });
+  });
+
+  router.delete('/rsvps/:id', requireAdminRole, (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid RSVP ID' });
+      return;
+    }
+    const existing = db.prepare('SELECT name FROM event_rsvps WHERE id = ?').get(id) as { name: string } | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'RSVP not found' });
+      return;
+    }
+    db.prepare('DELETE FROM event_rsvps WHERE id = ?').run(id);
+    logAudit(db, req, {
+      action: 'rsvp.delete',
+      targetType: 'rsvp',
+      targetLabel: existing.name,
+    });
+    res.json({ ok: true });
   });
 
   router.delete('/announcements/:id', (req: AuthedRequest, res) => {

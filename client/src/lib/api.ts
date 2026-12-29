@@ -163,10 +163,35 @@ export interface Announcement {
   link_label_zh: string;
   is_banner: boolean;
   is_active: boolean;
+  rsvp_enabled?: boolean;
+  rsvp_capacity?: number;
+  rsvp_count?: number;
+  rsvp_guests?: number;
   starts_at: string;
   expires_at: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface EventRsvpItem {
+  id: number;
+  announcement_id: number;
+  name: string;
+  guests: number;
+  email: string;
+  wechat_id: string;
+  phone: string;
+  note: string;
+  status: 'attending' | 'cancelled';
+  created_at: string;
+}
+
+export interface VisitorTopLocation {
+  country: string;
+  country_code: string;
+  region: string;
+  visits: number;
+  percent: number;
 }
 
 export interface ContactMessage {
@@ -721,6 +746,8 @@ export const api = {
     link_label_zh?: string;
     is_banner?: boolean;
     is_active?: boolean;
+    rsvp_enabled?: boolean;
+    rsvp_capacity?: number;
     starts_at?: string;
     expires_at?: string;
   }) =>
@@ -743,6 +770,8 @@ export const api = {
       link_label_zh: string;
       is_banner: boolean;
       is_active: boolean;
+      rsvp_enabled: boolean;
+      rsvp_capacity: number;
       starts_at: string;
       expires_at: string;
     }>
@@ -753,6 +782,52 @@ export const api = {
     }),
   deleteAdminAnnouncement: (id: number) =>
     request<{ ok: boolean }>(`/api/admin/announcements/${id}`, { method: 'DELETE' }),
+
+  // Public & Admin Event RSVPs
+  getPublicEventRsvp: (announcementId: number) =>
+    request<{
+      event: Announcement;
+      expired: boolean;
+      attendingCount: number;
+      attendingGuests: number;
+      spotsRemaining: number | null;
+    }>(`/api/public/announcements/${announcementId}/rsvp`),
+  submitPublicEventRsvp: (
+    announcementId: number,
+    payload: {
+      name: string;
+      guests: number;
+      email?: string;
+      wechat_id?: string;
+      phone?: string;
+      note?: string;
+      website?: string;
+    }
+  ) =>
+    request<{ ok: boolean; id: number; attendingGuests: number; spotsRemaining: number | null }>(
+      `/api/public/announcements/${announcementId}/rsvp`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
+  getAdminEventRsvps: (announcementId: number) =>
+    request<{
+      items: EventRsvpItem[];
+      summary: {
+        totalResponses: number;
+        attendingResponses: number;
+        attendingGuests: number;
+        cancelledCount: number;
+      };
+    }>(`/api/admin/announcements/${announcementId}/rsvps`),
+  updateAdminRsvp: (id: number, payload: { status?: 'attending' | 'cancelled'; guests?: number; note?: string }) =>
+    request<{ item: EventRsvpItem }>(`/api/admin/rsvps/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminRsvp: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/rsvps/${id}`, { method: 'DELETE' }),
 
   // Admin Visitor Log
   getAdminVisitors: (params?: { q?: string; page?: number; limit?: number }) => {
@@ -767,6 +842,7 @@ export const api = {
       limit: number;
       totalPages: number;
       stats: VisitorLogStats;
+      topLocations: VisitorTopLocation[];
     }>(`/api/admin/visitors?${sp.toString()}`);
   },
   deleteZeroStayVisitors: () =>

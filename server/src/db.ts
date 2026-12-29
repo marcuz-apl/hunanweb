@@ -256,13 +256,41 @@ export function initSchema(db: DatabaseSync): void {
     );
 
     CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS event_rsvps (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      announcement_id INTEGER NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      guests INTEGER NOT NULL DEFAULT 1,
+      email TEXT NOT NULL DEFAULT '',
+      wechat_id TEXT NOT NULL DEFAULT '',
+      phone TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL CHECK(status IN ('attending', 'cancelled')) DEFAULT 'attending',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_event_rsvps_announcement ON event_rsvps(announcement_id, created_at DESC);
   `);
 
   ensureUsersMfaColumns(db);
   ensurePostsSortOrderColumn(db);
   ensurePostsPageConfigColumn(db);
   ensureRegistrationsMemberStatusColumn(db);
+  ensureAnnouncementsRsvpColumns(db);
   seedDefaultCouncilTerms(db);
+}
+
+function ensureAnnouncementsRsvpColumns(db: DatabaseSync): void {
+  const cols = new Set(
+    (db.prepare('PRAGMA table_info(announcements)').all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  if (!cols.has('rsvp_enabled')) {
+    db.exec('ALTER TABLE announcements ADD COLUMN rsvp_enabled INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!cols.has('rsvp_capacity')) {
+    db.exec('ALTER TABLE announcements ADD COLUMN rsvp_capacity INTEGER NOT NULL DEFAULT 0');
+  }
 }
 
 function ensurePostsPageConfigColumn(db: DatabaseSync): void {

@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import {
   Bell,
   Calendar,
+  Check,
+  Copy,
+  Download,
   ExternalLink,
   Globe,
   Lock,
@@ -13,6 +16,7 @@ import {
   Plus,
   Search,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -21,6 +25,7 @@ import {
   type Announcement,
   type AnnouncementAudience,
   type AnnouncementCategory,
+  type EventRsvpItem,
 } from '../lib/api';
 import { ANNOUNCEMENT_CATEGORY_META } from '../components/AnnouncementBell';
 
@@ -37,6 +42,8 @@ interface FormState {
   link_label_zh: string;
   is_banner: boolean;
   is_active: boolean;
+  rsvp_enabled: boolean;
+  rsvp_capacity: string;
   starts_at: string;
   expires_at: string;
 }
@@ -54,6 +61,8 @@ const EMPTY_FORM: FormState = {
   link_label_zh: '',
   is_banner: false,
   is_active: true,
+  rsvp_enabled: false,
+  rsvp_capacity: '',
   starts_at: '',
   expires_at: '',
 };
@@ -99,6 +108,13 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [modalErr, setModalErr] = useState('');
+  const [copiedRsvpId, setCopiedRsvpId] = useState<number | null>(null);
+
+  // Admin RSVP attendee modal
+  const [rsvpTarget, setRsvpTarget] = useState<Announcement | null>(null);
+  const [rsvpItems, setRsvpItems] = useState<EventRsvpItem[]>([]);
+  const [rsvpSummary, setRsvpSummary] = useState({ totalResponses: 0, attendingResponses: 0, attendingGuests: 0, cancelledCount: 0 });
+  const [rsvpLoading, setRsvpLoading] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -142,10 +158,49 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
       link_label_zh: item.link_label_zh,
       is_banner: item.is_banner,
       is_active: item.is_active,
+      rsvp_enabled: Boolean(item.rsvp_enabled),
+      rsvp_capacity: item.rsvp_capacity && item.rsvp_capacity > 0 ? String(item.rsvp_capacity) : '',
       starts_at: toDateTimeLocal(item.starts_at),
       expires_at: toDateTimeLocal(item.expires_at),
     });
     setModalErr('');
+  };
+
+  const openRsvpModal = async (item: Announcement) => {
+    setRsvpTarget(item);
+    setRsvpLoading(true);
+    try {
+      const res = await api.getAdminEventRsvps(item.id);
+      setRsvpItems(res.items);
+      setRsvpSummary(res.summary);
+    } finally {
+      setRsvpLoading(false);
+    }
+  };
+
+  const toggleRsvpStatus = async (r: EventRsvpItem) => {
+    const nextStatus = r.status === 'attending' ? 'cancelled' : 'attending';
+    await api.updateAdminRsvp(r.id, { status: nextStatus });
+    if (rsvpTarget) {
+      await openRsvpModal(rsvpTarget);
+      await load();
+    }
+  };
+
+  const deleteRsvpRow = async (r: EventRsvpItem) => {
+    if (!confirm(`Delete RSVP from ${r.name}?`)) return;
+    await api.deleteAdminRsvp(r.id);
+    if (rsvpTarget) {
+      await openRsvpModal(rsvpTarget);
+      await load();
+    }
+  };
+
+  const copyRsvpLink = (id: number) => {
+    const url = `${window.location.origin}/rsvp/${id}`;
+    navigator.clipboard?.writeText(url);
+    setCopiedRsvpId(id);
+    setTimeout(() => setCopiedRsvpId((cur) => (cur === id ? null : cur)), 1800);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -170,6 +225,8 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
         link_label_zh: form.link_label_zh.trim(),
         is_banner: form.is_banner,
         is_active: form.is_active,
+        rsvp_enabled: form.rsvp_enabled,
+        rsvp_capacity: form.rsvp_enabled ? Math.max(0, Number(form.rsvp_capacity) || 0) : 0,
         starts_at: fromDateTimeLocal(form.starts_at),
         expires_at: fromDateTimeLocal(form.expires_at),
       };
@@ -363,6 +420,13 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                           Top Banner
                         </span>
                       )}
+                      {item.rsvp_enabled && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200/80 tabular-nums">
+                          <Users className="h-3 w-3" />
+                          RSVP: {item.rsvp_guests ?? 0}
+                          {item.rsvp_capacity && item.rsvp_capacity > 0 ? ` / ${item.rsvp_capacity}` : ''} guests
+                        </span>
+                      )}
                       {item.event_date && (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-[#5E5952]">
                           <Calendar className="h-3.5 w-3.5 text-[#C42026]" />
@@ -405,6 +469,38 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
 
                   {/* Quick Actions */}
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {item.rsvp_enabled && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => copyRsvpLink(item.id)}
+                          title="Copy shareable RSVP link for WeChat/WhatsApp"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] cursor-pointer"
+                        >
+                          {copiedRsvpId === item.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-700" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              RSVP Link
+                            </>
+                          )}
+                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => openRsvpModal(item)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer tabular-nums"
+                          >
+                            <Users className="h-3.5 w-3.5" />
+                            RSVPs ({item.rsvp_guests ?? 0})
+                          </button>
+                        )}
+                      </>
+                    )}
                     <button
                       type="button"
                       onClick={() => toggleActive(item)}
@@ -651,25 +747,53 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-6 rounded-xl border border-[#EFEBE4] bg-[#FAF8F5] px-4 py-3">
-                <label className="flex items-center gap-2 text-sm font-medium text-[#181715] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.is_active}
-                    onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
-                    className="h-4 w-4 accent-[#C42026]"
-                  />
-                  Active (show in Header Bell)
-                </label>
-                <label className="flex items-center gap-2 text-sm font-medium text-[#181715] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.is_banner}
-                    onChange={(e) => setForm({ ...form, is_banner: e.target.checked })}
-                    className="h-4 w-4 accent-[#C42026]"
-                  />
-                  Highlight as Urgent Top Banner
-                </label>
+              <div className="space-y-3 rounded-xl border border-[#EFEBE4] bg-[#FAF8F5] px-4 py-3">
+                <div className="flex flex-wrap items-center gap-6">
+                  <label className="flex items-center gap-2 text-sm font-medium text-[#181715] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.is_active}
+                      onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+                      className="h-4 w-4 accent-[#C42026]"
+                    />
+                    Active (show in Header Bell)
+                  </label>
+                  <label className="flex items-center gap-2 text-sm font-medium text-[#181715] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.is_banner}
+                      onChange={(e) => setForm({ ...form, is_banner: e.target.checked })}
+                      className="h-4 w-4 accent-[#C42026]"
+                    />
+                    Highlight as Urgent Top Banner
+                  </label>
+                  <label className="flex items-center gap-2 text-sm font-medium text-[#181715] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.rsvp_enabled}
+                      onChange={(e) => setForm({ ...form, rsvp_enabled: e.target.checked })}
+                      className="h-4 w-4 accent-[#C42026]"
+                    />
+                    Enable Event RSVP Sign-Up Sheet
+                  </label>
+                </div>
+
+                {form.rsvp_enabled && (
+                  <div className="flex flex-wrap items-center gap-3 border-t border-[#E6E0D6] pt-3">
+                    <label className="text-xs font-medium text-[#4A4640]">
+                      Max Seat Capacity (leave blank or 0 for unlimited):
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={10000}
+                      value={form.rsvp_capacity}
+                      onChange={(e) => setForm({ ...form, rsvp_capacity: e.target.value })}
+                      placeholder="Unlimited"
+                      className="w-32 rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs tabular-nums focus:border-[#C42026] focus:outline-none"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 border-t border-[#EFEBE4] pt-4">
@@ -689,6 +813,127 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Event RSVP Attendee List Modal */}
+      {rsvpTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setRsvpTarget(null)}
+        >
+          <div
+            className="max-h-[88vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-[#E5E0D8] bg-white shadow-2xl flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEBE4] bg-[#FAF8F5] px-6 py-4">
+              <div>
+                <h2 className="font-editorial text-xl font-semibold text-[#181715]">
+                  Event RSVPs — {rsvpTarget.title || rsvpTarget.title_zh}
+                </h2>
+                <p className="mt-0.5 text-xs text-[#6B655D] tabular-nums">
+                  {rsvpSummary.attendingGuests} attending guest{rsvpSummary.attendingGuests === 1 ? '' : 's'} (
+                  {rsvpSummary.attendingResponses} response{rsvpSummary.attendingResponses === 1 ? '' : 's'})
+                  {rsvpSummary.cancelledCount > 0 ? ` · ${rsvpSummary.cancelledCount} cancelled` : ''}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={`/api/admin/announcements/${rsvpTarget.id}/rsvps/export.csv`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-1.5 text-xs font-medium text-[#181715] hover:border-[#181715]"
+                >
+                  <Download className="h-3.5 w-3.5 text-[#C42026]" />
+                  Export CSV
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setRsvpTarget(null)}
+                  className="rounded-lg p-1.5 text-[#7B746B] hover:bg-[#EFECE6] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-y-auto flex-1">
+              <table className="w-full text-left text-xs">
+                <thead className="sticky top-0 border-b border-[#EFEBE4] bg-[#FAF8F5] text-[11px] font-semibold uppercase tracking-wide text-[#6B655D]">
+                  <tr>
+                    <th className="px-4 py-2.5">Name</th>
+                    <th className="px-4 py-2.5 text-center">Guests</th>
+                    <th className="px-4 py-2.5">WeChat / Email / Phone</th>
+                    <th className="px-4 py-2.5">Note</th>
+                    <th className="px-4 py-2.5">Status</th>
+                    <th className="px-4 py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F0ECE5]">
+                  {rsvpLoading ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-[#7B746B]">
+                        Loading RSVPs...
+                      </td>
+                    </tr>
+                  ) : rsvpItems.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-[#7B746B]">
+                        No RSVPs submitted yet. Copy the RSVP Link and share it in WeChat!
+                      </td>
+                    </tr>
+                  ) : (
+                    rsvpItems.map((r) => (
+                      <tr key={r.id} className={r.status === 'cancelled' ? 'bg-stone-50 opacity-70' : 'bg-white'}>
+                        <td className="whitespace-nowrap px-4 py-2.5 font-medium text-[#181715]">
+                          <div>{r.name}</div>
+                          <div className="text-[10px] text-[#8A8379] tabular-nums">{formatDate(r.created_at)}</div>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-center font-semibold tabular-nums">
+                          {r.guests}
+                        </td>
+                        <td className="px-4 py-2.5 text-[#4A4640] space-y-0.5">
+                          {r.wechat_id && <div>WeChat: <span className="font-mono">{r.wechat_id}</span></div>}
+                          {r.email && <div>{r.email}</div>}
+                          {r.phone && <div className="font-mono">{r.phone}</div>}
+                          {!r.wechat_id && !r.email && !r.phone && <span className="text-[#9E978D]">—</span>}
+                        </td>
+                        <td className="max-w-xs px-4 py-2.5 text-[#5E5952]">{r.note || '—'}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5">
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${
+                              r.status === 'attending'
+                                ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/70'
+                                : 'bg-stone-200 text-stone-600'
+                            }`}
+                          >
+                            {r.status}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => toggleRsvpStatus(r)}
+                              className="rounded-lg border border-[#DDD7CE] bg-white px-2 py-1 text-[11px] font-medium text-[#3A3733] hover:border-[#181715] cursor-pointer"
+                            >
+                              {r.status === 'attending' ? 'Cancel' : 'Restore'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteRsvpRow(r)}
+                              title="Delete RSVP"
+                              className="rounded-lg p-1 text-[#7B746B] hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

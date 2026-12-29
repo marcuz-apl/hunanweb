@@ -209,29 +209,44 @@ export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
                       </p>
                     )}
 
-                    {item.link_url && (
-                      <div className="mt-2">
-                        {isExternalLink(item.link_url) ? (
-                          <a
-                            href={item.link_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => setOpen(false)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#C42026] hover:underline"
-                          >
-                            {displayLinkLabel}
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        ) : (
+                    {(item.link_url || item.rsvp_enabled) && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-3">
+                        {item.rsvp_enabled && (
                           <Link
-                            to={item.link_url}
+                            to={`/rsvp/${item.id}`}
                             onClick={() => setOpen(false)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#C42026] hover:underline"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#C42026] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#9E181D] transition-colors"
                           >
-                            {displayLinkLabel}
-                            <ArrowRight className="h-3 w-3" />
+                            {zh ? '立即报名 (RSVP)' : 'RSVP Now'}
+                            {typeof item.rsvp_guests === 'number' && item.rsvp_guests > 0 && (
+                              <span className="rounded-full bg-white/20 px-1.5 py-0.2 text-[10px] tabular-nums">
+                                {item.rsvp_guests}
+                              </span>
+                            )}
                           </Link>
                         )}
+                        {item.link_url &&
+                          (isExternalLink(item.link_url) ? (
+                            <a
+                              href={item.link_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => setOpen(false)}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#C42026] hover:underline"
+                            >
+                              {displayLinkLabel}
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : (
+                            <Link
+                              to={item.link_url}
+                              onClick={() => setOpen(false)}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#C42026] hover:underline"
+                            >
+                              {displayLinkLabel}
+                              <ArrowRight className="h-3 w-3" />
+                            </Link>
+                          ))}
                       </div>
                     )}
                   </div>
@@ -291,6 +306,15 @@ export function AnnouncementTopBanner({ announcements }: AnnouncementTopBannerPr
           <span className="font-medium leading-snug text-white">{displayTitle}</span>
           {pinned.event_date && (
             <span className="text-white/85">· {pinned.event_date}</span>
+          )}
+          {pinned.rsvp_enabled && (
+            <Link
+              to={`/rsvp/${pinned.id}`}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#9E181D] hover:bg-white/90 transition-colors"
+            >
+              {zh ? '立即报名' : 'RSVP'}
+              <ArrowRight className="h-3 w-3" />
+            </Link>
           )}
           {pinned.link_url &&
             (isExternalLink(pinned.link_url) ? (

@@ -106,6 +106,30 @@ function resolvePageMeta(db: DatabaseSync, req: Request): ResolvedMeta {
     }
   }
 
+  // /rsvp/:id (shareable Event RSVP page for WeChat / WhatsApp)
+  const rsvpMatch = /^\/rsvp\/(\d+)\/?$/.exec(reqPath);
+  if (rsvpMatch) {
+    const annId = Number(rsvpMatch[1]);
+    const ann = db
+      .prepare(
+        `SELECT id, title, title_zh, body, event_date, audience
+         FROM announcements WHERE id = ? AND is_active = 1 AND rsvp_enabled = 1`
+      )
+      .get(annId) as
+      | { id: number; title: string; title_zh: string; body: string; event_date: string; audience: string }
+      | undefined;
+    if (ann && ann.audience === 'public') {
+      const descParts = [ann.event_date ? `Date: ${ann.event_date}` : '', ann.body || ''].filter(Boolean);
+      return {
+        title: `RSVP: ${ann.title}${ann.title_zh ? ` (${ann.title_zh})` : ''} — ${siteName}`,
+        description: (descParts.join(' · ') || siteTagline).slice(0, 220),
+        image: defaultImg,
+        url: `${origin}/rsvp/${ann.id}`,
+        type: 'website',
+      };
+    }
+  }
+
   // /page/:slug (never leak private council page details)
   const pageMatch = /^\/page\/([^/]+)\/?$/.exec(reqPath);
   if (pageMatch) {

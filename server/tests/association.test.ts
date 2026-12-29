@@ -856,4 +856,105 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.ok(auditData.items.some((i) => i.action === 'backup.download' && i.actor_username === 'admin'));
     assert.ok(auditData.actors.includes('admin'));
   });
+
+  it('supports Event RSVP sign-up sheets with capacity enforcement, CSV export, and Visitor Log CSV + topLocations', async () => {
+    // 1. Visitor Log topLocations + CSV export
+    const vCsv = await fetch(`${baseUrl}/api/admin/visitors/export.csv`, { headers: { Cookie: adminCookie } });
+    assert.equal(vCsv.status, 200);
+    const vCsvText = await vCsv.text();
+    assert.ok(vCsvText.includes('Short GUID'));
+    assert.ok(vCsvText.includes('Stay (Seconds)'));
+
+    const vList = (await (
+      await fetch(`${baseUrl}/api/admin/visitors`, { headers: { Cookie: adminCookie } })
+    ).json()) as { topLocations: unknown[] };
+    assert.ok(Array.isArray(vList.topLocations));
+
+    // 2. Create an Event Announcement with RSVP enabled and capacity = 5
+    const evCreate = await fetch(`${baseUrl}/api/admin/announcements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        category: 'event',
+        audience: 'public',
+        title: '2027 Spring Picnic at Bowness Park',
+        title_zh: '2027 春季 Bowness 公园野餐聚会',
+        event_date: 'May 18, 2027 · 11:00 AM',
+        rsvp_enabled: true,
+        rsvp_capacity: 5,
+        is_active: true,
+      }),
+    });
+    assert.equal(evCreate.status, 201);
+    const ev = ((await evCreate.json()) as { item: { id: number; rsvp_enabled: boolean; rsvp_capacity: number } }).item;
+    assert.equal(ev.rsvp_enabled, true);
+    assert.equal(ev.rsvp_capacity, 5);
+
+    // 3. Public visitor checks RSVP page info & submits 3 guests
+    const rsvpInfo = (await (await fetch(`${baseUrl}/api/public/announcements/${ev.id}/rsvp`)).json()) as {
+      attendingGuests: number;
+      spotsRemaining: number;
+    };
+    assert.equal(rsvpInfo.attendingGuests, 0);
+    assert.equal(rsvpInfo.spotsRemaining, 5);
+
+    const sub1 = await fetch(`${baseUrl}/api/public/announcements/${ev.id}/rsvp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Zhang Wei', guests: 3, wechat_id: 'zhang_yyc', note: 'Bringing spicy tofu' }),
+    });
+    assert.equal(sub1.status, 201);
+    const sub1Data = (await sub1.json()) as { id: number; attendingGuests: number; spotsRemaining: number };
+    assert.equal(sub1Data.attendingGuests, 3);
+    assert.equal(sub1Data.spotsRemaining, 2);
+
+    // 4. Exceeding remaining capacity (requesting 4 when 2 left) returns 409
+    const overBook = await fetch(`${baseUrl}/api/public/announcements/${ev.id}/rsvp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Overbooker', guests: 4 }),
+    });
+    assert.equal(overBook.status, 409);
+
+    // 5. Editor role is blocked (403) from private RSVP attendee list & CSV
+    const edLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'editor', password: 'admin-test-password' }),
+    });
+    const edCookie = (edLogin.headers.get('set-cookie') || '').split(';')[0];
+    assert.equal(
+      (await fetch(`${baseUrl}/api/admin/announcements/${ev.id}/rsvps`, { headers: { Cookie: edCookie } })).status,
+      403
+    );
+
+    // 6. Admin views RSVPs, exports CSV, cancels RSVP, and cleans up
+    const adminRsvps = (await (
+      await fetch(`${baseUrl}/api/admin/announcements/${ev.id}/rsvps`, { headers: { Cookie: adminCookie } })
+    ).json()) as { items: Array<{ id: number; name: string; guests: number }>; summary: { attendingGuests: number } };
+    assert.equal(adminRsvps.items.length, 1);
+    assert.equal(adminRsvps.summary.attendingGuests, 3);
+
+    const rsvpCsv = await fetch(`${baseUrl}/api/admin/announcements/${ev.id}/rsvps/export.csv`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(rsvpCsv.status, 200);
+    const rsvpCsvText = await rsvpCsv.text();
+    assert.ok(rsvpCsvText.includes('Zhang Wei'));
+    assert.ok(rsvpCsvText.includes('zhang_yyc'));
+
+    const cancelRes = await fetch(`${baseUrl}/api/admin/rsvps/${sub1Data.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ status: 'cancelled' }),
+    });
+    assert.equal(cancelRes.status, 200);
+
+    // Cleanup announcement (cascades event_rsvps)
+    const delEv = await fetch(`${baseUrl}/api/admin/announcements/${ev.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(delEv.status, 200);
+  });
 });

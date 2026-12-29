@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Download,
   Globe,
   MapPin,
   RefreshCw,
@@ -11,7 +12,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { api, type VisitorLogItem, type VisitorLogStats } from '../lib/api';
+import { api, type VisitorLogItem, type VisitorLogStats, type VisitorTopLocation } from '../lib/api';
 
 function formatDuration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds || 0));
@@ -40,6 +41,7 @@ function formatDateTime(iso: string): string {
 
 export function VisitorsAdminPage() {
   const [items, setItems] = useState<VisitorLogItem[]>([]);
+  const [topLocations, setTopLocations] = useState<VisitorTopLocation[]>([]);
   const [stats, setStats] = useState<VisitorLogStats>({
     totalVisits: 0,
     zeroStayCount: 0,
@@ -67,6 +69,7 @@ export function VisitorsAdminPage() {
       setTotal(res.total);
       setTotalPages(res.totalPages);
       setStats(res.stats);
+      setTopLocations(res.topLocations || []);
       if (page > res.totalPages && res.totalPages >= 1) {
         setPage(res.totalPages);
       }
@@ -151,6 +154,15 @@ export function VisitorsAdminPage() {
               : `Delete records of 0s stay${stats.zeroStayCount > 0 ? ` (${stats.zeroStayCount})` : ''}`}
           </button>
 
+          {/* Export CSV */}
+          <a
+            href="/api/admin/visitors/export.csv"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-2 text-xs font-medium text-[#181715] hover:border-[#181715] transition-colors"
+          >
+            <Download className="h-3.5 w-3.5 text-[#C42026]" />
+            Export CSV
+          </a>
+
           {/* Search box */}
           <div className="relative w-full sm:w-60">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8A8379]" />
@@ -222,6 +234,48 @@ export function VisitorsAdminPage() {
           );
         })}
       </div>
+
+      {/* Top Visitor Locations Breakdown */}
+      {topLocations.length > 0 && (
+        <div className="rounded-2xl border border-[#E5E0D8] bg-white px-5 py-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-[#7B746B]">
+              Top Locations:
+            </span>
+            {topLocations.map((loc) => {
+              const filterVal = loc.region && loc.region !== 'LAN' ? loc.region : loc.country;
+              const label =
+                loc.region && loc.region !== loc.country ? `${loc.country} · ${loc.region}` : loc.country;
+              const active = q.trim().toLowerCase() === filterVal.toLowerCase();
+              return (
+                <button
+                  key={`${loc.country}|${loc.region}`}
+                  type="button"
+                  onClick={() => {
+                    setQ(active ? '' : filterVal);
+                    setPage(1);
+                  }}
+                  title={`Filter table by ${label}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#C42026] text-white'
+                      : 'border border-[#E5E0D8] bg-[#FAF8F5] text-[#2E2B28] hover:border-[#C42026]'
+                  }`}
+                >
+                  <span>{label}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
+                      active ? 'bg-white/20 text-white' : 'bg-[#EFECE6] text-[#5E5952]'
+                    }`}
+                  >
+                    {loc.visits} ({loc.percent}%)
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {notice && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800">
