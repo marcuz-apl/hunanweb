@@ -862,7 +862,7 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                   <tr>
                     <th className="px-4 py-2.5">Name</th>
                     <th className="px-4 py-2.5 text-center">Guests</th>
-                    <th className="px-4 py-2.5">WeChat / Email / Phone</th>
+                    <th className="px-4 py-2.5">WeChat / WhatsApp / Contact</th>
                     <th className="px-4 py-2.5">Note</th>
                     <th className="px-4 py-2.5">Status</th>
                     <th className="px-4 py-2.5 text-right">Actions</th>
@@ -893,9 +893,10 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                         </td>
                         <td className="px-4 py-2.5 text-[#4A4640] space-y-0.5">
                           {r.wechat_id && <div>WeChat: <span className="font-mono">{r.wechat_id}</span></div>}
+                          {r.whatsapp_id && <div>WhatsApp: <span className="font-mono">{r.whatsapp_id}</span></div>}
                           {r.email && <div>{r.email}</div>}
                           {r.phone && <div className="font-mono">{r.phone}</div>}
-                          {!r.wechat_id && !r.email && !r.phone && <span className="text-[#9E978D]">—</span>}
+                          {!r.wechat_id && !r.whatsapp_id && !r.email && !r.phone && <span className="text-[#9E978D]">—</span>}
                         </td>
                         <td className="max-w-xs px-4 py-2.5 text-[#5E5952]">{r.note || '—'}</td>
                         <td className="whitespace-nowrap px-4 py-2.5">

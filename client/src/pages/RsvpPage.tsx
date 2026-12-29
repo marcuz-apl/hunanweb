@@ -22,6 +22,7 @@ export function RsvpPage() {
     guests: 1,
     email: '',
     wechat_id: '',
+    whatsapp_id: '',
     phone: '',
     note: '',
     website: '',
@@ -65,6 +66,7 @@ export function RsvpPage() {
         guests: Number(form.guests) || 1,
         email: form.email.trim(),
         wechat_id: form.wechat_id.trim(),
+        whatsapp_id: form.whatsapp_id.trim(),
         phone: form.phone.trim(),
         note: form.note.trim(),
         website: form.website,
@@ -81,7 +83,7 @@ export function RsvpPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center text-sm text-[#6B655D]">
+      <div className="mx-auto max-w-3xl px-4 py-16 text-center text-sm text-[#6B655D]">
         {zh ? '正在加载活动报名...' : 'Loading event RSVP...'}
       </div>
     );
@@ -89,7 +91,7 @@ export function RsvpPage() {
 
   if (loadErr || !event) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center space-y-4">
+      <div className="mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
         <div className="rounded-2xl border border-[#E5E0D8] bg-white p-8">
           <h1 className="font-editorial text-2xl font-semibold text-[#181715]">
             {zh ? '活动报名未开放' : 'Event RSVP Unavailable'}
@@ -113,7 +115,7 @@ export function RsvpPage() {
   const isFull = spotsRemaining !== null && spotsRemaining <= 0;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
       <Link
         to="/"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B655D] hover:text-[#C42026] transition-colors"
@@ -194,7 +196,7 @@ export function RsvpPage() {
                   type="button"
                   onClick={() => {
                     setSubmittedId(null);
-                    setForm({ name: '', guests: 1, email: '', wechat_id: '', phone: '', note: '', website: '' });
+                    setForm({ name: '', guests: 1, email: '', wechat_id: '', whatsapp_id: '', phone: '', note: '', website: '' });
                   }}
                   className="rounded-full border border-[#DDD7CE] px-4 py-2 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
                 >
@@ -267,7 +269,7 @@ export function RsvpPage() {
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-medium text-[#4A4640]">
                     {zh ? '微信号 (选填)' : 'WeChat ID (Optional)'}
@@ -277,6 +279,18 @@ export function RsvpPage() {
                     value={form.wechat_id}
                     onChange={(e) => setForm({ ...form, wechat_id: e.target.value })}
                     placeholder={zh ? '方便活动群联系' : 'WeChat ID'}
+                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4640]">
+                    {zh ? 'WhatsApp 账号 (选填)' : 'WhatsApp ID (Optional)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={form.whatsapp_id}
+                    onChange={(e) => setForm({ ...form, whatsapp_id: e.target.value })}
+                    placeholder={zh ? '例如：+1 403-xxx-xxxx' : 'e.g., +1 403-xxx-xxxx'}
                     className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
                   />
                 </div>

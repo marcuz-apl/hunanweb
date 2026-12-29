@@ -264,6 +264,7 @@ export function initSchema(db: DatabaseSync): void {
       guests INTEGER NOT NULL DEFAULT 1,
       email TEXT NOT NULL DEFAULT '',
       wechat_id TEXT NOT NULL DEFAULT '',
+      whatsapp_id TEXT NOT NULL DEFAULT '',
       phone TEXT NOT NULL DEFAULT '',
       note TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL CHECK(status IN ('attending', 'cancelled')) DEFAULT 'attending',
@@ -278,7 +279,17 @@ export function initSchema(db: DatabaseSync): void {
   ensurePostsPageConfigColumn(db);
   ensureRegistrationsMemberStatusColumn(db);
   ensureAnnouncementsRsvpColumns(db);
+  ensureEventRsvpsWhatsappColumn(db);
   seedDefaultCouncilTerms(db);
+}
+
+function ensureEventRsvpsWhatsappColumn(db: DatabaseSync): void {
+  const cols = new Set(
+    (db.prepare('PRAGMA table_info(event_rsvps)').all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  if (!cols.has('whatsapp_id')) {
+    db.exec("ALTER TABLE event_rsvps ADD COLUMN whatsapp_id TEXT NOT NULL DEFAULT ''");
+  }
 }
 
 function ensureAnnouncementsRsvpColumns(db: DatabaseSync): void {

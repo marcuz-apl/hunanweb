@@ -901,7 +901,13 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     const sub1 = await fetch(`${baseUrl}/api/public/announcements/${ev.id}/rsvp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Zhang Wei', guests: 3, wechat_id: 'zhang_yyc', note: 'Bringing spicy tofu' }),
+      body: JSON.stringify({
+        name: 'Zhang Wei',
+        guests: 3,
+        wechat_id: 'zhang_yyc',
+        whatsapp_id: '+14035551234',
+        note: 'Bringing spicy tofu',
+      }),
     });
     assert.equal(sub1.status, 201);
     const sub1Data = (await sub1.json()) as { id: number; attendingGuests: number; spotsRemaining: number };
@@ -942,6 +948,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     const rsvpCsvText = await rsvpCsv.text();
     assert.ok(rsvpCsvText.includes('Zhang Wei'));
     assert.ok(rsvpCsvText.includes('zhang_yyc'));
+    assert.ok(rsvpCsvText.includes('+14035551234'));
 
     const cancelRes = await fetch(`${baseUrl}/api/admin/rsvps/${sub1Data.id}`, {
       method: 'PATCH',

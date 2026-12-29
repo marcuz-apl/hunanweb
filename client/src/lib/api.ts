@@ -180,6 +180,7 @@ export interface EventRsvpItem {
   guests: number;
   email: string;
   wechat_id: string;
+  whatsapp_id: string;
   phone: string;
   note: string;
   status: 'attending' | 'cancelled';
@@ -799,6 +800,7 @@ export const api = {
       guests: number;
       email?: string;
       wechat_id?: string;
+      whatsapp_id?: string;
       phone?: string;
       note?: string;
       website?: string;

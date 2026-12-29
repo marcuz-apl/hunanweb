@@ -380,6 +380,7 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
     const guests = Math.min(20, Math.max(1, Math.round(Number(body.guests || 1) || 1)));
     const email = String(body.email || '').trim().slice(0, 160);
     const wechatId = String(body.wechat_id || '').trim().slice(0, 80);
+    const whatsappId = String(body.whatsapp_id || '').trim().slice(0, 80);
     const phone = String(body.phone || '').trim().slice(0, 40);
     const note = String(body.note || '').trim().slice(0, 500);
 
@@ -404,10 +405,10 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
 
     const info = db
       .prepare(
-        `INSERT INTO event_rsvps (announcement_id, name, guests, email, wechat_id, phone, note, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'attending', ?)`
+        `INSERT INTO event_rsvps (announcement_id, name, guests, email, wechat_id, whatsapp_id, phone, note, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'attending', ?)`
       )
-      .run(id, name, guests, email, wechatId, phone, note, nowIso);
+      .run(id, name, guests, email, wechatId, whatsappId, phone, note, nowIso);
 
     const newTotalGuests = currentGuests + guests;
     res.status(201).json({
@@ -1529,6 +1530,7 @@ export function createAdminAssociationRouter(
       guests: number;
       email: string;
       wechat_id: string;
+      whatsapp_id: string;
       phone: string;
       note: string;
       status: 'attending' | 'cancelled';
@@ -1567,11 +1569,13 @@ export function createAdminAssociationRouter(
     const items = db
       .prepare('SELECT * FROM event_rsvps WHERE announcement_id = ? ORDER BY created_at ASC, id ASC')
       .all(id) as Array<Record<string, unknown>>;
-    const header = ['Name', 'Guests', 'Email', 'WeChat', 'Phone', 'Note', 'Status', 'Submitted At'];
+    const header = ['Name', 'Guests', 'WeChat', 'WhatsApp', 'Email', 'Phone', 'Note', 'Status', 'Submitted At'];
     const lines = [
       header.map(csvCell).join(','),
       ...items.map((r) =>
-        [r.name, r.guests, r.email, r.wechat_id, r.phone, r.note, r.status, r.created_at].map(csvCell).join(',')
+        [r.name, r.guests, r.wechat_id, r.whatsapp_id, r.email, r.phone, r.note, r.status, r.created_at]
+          .map(csvCell)
+          .join(',')
       ),
     ];
     logAudit(db, req, {
