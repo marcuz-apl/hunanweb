@@ -55,7 +55,7 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
   const isAssocActive = location.pathname.startsWith('/page/');
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `px-2 xl:px-2.5 py-1.5 text-[15px] xl:text-[16px] font-medium rounded-full whitespace-nowrap transition-colors ${
+    `px-1.5 xl:px-2.5 py-1.5 text-[14px] xl:text-[16px] font-medium rounded-full whitespace-nowrap transition-colors ${
       isActive
         ? 'text-[#C42026] bg-[#C42026]/8'
         : 'text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5'
@@ -63,12 +63,12 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E6E1D9]/90 bg-[#FAF8F5]/88 backdrop-blur-md">
-      <div className="mx-auto flex min-h-16 sm:min-h-18 w-full max-w-[1680px] items-center justify-between gap-2 xl:gap-3 px-3 py-2 sm:px-6 lg:px-6 xl:px-8 2xl:px-14">
+      <div className="mx-auto flex min-h-16 sm:min-h-18 w-full max-w-[1680px] items-center justify-between gap-1.5 xl:gap-3 px-3 py-2 sm:px-6 lg:px-4 xl:px-8 2xl:px-14">
         <Link to="/" className="flex min-w-0 shrink items-center lg:shrink-0 group">
           <img
             src={logoPath}
             alt={`${siteName} ${siteNameZh}`}
-            className="h-8 max-w-[132px] sm:h-11 sm:max-w-none lg:h-10 xl:h-11 2xl:h-14 w-auto rounded-lg object-contain object-left ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
+            className="h-8 max-w-[132px] sm:h-11 sm:max-w-none lg:h-9 xl:h-11 2xl:h-14 w-auto rounded-lg object-contain object-left ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
           />
         </Link>
 
@@ -92,7 +92,7 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
           <a
             href="/#contact"
             onClick={handleContactClick}
-            className={`px-2 xl:px-2.5 py-1.5 text-[15px] xl:text-[16px] font-medium rounded-full whitespace-nowrap transition-colors ${
+            className={`px-1.5 xl:px-2.5 py-1.5 text-[14px] xl:text-[16px] font-medium rounded-full whitespace-nowrap transition-colors ${
               location.pathname === '/' && location.hash === '#contact'
                 ? 'text-[#C42026] bg-[#C42026]/8'
                 : 'text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5'
@@ -106,7 +106,7 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
               <button
                 type="button"
                 onClick={() => setOrgOpen((v) => !v)}
-                className={`inline-flex items-center gap-1 whitespace-nowrap px-2 xl:px-2.5 py-1.5 text-[15px] xl:text-[16px] font-medium rounded-full transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-[14px] xl:text-[16px] font-medium rounded-full transition-colors cursor-pointer ${
                   isAssocActive
                     ? 'text-[#C42026] bg-[#C42026]/8'
                     : 'text-[#3A3733] hover:text-[#181715] hover:bg-[#181715]/5'

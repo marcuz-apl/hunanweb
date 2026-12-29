@@ -44,12 +44,31 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
   └─► v0.6.0 (Feat: Scoped Content Editor Role `editor` & 3-Tier Role Permissions Matrix)
         │
         ├─► v0.6.1 (Fix: Dynamic Email Sync Across Admin Docs, Join Us & Legacy Post/Page HTML)
-        └─► v0.6.2 (Fix: Mobile About Modal Clamp, `council` Page RBAC Guard & Media Docs Hygiene)
+        ├─► v0.6.2 (Fix: Mobile About Modal Clamp, `council` Page RBAC Guard & Media Docs Hygiene)
+        ├─► v0.6.3 (Feat: Public Visitor Tracker & Admin Visitor Log with GeoIP, Views & 0s Cleanup)
+        ├─► v0.6.4 (Feat: WeChat/WhatsApp Dynamic OG & Sitemap, One-Click DB Backup & Admin Audit Log)
+        ├─► v0.6.5 (Feat: Event RSVP Sign-Up Sheet & Visitor Log Top-Locations Breakdown + CSV Export)
+        ├─► v0.6.6 (Feat: WhatsApp ID in Event RSVP Form, Attendee Roster & CSV Export)
+        ├─► v0.6.7 (Feat: Crimson Header `RSVP` Indicator Pill & Single-Icon `EN / 中文` Language Toggle)
+        └─► v0.6.8 (Fix: `1024px` Tablet Header Overflow with Active RSVP Pill & Release Docs Sync)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.6.3 – v0.6.8] — 2026-12-29
+**Feature & Production Hardening Release: Visitor Analytics, Dynamic WeChat/SEO Cards, One-Click DB Backup, Admin Audit Log, Event RSVP & Header Polish**
+- **Type**: `feat` / `fix` / `style` / `docs`
+- **Scope**: `server/src/db.ts`, `server/src/seo.ts`, `server/src/audit.ts`, `server/src/app.ts`, `server/src/routes/visitors.ts`, `server/src/routes/adminBackup.ts`, `server/src/routes/adminAudit.ts`, `server/src/routes/association.ts`, `client/src/lib/visitorTracker.ts`, `client/src/pages/RsvpPage.tsx`, `client/src/components/Header.tsx`, `client/src/components/AnnouncementBell.tsx`, `client/src/admin/VisitorsAdminPage.tsx`, `client/src/admin/AuditLogPage.tsx`, `client/src/admin/SettingsPage.tsx`, `client/src/admin/AnnouncementsAdminPage.tsx`, `client/src/admin/AdminDocsPage.tsx`, `docs/ADMIN_GUIDE.md`
+- **Key Deliverables**:
+  - **Visitor Log, GeoIP Reach & CSV Export (`v0.6.3`, `v0.6.5`)**: Added `visitor_logs` and 30-day `ip_geo_cache` SQLite tables, reverse-proxy-aware IP extraction (`CF-Connecting-IP` → `X-Forwarded-For` → `X-Real-IP` → socket), non-blocking `ipwho.is`/`ip-api.com` country/province resolution, and a lightweight `PublicShell`-only tracker (`sessionStorage` + `15s` heartbeat + `navigator.sendBeacon`). Built **Admin Panel → Visitor Log** (`/admin/visitors`, `admin`-only) featuring inline `← Prev Page X of Y Next →`, **Delete records of 0s stay**, **Export CSV** (`/api/admin/visitors/export.csv`), Search on the title row, 4-card reach KPIs, clickable **Top Locations** breakdown pills, and a 10-row paginated table with single-line `Visited At` and a dedicated `Views` column.
+  - **Dynamic WeChat / WhatsApp Open Graph Cards, `/robots.txt` & `/sitemap.xml` (`v0.6.4`)**: Added `server/src/seo.ts` to inject live per-post, per-page, and per-RSVP Open Graph + Twitter Card metadata (`og:title`, `og:description`, `og:image`, `og:url`) directly into `index.html` using the request's live `Host` and `X-Forwarded-Proto` (auto-adapting across `hunan.alfazen.org`, `hunan.ca`, or any future domain). Added dynamic `/robots.txt` and `/sitemap.xml` excluding `/page/council` and marking `/admin` + `/page/council` as `noindex`.
+  - **One-Click SQLite DB Backup & Admin Audit Log (`v0.6.4`)**: Added `GET /api/admin/backup/db` (`admin`-only) using SQLite `VACUUM INTO` to stream a clean, compacted, hot-safe `.db` snapshot from **Site Settings → Database Backup**. Added `audit_logs` + `server/src/audit.ts` recording all admin mutations (auth, account changes, posts/pages, settings, registrations, announcements, RSVP, DB backups, visitor cleanup) with filterable **Admin Panel → Audit Log** (`/admin/audit-log`).
+  - **Event RSVP Sign-Up Sheet + WhatsApp ID + Header Crimson `RSVP` Pill (`v0.6.5`–`v0.6.7`)**: Extended `announcements` with `rsvp_enabled` and `rsvp_capacity` plus an `event_rsvps` table (including `whatsapp_id`). Built bilingual `/rsvp/:id` (`RsvpPage.tsx`, `max-w-3xl`, 2×2 WeChat/WhatsApp/Email/Phone contact grid, live headcount & `409` capacity guard), Admin RSVP attendee drawer + CSV export in `AnnouncementsAdminPage.tsx`, and a prominent crimson **`RSVP`** (`报名`) indicator pill immediately before the Header Bell whenever an active public RSVP event is open.
+  - **Compact Header Language Toggle & `1024px` Tablet Fix (`v0.6.7`, `v0.6.8`)**: Replaced the two-button `EN | 中文` segment in `Header.tsx` with a single compact `🌐 EN / 中文` cycling button, made **Admin Docs** cards 7 & 8 full page width, and tightened `lg:` (`1024px`) desktop header spacing so active RSVP pills render with `0px` horizontal overflow across `390px`, `1024px`, and `1440px` viewports.
+
+---
 
 ### [v0.5.8 – v0.6.2] — 2026-12-28
 **Feature, RBAC & Production Release: Scoped `editor` Role, Official Email Allocation, About Portal Popup & Synology NAS Deployment**
