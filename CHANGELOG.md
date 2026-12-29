@@ -50,12 +50,25 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
         ├─► v0.6.5 (Feat: Event RSVP Sign-Up Sheet & Visitor Log Top-Locations Breakdown + CSV Export)
         ├─► v0.6.6 (Feat: WhatsApp ID in Event RSVP Form, Attendee Roster & CSV Export)
         ├─► v0.6.7 (Feat: Crimson Header `RSVP` Indicator Pill & Single-Icon `EN / 中文` Language Toggle)
-        └─► v0.6.8 (Fix: `1024px` Tablet Header Overflow with Active RSVP Pill & Release Docs Sync)
+        ├─► v0.6.8 (Fix: `1024px` Tablet Header Overflow with Active RSVP Pill & Release Docs Sync)
+        └─► v0.6.9 (Feat: Events & Notices Rebrand, Custom Categories, Venue/GPS Map Links & Compact Admin Sidebar)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.6.9] — 2026-12-29
+**Feature & Ergonomics Release: `Events & Notices` Rebrand, Custom Categories, Venue/GPS Navigation & Compact Admin Sidebar**
+- **Type**: `feat` / `refactor` / `style` / `docs`
+- **Scope**: `server/src/db.ts`, `server/src/routes/association.ts`, `server/src/seo.ts`, `server/tests/association.test.ts`, `client/src/lib/maps.ts`, `client/src/lib/api.ts`, `client/src/components/VenueMapLink.tsx`, `client/src/components/AnnouncementBell.tsx`, `client/src/pages/RsvpPage.tsx`, `client/src/admin/AnnouncementsAdminPage.tsx`, `client/src/admin/ActivityLogsPage.tsx`, `client/src/admin/AdminLayout.tsx`, `client/src/admin/AdminRoutes.tsx`, `client/src/admin/AdminDocsPage.tsx`, `docs/ADMIN_GUIDE.md`
+- **Key Deliverables**:
+  - **Custom Events & Notices Categories**: Added `announcement_categories` table (pre-seeding `event`, `training`, `meeting`, `notice` with automatic legacy `CHECK` constraint migration in `server/src/db.ts`), `admin`-only category CRUD (`/api/admin/events-notices/categories`), a **Manage Categories** modal, and an inline **Quick Add Category** form inside the New/Edit modal supporting bilingual names, badge colors, and per-category Venue/GPS toggles.
+  - **Venue & GPS Navigation (`Google Maps`, `Apple Maps`, Native `GPS App`)**: Added `venue` and `venue_address` columns to `announcements` with a dedicated **Venue & GPS Navigation** box for `Event`, `Training`, `Committee Meeting`, and any custom category with Venue enabled (accepting street addresses or `lat, lng` coordinates). Built `client/src/lib/maps.ts` and `VenueMapLink.tsx` so clicking a venue launches Apple Maps on iOS/iPadOS or Google Maps on Android/Desktop, alongside 1-tap `Google Maps`, `Apple Maps`, and `geo:` GPS app triggers across the Header Bell popover, Top Banner, `/rsvp/:id` Event RSVP page (including Open Graph description), and Admin cards.
+  - **`Events & Notices` Rebrand & Route Sync**: Renamed `Announcements` → **`Events & Notices`** (`活动与公告`) across UI, Admin sidebar, Bell popover, docs, and internal URLs/APIs (`/admin/events-notices`, `/api/public/events-notices`, `/api/admin/events-notices`, with automatic redirect from `/admin/announcements`).
+  - **Compact Admin Sidebar & Merged `Activity & Logs`**: Merged **Visitor Log** and **Audit Log** into a single **`Activity & Logs`** tab (`/admin/activity` with `Visitor Log | Audit Log` top sub-tabs and backwards-compatible redirects), tightened sidebar item density, and placed **`Live Site ↗`** and **`Sign Out`** side-by-side so the entire sidebar and footer fit cleanly above the fold on standard laptop screens.
+
+---
 
 ### [v0.6.3 – v0.6.8] — 2026-12-29
 **Feature & Production Hardening Release: Visitor Analytics, Dynamic WeChat/SEO Cards, One-Click DB Backup, Admin Audit Log, Event RSVP & Header Polish**

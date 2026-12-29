@@ -20,8 +20,8 @@
 | **Posts, Pages & Council Directory** | Full CRUD + Pin / Reorder | Full CRUD + Pin / Reorder | Full CRUD + Pin / Reorder |
 | **Categories & Tags** | Full CRUD | Full CRUD | Full CRUD |
 | **Media Library (images & videos)** | Upload / Sync / Edit / Delete | Upload / Sync / Edit / Delete | Upload / Sync / Edit / Delete |
-| **Announcements (Public Notices)** | Full CRUD | Full CRUD | Full CRUD |
-| **Announcements (Council Only)** | Full CRUD | Full CRUD | **Blocked (`403`)** |
+| **Events & Notices (Public)** | Full CRUD | Full CRUD | Full CRUD |
+| **Events & Notices (Council Only & Categories)** | Full CRUD | Full CRUD | **Blocked (`403`)** |
 | **Site Settings & Email Allocation** | Full | Full | **Blocked (`403`)** |
 | **Member Registrations (private PII)** | Full + CSV Export | Full + CSV Export | **Blocked (`403`)** |
 | **Contact Messages & Email Backup** | Full + SMTP / Resend | Full + SMTP / Resend | **Blocked (`403`)** |
@@ -79,10 +79,11 @@ When a new Council Committee is elected at the AGM:
   - Drag rows by the **grip handle** (or `▲`/`▼` arrows) to arrange the live **Association ▾** dropdown and sidebar order.
   - Clicking **Edit** on built-in Association pages (`Who We Are`, `Join Us`, `Support Us`, `Partners`, `Council Directory`) opens structured bilingual visual editors — no raw HTML required.
   - Click **+ New Page** to create any custom page using the Visual / Markdown / HTML editor.
-- **Announcements, Notifier & Event RSVP (`Admin Panel → Announcements`):**
-  - Publish bilingual **Events**, **Training**, **Committee Meetings**, or general **Notices** directly to the Header **Bell** icon (right before Search) with unread count badge, clickable popover, optional auto-expiry schedule, and optional **Highlight as Top Banner** toggle.
+- **Events & Notices, Custom Categories, Venue/GPS & Event RSVP (`Admin Panel → Events & Notices`):**
+  - Publish bilingual **Events**, **Trainings**, **Committee Meetings**, **Notices**, or **custom categories** (added by `admin`/`sitemgr` via **Manage Categories** or inline **+ Add Category**) directly to the Header **Bell** icon with unread count badge, clickable popover, optional auto-expiry schedule, and optional **Highlight as Top Banner** toggle.
   - Set **Audience** to **Public** (all visitors) or **Council Only** (private Committee Meetings visible only to logged-in Admins and unlocked Council Portal members).
-  - Toggle **Enable Event RSVP** (and optional guest capacity) on any public event to activate a dedicated bilingual `/rsvp/:id` sign-up sheet (capturing Name, Party Size, WeChat ID, WhatsApp ID, Email, Phone, and Notes), display a crimson **`RSVP`** (`报名`) indicator pill before the Header Bell until expiry, and manage or CSV-export attendees directly from the Announcements list.
+  - Add a **Venue Name** and **GPS Address or Coordinates (`lat, lng`)** on Events, Trainings, Committee Meetings, or custom Venue-enabled categories — clicking the venue opens **Apple Maps** on iOS, **Google Maps** on Android/Desktop, or any native **`geo:` GPS app**.
+  - Toggle **Enable Event RSVP** (and optional guest capacity) on any public event to activate a dedicated bilingual `/rsvp/:id` sign-up sheet (capturing Name, Party Size, WeChat ID, WhatsApp ID, Email, Phone, and Notes), display a crimson **`RSVP`** (`报名`) indicator pill before the Header Bell until expiry, and manage or CSV-export attendees directly from **Events & Notices**.
 - **Media Library (`Admin Panel → Media Library`):**
   - Uploaded media is organized automatically into `YYYY/MM/snake_case` folders.
   - The public **Gallery (Community Media Theater)** displays both story-quoted media and unquoted archive media.
@@ -166,9 +167,10 @@ Copy-Item .env.example .env
 
 ## 8. Hosting, Docker & Backups
 
-### Visitor Log, Audit Log & One-Click DB Backup (`admin` / `sitemgr` only)
-- **Visitor Log (`Admin Panel → Visitor Log`):** Tracks public portal sessions (shortened GUID, IP address, GeoIP Country & State/Province, single-line `Visited At`, stay duration, and per-session `Views`) with clickable **Top Locations** breakdown pills, Search, **Delete records of 0s stay**, and **Export CSV**.
-- **Audit Log (`Admin Panel → Audit Log`):** Immutable activity trail recording admin sign-ins, account/MFA edits, content mutations, RSVP changes, visitor cleanups, and database backup downloads.
+### Activity & Logs + One-Click DB Backup (`admin` / `sitemgr` only)
+- **Activity & Logs (`Admin Panel → Activity & Logs`, `/admin/activity`):** Unified workspace with two top sub-tabs:
+  - **Visitor Log:** Tracks public portal sessions (shortened GUID, IP address, GeoIP Country & State/Province, single-line `Visited At`, stay duration, and per-session `Views`) with clickable **Top Locations** breakdown pills, Search, **Delete records of 0s stay**, and **Export CSV**.
+  - **Audit Log:** Immutable activity trail recording admin sign-ins, account/MFA edits, content mutations, category/RSVP changes, visitor cleanups, and database backup downloads.
 - **One-Click SQLite DB Backup (`Admin Panel → Site Settings → Database Backup`):** Downloads a compacted, hot-safe `.db` snapshot created via SQLite `VACUUM INTO` without restarting the container.
 - **Dynamic WeChat/WhatsApp OG Cards & SEO:** Every public post, page, and RSVP URL serves dynamic Open Graph preview tags, `/robots.txt`, and `/sitemap.xml` derived automatically from the live request `Host` (excluding `/admin` and `/page/council`).
 
@@ -206,7 +208,7 @@ npm start
 ```bash
 # Build & push from WSL for Synology NAS (avoids BuildKit attestation manifest issues)
 docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
-  -t <your-registry>/hunanweb:v0.6.8 -t <your-registry>/hunanweb:latest --push .
+  -t <your-registry>/hunanweb:v0.6.9 -t <your-registry>/hunanweb:latest --push .
 
 # Deploy or upgrade on Synology NAS via SSH
 docker-compose pull && docker-compose up -d

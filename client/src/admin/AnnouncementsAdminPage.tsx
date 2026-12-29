@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   Calendar,
@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Globe,
   Lock,
+  MapPin,
   Megaphone,
   PauseCircle,
   Pencil,
@@ -15,6 +16,7 @@ import {
   PlayCircle,
   Plus,
   Search,
+  Tag,
   Trash2,
   Users,
   X,
@@ -25,9 +27,22 @@ import {
   type Announcement,
   type AnnouncementAudience,
   type AnnouncementCategory,
+  type AnnouncementCategoryColor,
+  type AnnouncementCategoryItem,
   type EventRsvpItem,
 } from '../lib/api';
-import { ANNOUNCEMENT_CATEGORY_META } from '../components/AnnouncementBell';
+import { CATEGORY_COLOR_BADGE_MAP, getAnnouncementCategoryDisplay } from '../components/AnnouncementBell';
+import { VenueMapLink } from '../components/VenueMapLink';
+
+const CATEGORY_COLOR_OPTIONS: Array<{ value: AnnouncementCategoryColor; label: string }> = [
+  { value: 'crimson', label: 'Crimson' },
+  { value: 'indigo', label: 'Indigo' },
+  { value: 'amber', label: 'Amber' },
+  { value: 'emerald', label: 'Emerald' },
+  { value: 'sky', label: 'Sky' },
+  { value: 'violet', label: 'Violet' },
+  { value: 'stone', label: 'Stone' },
+];
 
 interface FormState {
   category: AnnouncementCategory;
@@ -37,6 +52,8 @@ interface FormState {
   body: string;
   body_zh: string;
   event_date: string;
+  venue: string;
+  venue_address: string;
   link_url: string;
   link_label: string;
   link_label_zh: string;
@@ -56,6 +73,8 @@ const EMPTY_FORM: FormState = {
   body: '',
   body_zh: '',
   event_date: '',
+  venue: '',
+  venue_address: '',
   link_url: '',
   link_label: '',
   link_label_zh: '',
@@ -65,6 +84,13 @@ const EMPTY_FORM: FormState = {
   rsvp_capacity: '',
   starts_at: '',
   expires_at: '',
+};
+
+const EMPTY_CAT_FORM = {
+  label_en: '',
+  label_zh: '',
+  color: 'emerald' as AnnouncementCategoryColor,
+  has_venue: true,
 };
 
 function toDateTimeLocal(iso: string): string {
@@ -97,6 +123,7 @@ function getScheduleStatus(item: Announcement): { label: string; cls: string } {
 
 export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
   const [items, setItems] = useState<Announcement[]>([]);
+  const [categories, setCategories] = useState<AnnouncementCategoryItem[]>([]);
   const [counts, setCounts] = useState({ all: 0, live: 0, banner: 0, council: 0 });
   const [categoryFilter, setCategoryFilter] = useState('');
   const [audienceFilter, setAudienceFilter] = useState('');
@@ -110,10 +137,27 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
   const [modalErr, setModalErr] = useState('');
   const [copiedRsvpId, setCopiedRsvpId] = useState<number | null>(null);
 
+  // Quick inline category creator inside Add/Edit modal
+  const [showInlineCatAdd, setShowInlineCatAdd] = useState(false);
+  const [inlineCatForm, setInlineCatForm] = useState(EMPTY_CAT_FORM);
+  const [inlineCatSaving, setInlineCatSaving] = useState(false);
+  const [inlineCatErr, setInlineCatErr] = useState('');
+
+  // Manage Categories modal (admin only)
+  const [catModalOpen, setCatModalOpen] = useState(false);
+  const [newCatForm, setNewCatForm] = useState(EMPTY_CAT_FORM);
+  const [catSaving, setCatSaving] = useState(false);
+  const [catErr, setCatErr] = useState('');
+
   // Admin RSVP attendee modal
   const [rsvpTarget, setRsvpTarget] = useState<Announcement | null>(null);
   const [rsvpItems, setRsvpItems] = useState<EventRsvpItem[]>([]);
-  const [rsvpSummary, setRsvpSummary] = useState({ totalResponses: 0, attendingResponses: 0, attendingGuests: 0, cancelledCount: 0 });
+  const [rsvpSummary, setRsvpSummary] = useState({
+    totalResponses: 0,
+    attendingResponses: 0,
+    attendingGuests: 0,
+    cancelledCount: 0,
+  });
   const [rsvpLoading, setRsvpLoading] = useState(false);
 
   const load = async () => {
@@ -125,6 +169,7 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
         q: q.trim() || undefined,
       });
       setItems(res.items);
+      if (Array.isArray(res.categories)) setCategories(res.categories);
       setCounts(res.counts);
     } finally {
       setLoading(false);
@@ -135,11 +180,25 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
     load();
   }, [categoryFilter, audienceFilter, q]);
 
+  const selectedCategoryMeta = useMemo(
+    () => categories.find((c) => c.slug === form.category),
+    [categories, form.category]
+  );
+
+  const showVenueBox = Boolean(
+    selectedCategoryMeta
+      ? selectedCategoryMeta.has_venue
+      : ['event', 'training', 'meeting'].includes(form.category)
+  ) || Boolean(form.venue.trim() || form.venue_address.trim());
+
   const openAdd = () => {
     setModalMode('add');
     setEditingId(null);
     setForm(EMPTY_FORM);
     setModalErr('');
+    setShowInlineCatAdd(false);
+    setInlineCatForm(EMPTY_CAT_FORM);
+    setInlineCatErr('');
   };
 
   const openEdit = (item: Announcement) => {
@@ -153,6 +212,8 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
       body: item.body,
       body_zh: item.body_zh,
       event_date: item.event_date,
+      venue: item.venue || '',
+      venue_address: item.venue_address || '',
       link_url: item.link_url,
       link_label: item.link_label,
       link_label_zh: item.link_label_zh,
@@ -164,6 +225,67 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
       expires_at: toDateTimeLocal(item.expires_at),
     });
     setModalErr('');
+    setShowInlineCatAdd(false);
+    setInlineCatErr('');
+  };
+
+  const handleCreateCategory = async (
+    payload: typeof EMPTY_CAT_FORM,
+    source: 'modal' | 'inline'
+  ) => {
+    if (!payload.label_en.trim() && !payload.label_zh.trim()) {
+      if (source === 'inline') setInlineCatErr('Enter an English or Chinese category name.');
+      else setCatErr('Enter an English or Chinese category name.');
+      return;
+    }
+    if (source === 'inline') {
+      setInlineCatSaving(true);
+      setInlineCatErr('');
+    } else {
+      setCatSaving(true);
+      setCatErr('');
+    }
+    try {
+      const res = await api.createAdminAnnouncementCategory({
+        label_en: payload.label_en.trim(),
+        label_zh: payload.label_zh.trim(),
+        color: payload.color,
+        has_venue: payload.has_venue,
+      });
+      setCategories((prev) => [...prev, res.item]);
+      if (source === 'inline') {
+        setForm((prev) => ({ ...prev, category: res.item.slug }));
+        setInlineCatForm(EMPTY_CAT_FORM);
+        setShowInlineCatAdd(false);
+      } else {
+        setNewCatForm(EMPTY_CAT_FORM);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to create category';
+      if (source === 'inline') setInlineCatErr(msg);
+      else setCatErr(msg);
+    } finally {
+      if (source === 'inline') setInlineCatSaving(false);
+      else setCatSaving(false);
+    }
+  };
+
+  const handleDeleteCategory = async (cat: AnnouncementCategoryItem) => {
+    if (
+      !confirm(
+        `Delete custom category "${cat.label_en}"? Any entries using it will be reassigned to Notice.`
+      )
+    ) {
+      return;
+    }
+    setCatErr('');
+    try {
+      await api.deleteAdminAnnouncementCategory(cat.id);
+      if (categoryFilter === cat.slug) setCategoryFilter('');
+      await load();
+    } catch (err) {
+      setCatErr(err instanceof Error ? err.message : 'Delete failed');
+    }
   };
 
   const openRsvpModal = async (item: Announcement) => {
@@ -220,6 +342,8 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
         body: form.body.trim(),
         body_zh: form.body_zh.trim(),
         event_date: form.event_date.trim(),
+        venue: form.venue.trim(),
+        venue_address: form.venue_address.trim(),
         link_url: form.link_url.trim(),
         link_label: form.link_label.trim(),
         link_label_zh: form.link_label_zh.trim(),
@@ -255,7 +379,7 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
   };
 
   const remove = async (item: Announcement) => {
-    if (!confirm(`Delete announcement "${item.title || item.title_zh}"?`)) return;
+    if (!confirm(`Delete "${item.title || item.title_zh}"?`)) return;
     await api.deleteAdminAnnouncement(item.id);
     await load();
   };
@@ -266,26 +390,42 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
         <div>
           <h1 className="flex items-center gap-2.5 font-editorial text-3xl font-semibold text-[#181715]">
             <Megaphone className="h-7 w-7 text-[#C42026]" />
-            Announcements &amp; Notifier
+            Events &amp; Notices
           </h1>
           <p className="mt-1 text-sm text-[#6B655D] tabular-nums">
-            Publish Events, Trainings, Committee Meetings, or urgent notices to the Header Bell (and optional Top Banner).
+            Publish Events, Trainings, Committee Meetings, custom categories, GPS venues, and RSVPs to the Header Bell &amp; Top Banner.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openAdd}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#C42026] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#9E181D] cursor-pointer"
-        >
-          <Plus className="h-4 w-4" />
-          New Announcement
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setCatErr('');
+                setNewCatForm(EMPTY_CAT_FORM);
+                setCatModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-2.5 text-sm font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+            >
+              <Tag className="h-4 w-4 text-[#C42026]" />
+              Manage Categories
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={openAdd}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#C42026] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#9E181D] cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            New Event / Notice
+          </button>
+        </div>
       </div>
 
       {/* Summary Strip */}
       <div className={`grid gap-4 sm:grid-cols-2 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         {[
-          { label: 'Total Announcements', val: counts.all, icon: Megaphone, accent: 'text-[#181715]' },
+          { label: 'Total Entries', val: counts.all, icon: Megaphone, accent: 'text-[#181715]' },
           { label: 'Live in Header Bell', val: counts.live, icon: Bell, accent: 'text-emerald-700' },
           { label: 'Pinned as Top Banner', val: counts.banner, icon: Pin, accent: 'text-[#C42026]' },
           ...(isAdmin
@@ -315,24 +455,29 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
       {/* Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          {[
-            { val: '', label: 'All Types' },
-            { val: 'event', label: 'Events' },
-            { val: 'training', label: 'Training' },
-            { val: 'meeting', label: 'Committee Meetings' },
-            { val: 'notice', label: 'Notices' },
-          ].map((c) => (
+          <button
+            type="button"
+            onClick={() => setCategoryFilter('')}
+            className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+              categoryFilter === ''
+                ? 'bg-[#181715] text-white'
+                : 'border border-[#E2DCD2] bg-white text-[#4A4640] hover:border-[#181715]'
+            }`}
+          >
+            All Categories
+          </button>
+          {categories.map((c) => (
             <button
-              key={c.label}
+              key={c.slug}
               type="button"
-              onClick={() => setCategoryFilter(c.val)}
+              onClick={() => setCategoryFilter(c.slug)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
-                categoryFilter === c.val
+                categoryFilter === c.slug
                   ? 'bg-[#181715] text-white'
                   : 'border border-[#E2DCD2] bg-white text-[#4A4640] hover:border-[#181715]'
               }`}
             >
-              {c.label}
+              {c.label_en}
             </button>
           ))}
 
@@ -360,30 +505,29 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search announcements..."
+            placeholder="Search events, venues, notices..."
             className="w-full rounded-xl border border-[#DDD7CE] bg-white py-2 pr-3 pl-9 text-sm focus:border-[#C42026] focus:outline-none"
           />
         </div>
       </div>
 
-      {/* Announcements List */}
+      {/* Events & Notices List */}
       <div className="space-y-3">
         {loading ? (
           <div className="rounded-2xl border border-[#E5E0D8] bg-white p-10 text-center text-sm text-[#7B746B]">
-            Loading announcements...
+            Loading events &amp; notices...
           </div>
         ) : items.length === 0 ? (
           <div className="rounded-2xl border border-[#E5E0D8] bg-white p-12 text-center">
             <Bell className="mx-auto h-9 w-9 text-[#C8C0B4]" />
-            <h2 className="mt-3 font-editorial text-xl font-semibold text-[#181715]">No announcements yet</h2>
+            <h2 className="mt-3 font-editorial text-xl font-semibold text-[#181715]">No events or notices yet</h2>
             <p className="mt-1 text-sm text-[#6B655D]">
-              Click <strong>New Announcement</strong> to notify visitors about upcoming Events, Trainings, or Council
-              Committee Meetings via the Header Bell.
+              Click <strong>New Event / Notice</strong> to publish upcoming Events, Trainings, or Committee Meetings to the Header Bell.
             </p>
           </div>
         ) : (
           items.map((item) => {
-            const cat = ANNOUNCEMENT_CATEGORY_META[item.category] || ANNOUNCEMENT_CATEGORY_META.notice;
+            const cat = getAnnouncementCategoryDisplay(item);
             const sched = getScheduleStatus(item);
             return (
               <div
@@ -398,7 +542,8 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                       <span
                         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${cat.badgeCls}`}
                       >
-                        {cat.en} / {cat.zh}
+                        {cat.en}
+                        {cat.zh && cat.zh !== cat.en ? ` / ${cat.zh}` : ''}
                       </span>
                       <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${sched.cls}`}>
                         {sched.label}
@@ -453,6 +598,8 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                         </div>
                       )}
                     </div>
+
+                    <VenueMapLink venue={item.venue} venueAddress={item.venue_address} variant="compact" />
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] text-[#7B746B]">
                       {item.link_url && (
@@ -539,7 +686,7 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                       type="button"
                       onClick={() => openEdit(item)}
                       className="rounded-lg border border-[#DDD7CE] bg-white p-1.5 text-[#5E5952] hover:border-[#181715] hover:text-[#181715] cursor-pointer"
-                      title="Edit announcement"
+                      title="Edit entry"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -571,7 +718,7 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
           >
             <div className="flex items-center justify-between border-b border-[#EFEBE4] pb-3">
               <h2 className="font-editorial text-xl font-semibold text-[#181715]">
-                {modalMode === 'add' ? 'New Announcement' : 'Edit Announcement'}
+                {modalMode === 'add' ? 'New Event / Notice' : 'Edit Event / Notice'}
               </h2>
               <button
                 type="button"
@@ -589,7 +736,22 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4640]">Category *</label>
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-medium text-[#4A4640]">Category *</label>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowInlineCatAdd((v) => !v);
+                          setInlineCatErr('');
+                        }}
+                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#C42026] hover:underline cursor-pointer"
+                      >
+                        <Plus className="h-3 w-3" />
+                        {showInlineCatAdd ? 'Close' : 'Add Category'}
+                      </button>
+                    )}
+                  </div>
                   <select
                     value={form.category}
                     onChange={(e) => {
@@ -598,10 +760,21 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                     }}
                     className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm"
                   >
-                    <option value="event">Event (社区活动)</option>
-                    <option value="training">Training (培训讲座)</option>
-                    <option value="meeting">Committee Meeting (理事会会议)</option>
-                    <option value="notice">Notice / Other (重要通知)</option>
+                    {categories.length > 0 ? (
+                      categories.map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.label_en}
+                          {c.label_zh && c.label_zh !== c.label_en ? ` (${c.label_zh})` : ''}
+                        </option>
+                      ))
+                    ) : (
+                      <>
+                        <option value="event">Event (社区活动)</option>
+                        <option value="training">Training (培训讲座)</option>
+                        <option value="meeting">Committee Meeting (理事会会议)</option>
+                        <option value="notice">Notice (重要通知)</option>
+                      </>
+                    )}
                   </select>
                 </div>
 
@@ -625,6 +798,71 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                   )}
                 </div>
               </div>
+
+              {/* Inline Quick Category Creator */}
+              {isAdmin && showInlineCatAdd && (
+                <div className="rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#181715]">Quick Add Custom Category</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowInlineCatAdd(false)}
+                      className="text-xs text-[#7B746B] hover:text-[#181715] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  {inlineCatErr && <div className="text-xs text-red-700">{inlineCatErr}</div>}
+                  <div className="grid gap-2.5 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      value={inlineCatForm.label_en}
+                      onChange={(e) => setInlineCatForm({ ...inlineCatForm, label_en: e.target.value })}
+                      placeholder="English name (e.g., Sports)"
+                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs focus:border-[#C42026] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={inlineCatForm.label_zh}
+                      onChange={(e) => setInlineCatForm({ ...inlineCatForm, label_zh: e.target.value })}
+                      placeholder="中文名称 (例如：文体活动)"
+                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs focus:border-[#C42026] focus:outline-none"
+                    />
+                    <select
+                      value={inlineCatForm.color}
+                      onChange={(e) =>
+                        setInlineCatForm({ ...inlineCatForm, color: e.target.value as AnnouncementCategoryColor })
+                      }
+                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                    >
+                      {CATEGORY_COLOR_OPTIONS.map((c) => (
+                        <option key={c.value} value={c.value}>
+                          Badge: {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="flex items-center gap-1.5 text-xs text-[#4A4640] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={inlineCatForm.has_venue}
+                        onChange={(e) => setInlineCatForm({ ...inlineCatForm, has_venue: e.target.checked })}
+                        className="h-3.5 w-3.5 accent-[#C42026]"
+                      />
+                      Enable Venue &amp; GPS address field
+                    </label>
+                    <button
+                      type="button"
+                      disabled={inlineCatSaving}
+                      onClick={() => handleCreateCategory(inlineCatForm, 'inline')}
+                      className="rounded-lg bg-[#181715] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#C42026] disabled:opacity-60 cursor-pointer"
+                    >
+                      {inlineCatSaving ? 'Adding...' : 'Save & Select Category'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -656,7 +894,7 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                     rows={3}
                     value={form.body}
                     onChange={(e) => setForm({ ...form, body: e.target.value })}
-                    placeholder="Short description, location, or registration instructions..."
+                    placeholder="Short description, schedule, or registration instructions..."
                     className="mt-1 w-full flex-1 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
                   />
                 </div>
@@ -666,11 +904,51 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                     rows={3}
                     value={form.body_zh}
                     onChange={(e) => setForm({ ...form, body_zh: e.target.value })}
-                    placeholder="活动简介、地点或报名说明..."
+                    placeholder="活动简介、流程或报名说明..."
                     className="mt-1 w-full flex-1 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
                   />
                 </div>
               </div>
+
+              {/* Venue & GPS Box (Event, Training, Committee Meeting, and custom categories with has_venue) */}
+              {showVenueBox && (
+                <div className="rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] p-4 space-y-3">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#181715]">
+                    <MapPin className="h-3.5 w-3.5 text-[#C42026]" />
+                    Venue &amp; GPS Navigation (Optional)
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-medium text-[#4A4640]">Venue Name</label>
+                      <input
+                        type="text"
+                        value={form.venue}
+                        onChange={(e) => setForm({ ...form, venue: e.target.value })}
+                        placeholder="e.g., Bowness Park Picnic Site #3"
+                        className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-white px-3 py-2 text-sm focus:border-[#C42026] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4A4640]">
+                        GPS Address or Coordinates (Lat, Lng)
+                      </label>
+                      <input
+                        type="text"
+                        value={form.venue_address}
+                        onChange={(e) => setForm({ ...form, venue_address: e.target.value })}
+                        placeholder="e.g., 8900 48 Ave NW, Calgary, AB or 51.0972, -114.2185"
+                        className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-white px-3 py-2 text-sm focus:border-[#C42026] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  {(form.venue.trim() || form.venue_address.trim()) && (
+                    <div className="border-t border-[#E6E0D6] pt-2">
+                      <div className="text-[11px] font-medium text-[#7B746B]">Live Map / GPS Preview:</div>
+                      <VenueMapLink venue={form.venue} venueAddress={form.venue_address} variant="compact" />
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -809,10 +1087,138 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                   disabled={saving}
                   className="rounded-xl bg-[#C42026] px-5 py-2 text-xs font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 cursor-pointer"
                 >
-                  {saving ? 'Saving...' : modalMode === 'add' ? 'Publish Announcement' : 'Save Changes'}
+                  {saving ? 'Saving...' : modalMode === 'add' ? 'Publish Entry' : 'Save Changes'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Manage Categories Modal (Admin Only) */}
+      {isAdmin && catModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setCatModalOpen(false)}
+        >
+          <div
+            className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E5E0D8] bg-white p-6 shadow-2xl space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#EFEBE4] pb-3">
+              <div>
+                <h2 className="font-editorial text-xl font-semibold text-[#181715]">
+                  Events &amp; Notices Categories
+                </h2>
+                <p className="mt-0.5 text-xs text-[#6B655D]">
+                  Add custom bilingual categories (e.g. Sports, Volunteering, Gala) and toggle GPS Venue support.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCatModalOpen(false)}
+                className="rounded-lg p-1 text-[#7B746B] hover:bg-[#F5F1EA] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {catErr && <div className="rounded-xl bg-red-50 px-3.5 py-2 text-xs text-red-700">{catErr}</div>}
+
+            <div className="rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] p-4 space-y-3">
+              <div className="text-xs font-semibold text-[#181715]">Add New Category</div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#4A4640]">Name (English) *</label>
+                  <input
+                    type="text"
+                    value={newCatForm.label_en}
+                    onChange={(e) => setNewCatForm({ ...newCatForm, label_en: e.target.value })}
+                    placeholder="e.g., Sports & Recreation"
+                    className="mt-1 w-full rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-sm focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#4A4640]">Name (中文)</label>
+                  <input
+                    type="text"
+                    value={newCatForm.label_zh}
+                    onChange={(e) => setNewCatForm({ ...newCatForm, label_zh: e.target.value })}
+                    placeholder="例如：文体活动"
+                    className="mt-1 w-full rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-sm focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <select
+                    value={newCatForm.color}
+                    onChange={(e) =>
+                      setNewCatForm({ ...newCatForm, color: e.target.value as AnnouncementCategoryColor })
+                    }
+                    className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                  >
+                    {CATEGORY_COLOR_OPTIONS.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        Badge: {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <label className="flex items-center gap-1.5 text-xs text-[#4A4640] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newCatForm.has_venue}
+                      onChange={(e) => setNewCatForm({ ...newCatForm, has_venue: e.target.checked })}
+                      className="h-3.5 w-3.5 accent-[#C42026]"
+                    />
+                    Include Venue &amp; GPS box
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  disabled={catSaving}
+                  onClick={() => handleCreateCategory(newCatForm, 'modal')}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#C42026] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {catSaving ? 'Adding...' : 'Add Category'}
+                </button>
+              </div>
+            </div>
+
+            <div className="divide-y divide-[#F0ECE5] rounded-xl border border-[#E5E0D8]">
+              {categories.map((cat) => (
+                <div key={cat.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${CATEGORY_COLOR_BADGE_MAP[cat.color]}`}
+                    >
+                      {cat.label_en}
+                      {cat.label_zh && cat.label_zh !== cat.label_en ? ` / ${cat.label_zh}` : ''}
+                    </span>
+                    <span className="font-mono text-[11px] text-[#8A8379]">{cat.slug}</span>
+                    {cat.has_venue && (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-medium text-[#5E5952] ring-1 ring-[#E6E0D6]">
+                        <MapPin className="h-2.5 w-2.5 text-[#C42026]" />
+                        Venue / GPS
+                      </span>
+                    )}
+                  </div>
+                  {cat.is_system ? (
+                    <span className="text-[11px] text-[#9E978D]">Built-in</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCategory(cat)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2 py-1 text-[11px] font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Delete
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -840,7 +1246,7 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
               </div>
               <div className="flex items-center gap-2">
                 <a
-                  href={`/api/admin/announcements/${rsvpTarget.id}/rsvps/export.csv`}
+                  href={`/api/admin/events-notices/${rsvpTarget.id}/rsvps/export.csv`}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-1.5 text-xs font-medium text-[#181715] hover:border-[#181715]"
                 >
                   <Download className="h-3.5 w-3.5 text-[#C42026]" />
@@ -892,11 +1298,21 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                           {r.guests}
                         </td>
                         <td className="px-4 py-2.5 text-[#4A4640] space-y-0.5">
-                          {r.wechat_id && <div>WeChat: <span className="font-mono">{r.wechat_id}</span></div>}
-                          {r.whatsapp_id && <div>WhatsApp: <span className="font-mono">{r.whatsapp_id}</span></div>}
+                          {r.wechat_id && (
+                            <div>
+                              WeChat: <span className="font-mono">{r.wechat_id}</span>
+                            </div>
+                          )}
+                          {r.whatsapp_id && (
+                            <div>
+                              WhatsApp: <span className="font-mono">{r.whatsapp_id}</span>
+                            </div>
+                          )}
                           {r.email && <div>{r.email}</div>}
                           {r.phone && <div className="font-mono">{r.phone}</div>}
-                          {!r.wechat_id && !r.whatsapp_id && !r.email && !r.phone && <span className="text-[#9E978D]">—</span>}
+                          {!r.wechat_id && !r.whatsapp_id && !r.email && !r.phone && (
+                            <span className="text-[#9E978D]">—</span>
+                          )}
                         </td>
                         <td className="max-w-xs px-4 py-2.5 text-[#5E5952]">{r.note || '—'}</td>
                         <td className="whitespace-nowrap px-4 py-2.5">

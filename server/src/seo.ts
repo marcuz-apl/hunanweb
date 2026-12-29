@@ -112,14 +112,28 @@ function resolvePageMeta(db: DatabaseSync, req: Request): ResolvedMeta {
     const annId = Number(rsvpMatch[1]);
     const ann = db
       .prepare(
-        `SELECT id, title, title_zh, body, event_date, audience
+        `SELECT id, title, title_zh, body, event_date, venue, venue_address, audience
          FROM announcements WHERE id = ? AND is_active = 1 AND rsvp_enabled = 1`
       )
       .get(annId) as
-      | { id: number; title: string; title_zh: string; body: string; event_date: string; audience: string }
+      | {
+          id: number;
+          title: string;
+          title_zh: string;
+          body: string;
+          event_date: string;
+          venue: string;
+          venue_address: string;
+          audience: string;
+        }
       | undefined;
     if (ann && ann.audience === 'public') {
-      const descParts = [ann.event_date ? `Date: ${ann.event_date}` : '', ann.body || ''].filter(Boolean);
+      const venuePart = ann.venue || ann.venue_address;
+      const descParts = [
+        ann.event_date ? `Date: ${ann.event_date}` : '',
+        venuePart ? `Venue: ${venuePart}` : '',
+        ann.body || '',
+      ].filter(Boolean);
       return {
         title: `RSVP: ${ann.title}${ann.title_zh ? ` (${ann.title_zh})` : ''} — ${siteName}`,
         description: (descParts.join(' · ') || siteTagline).slice(0, 220),

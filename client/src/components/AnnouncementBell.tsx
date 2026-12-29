@@ -1,37 +1,65 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bell, Calendar, ExternalLink, Lock, Megaphone, X } from 'lucide-react';
-import type { Announcement, AnnouncementCategory } from '../lib/api';
+import { ArrowRight, Bell, Calendar, ExternalLink, Lock, MapPin, Megaphone, X } from 'lucide-react';
+import type { Announcement, AnnouncementCategoryColor } from '../lib/api';
 import { useI18n } from '../lib/i18n';
+import { VenueMapLink } from './VenueMapLink';
+import { buildMapLinks } from '../lib/maps';
 
 const SEEN_KEY = 'hunanweb_seen_announcement_ids';
 const DISMISSED_BANNER_KEY = 'hunanweb_dismissed_banner_ids';
 
+export const CATEGORY_COLOR_BADGE_MAP: Record<AnnouncementCategoryColor, string> = {
+  crimson: 'bg-[#FDF2F2] text-[#B41E24] ring-1 ring-[#F3D2D2]',
+  indigo: 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80',
+  amber: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80',
+  emerald: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80',
+  sky: 'bg-sky-50 text-sky-700 ring-1 ring-sky-200/80',
+  violet: 'bg-violet-50 text-violet-700 ring-1 ring-violet-200/80',
+  stone: 'bg-stone-100 text-stone-700 ring-1 ring-stone-200',
+};
+
 export const ANNOUNCEMENT_CATEGORY_META: Record<
-  AnnouncementCategory,
+  string,
   { en: string; zh: string; badgeCls: string }
 > = {
   event: {
     en: 'Event',
     zh: '社区活动',
-    badgeCls: 'bg-[#FDF2F2] text-[#B41E24] ring-1 ring-[#F3D2D2]',
+    badgeCls: CATEGORY_COLOR_BADGE_MAP.crimson,
   },
   training: {
     en: 'Training',
     zh: '培训讲座',
-    badgeCls: 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80',
+    badgeCls: CATEGORY_COLOR_BADGE_MAP.indigo,
   },
   meeting: {
     en: 'Committee Meeting',
     zh: '理事会会议',
-    badgeCls: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80',
+    badgeCls: CATEGORY_COLOR_BADGE_MAP.amber,
   },
   notice: {
     en: 'Notice',
     zh: '重要通知',
-    badgeCls: 'bg-stone-100 text-stone-700 ring-1 ring-stone-200',
+    badgeCls: CATEGORY_COLOR_BADGE_MAP.stone,
   },
 };
+
+export function getAnnouncementCategoryDisplay(item: {
+  category: string;
+  category_label_en?: string;
+  category_label_zh?: string;
+  category_color?: AnnouncementCategoryColor;
+}): { en: string; zh: string; badgeCls: string } {
+  const fallback = ANNOUNCEMENT_CATEGORY_META[item.category];
+  const en = item.category_label_en || fallback?.en || item.category;
+  const zh = item.category_label_zh || fallback?.zh || en;
+  const badgeCls =
+    (item.category_color && CATEGORY_COLOR_BADGE_MAP[item.category_color]) ||
+    fallback?.badgeCls ||
+    CATEGORY_COLOR_BADGE_MAP.stone;
+  return { en, zh, badgeCls };
+}
 
 function readIdSet(key: string): Set<number> {
   try {
@@ -105,16 +133,16 @@ export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
       <button
         type="button"
         onClick={handleToggle}
-        aria-label={zh ? '查看社区通知与公告' : 'View community announcements'}
+        aria-label={zh ? '查看活动与公告' : 'View events and notices'}
         aria-expanded={open}
         title={
           announcements.length > 0
             ? zh
-              ? `${announcements.length} 条最新公告`
-              : `${announcements.length} active announcement${announcements.length === 1 ? '' : 's'}`
+              ? `${announcements.length} 条最新活动与公告`
+              : `${announcements.length} active event${announcements.length === 1 ? '' : 's'} & notice${announcements.length === 1 ? '' : 's'}`
             : zh
-              ? '通知公告'
-              : 'Announcements'
+              ? '活动与公告'
+              : 'Events & Notices'
         }
         className={`relative inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer ${
           open
@@ -138,7 +166,7 @@ export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
             <div className="flex items-center gap-2">
               <Megaphone className="h-4 w-4 text-[#C42026]" />
               <span className="font-editorial text-base font-semibold text-[#181715]">
-                {zh ? '社区通知与公告' : 'Announcements'}
+                {zh ? '活动与公告' : 'Events & Notices'}
               </span>
               {announcements.length > 0 && (
                 <span className="rounded-full bg-[#EFECE6] px-2 py-0.5 text-[11px] font-semibold text-[#5E5952] tabular-nums">
@@ -160,7 +188,7 @@ export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
             <div className="px-5 py-8 text-center">
               <Bell className="mx-auto h-7 w-7 text-[#C8C0B4]" />
               <p className="mt-2.5 text-sm font-medium text-[#3A3733]">
-                {zh ? '当前暂无最新公告' : 'No active announcements right now'}
+                {zh ? '当前暂无最新活动或公告' : 'No active events or notices right now'}
               </p>
               <p className="mt-1 text-xs text-[#7B746B]">
                 {zh
@@ -171,7 +199,7 @@ export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
           ) : (
             <div className="max-h-[70vh] divide-y divide-[#F0ECE5] overflow-y-auto">
               {announcements.map((item) => {
-                const cat = ANNOUNCEMENT_CATEGORY_META[item.category] || ANNOUNCEMENT_CATEGORY_META.notice;
+                const cat = getAnnouncementCategoryDisplay(item);
                 const displayTitle = zh ? item.title_zh || item.title : item.title || item.title_zh;
                 const displayBody = zh ? item.body_zh || item.body : item.body || item.body_zh;
                 const displayLinkLabel =
@@ -208,6 +236,13 @@ export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
                         {displayBody}
                       </p>
                     )}
+
+                    <VenueMapLink
+                      venue={item.venue}
+                      venueAddress={item.venue_address}
+                      zh={zh}
+                      variant="compact"
+                    />
 
                     {(item.link_url || item.rsvp_enabled) && (
                       <div className="mt-2.5 flex flex-wrap items-center gap-3">
@@ -276,11 +311,12 @@ export function AnnouncementTopBanner({ announcements }: AnnouncementTopBannerPr
 
   if (!pinned) return null;
 
-  const cat = ANNOUNCEMENT_CATEGORY_META[pinned.category] || ANNOUNCEMENT_CATEGORY_META.notice;
+  const cat = getAnnouncementCategoryDisplay(pinned);
   const displayTitle = zh ? pinned.title_zh || pinned.title : pinned.title || pinned.title_zh;
   const displayLinkLabel =
     (zh ? pinned.link_label_zh || pinned.link_label : pinned.link_label || pinned.link_label_zh) ||
     (zh ? '了解详情' : 'Learn More');
+  const bannerMapLinks = buildMapLinks(pinned.venue_address || '', pinned.venue || '');
 
   const dismiss = () => {
     const next = new Set(dismissedIds);
@@ -306,6 +342,18 @@ export function AnnouncementTopBanner({ announcements }: AnnouncementTopBannerPr
           <span className="font-medium leading-snug text-white">{displayTitle}</span>
           {pinned.event_date && (
             <span className="text-white/85">· {pinned.event_date}</span>
+          )}
+          {bannerMapLinks && (
+            <a
+              href={bannerMapLinks.primaryUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={pinned.venue_address || pinned.venue}
+              className="inline-flex shrink-0 items-center gap-1 text-white/95 underline decoration-white/55 underline-offset-2 hover:decoration-white"
+            >
+              <MapPin className="h-3 w-3" />
+              <span>{pinned.venue || pinned.venue_address}</span>
+            </a>
           )}
           {pinned.rsvp_enabled && (
             <Link

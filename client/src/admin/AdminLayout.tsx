@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
+  Activity,
   AlertTriangle,
   BookOpen,
   ExternalLink,
   FileText,
   FolderOpen,
-  Globe,
-  History,
   Image as ImageIcon,
   KeyRound,
   LayoutDashboard,
@@ -45,11 +44,10 @@ const navItems: Array<{
   { to: '/admin/media', end: false, label: 'Media Library', icon: ImageIcon, group: 'content' },
   { to: '/admin/settings', end: false, label: 'Site Settings', icon: Settings, group: 'ops', adminOnly: true },
   { to: '/admin/security', end: false, label: 'Security', icon: KeyRound, group: 'ops' },
-  { to: '/admin/announcements', end: false, label: 'Announcements', icon: Megaphone, group: 'ops' },
+  { to: '/admin/events-notices', end: false, label: 'Events & Notices', icon: Megaphone, group: 'ops' },
   { to: '/admin/registrations', end: false, label: 'Registrations', icon: UserPlus, group: 'ops', adminOnly: true },
   { to: '/admin/messages', end: false, label: 'Messages', icon: Mail, group: 'ops', adminOnly: true },
-  { to: '/admin/visitors', end: false, label: 'Visitor Log', icon: Globe, group: 'ops', adminOnly: true },
-  { to: '/admin/audit-log', end: false, label: 'Audit Log', icon: History, group: 'ops', adminOnly: true },
+  { to: '/admin/activity', end: false, label: 'Activity & Logs', icon: Activity, group: 'ops', adminOnly: true },
   { to: '/admin/council-access', end: false, label: 'Council Access', icon: ShieldCheck, group: 'ops', adminOnly: true },
   { to: '/admin/docs', end: false, label: 'Admin Docs', icon: BookOpen, group: 'ops', adminOnly: true },
 ];
@@ -77,7 +75,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
   }, []);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+    `flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] font-medium leading-snug transition-colors ${
       isActive
         ? 'bg-[#C42026] text-white'
         : 'text-[#3F3B36] hover:bg-[#EFECE6] hover:text-[#181715]'
@@ -87,50 +85,52 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
     <div className="flex min-h-screen flex-col bg-[#F6F5F2] text-[#181715]">
       <div className="flex min-h-0 flex-1">
         {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-[#E5E0D8] bg-white">
-        <div className="flex flex-col gap-1.5 border-b border-[#EFEBE4] px-4 py-3.5">
+      <aside className="hidden lg:flex w-60 shrink-0 flex-col border-r border-[#E5E0D8] bg-white">
+        <div className="flex flex-col gap-1 border-b border-[#EFEBE4] px-3.5 py-2.5">
           <img
             src="/hawc_banner.png"
             alt="Western Canada Hunan Association"
-            className="h-11 w-auto self-start rounded-md object-contain ring-1 ring-black/10"
+            className="h-9 w-auto self-start rounded-md object-contain ring-1 ring-black/10"
           />
-          <div className="text-[11px] font-medium text-[#7B746B] truncate">
+          <div className="text-[10.5px] font-medium text-[#7B746B] truncate">
             {isAdminRole ? 'HAWC CMS Studio - Admin Panel' : 'HAWC CMS Studio - Editor Panel'}
           </div>
         </div>
 
-        <nav className="space-y-1 p-3">
+        <nav className="space-y-0.5 p-2.5">
           {visibleNavItems.map((item, idx) => {
             const Icon = item.icon;
             return (
               <div key={item.to}>
-                {idx === firstOpsIndex && <div className="my-2.5 border-t border-[#E5E0D8]" />}
+                {idx === firstOpsIndex && <div className="my-1.5 border-t border-[#E5E0D8]" />}
                 <NavLink to={item.to} end={item.end} className={linkClass}>
                   <Icon className="h-4 w-4 shrink-0" />
-                  {item.label}
+                  <span className="truncate">{item.label}</span>
                 </NavLink>
               </div>
             );
           })}
 
-          <div className="my-2.5 border-t border-[#E5E0D8]" />
+          <div className="my-2 border-t border-[#E5E0D8]" />
 
-          <Link
-            to="/"
-            target="_blank"
-            className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#4A4640] hover:bg-[#F6F5F2] hover:text-[#181715]"
-          >
-            <span>View Live Site</span>
-            <ExternalLink className="h-4 w-4" />
-          </Link>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#7B746B] hover:bg-red-50 hover:text-[#C42026] transition-colors cursor-pointer"
-          >
-            <LogOut className="h-4 w-4" />
-            Sign Out
-          </button>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Link
+              to="/"
+              target="_blank"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-[#E5E0D8] bg-[#FAF8F5] px-2 py-1.5 text-[12px] font-medium text-[#4A4640] hover:border-[#181715] hover:text-[#181715] transition-colors whitespace-nowrap"
+            >
+              <span>Live Site</span>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+            </Link>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-[#E5E0D8] bg-white px-2 py-1.5 text-[12px] font-medium text-[#7B746B] hover:border-red-200 hover:bg-red-50 hover:text-[#C42026] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5 shrink-0" />
+              <span>Sign Out</span>
+            </button>
+          </div>
         </nav>
       </aside>
 
@@ -139,18 +139,18 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="fixed inset-0 bg-black/40" onClick={() => setSidebarOpen(false)} />
           <div className="relative flex w-64 flex-col bg-white shadow-xl">
-            <div className="flex h-16 items-center justify-between border-b border-[#EFEBE4] px-4">
+            <div className="flex h-14 items-center justify-between border-b border-[#EFEBE4] px-4">
               <span className="font-semibold text-sm">HunanWeb CMS</span>
               <button type="button" onClick={() => setSidebarOpen(false)} className="p-1.5 cursor-pointer">
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <nav className="overflow-y-auto space-y-1 p-3">
+            <nav className="overflow-y-auto space-y-0.5 p-2.5">
               {visibleNavItems.map((item, idx) => {
                 const Icon = item.icon;
                 return (
                   <div key={item.to}>
-                    {idx === firstOpsIndex && <div className="my-2.5 border-t border-[#E5E0D8]" />}
+                    {idx === firstOpsIndex && <div className="my-1.5 border-t border-[#E5E0D8]" />}
                     <NavLink
                       to={item.to}
                       end={item.end}
@@ -158,28 +158,31 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
                       className={linkClass}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
-                      {item.label}
+                      <span className="truncate">{item.label}</span>
                     </NavLink>
                   </div>
                 );
               })}
-              <div className="my-2.5 border-t border-[#E5E0D8]" />
-              <Link
-                to="/"
-                target="_blank"
-                onClick={() => setSidebarOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#4A4640] hover:bg-[#F6F5F2] hover:text-[#181715]"
-              >
-                <span>View Live Site</span>
-                <ExternalLink className="h-4 w-4" />
-              </Link>
-              <button
-                type="button"
-                onClick={onLogout}
-                className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#C42026] hover:bg-red-50 cursor-pointer"
-              >
-                <LogOut className="h-4 w-4" /> Sign Out
-              </button>
+              <div className="my-2 border-t border-[#E5E0D8]" />
+              <div className="grid grid-cols-2 gap-1.5">
+                <Link
+                  to="/"
+                  target="_blank"
+                  onClick={() => setSidebarOpen(false)}
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-[#E5E0D8] bg-[#FAF8F5] px-2 py-1.5 text-[12px] font-medium text-[#4A4640] hover:border-[#181715] hover:text-[#181715]"
+                >
+                  <span>Live Site</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-[#E5E0D8] bg-white px-2 py-1.5 text-[12px] font-medium text-[#C42026] hover:bg-red-50 cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5 shrink-0" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
             </nav>
           </div>
         </div>

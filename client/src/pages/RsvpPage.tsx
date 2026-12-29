@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, CheckCircle2, Lock, Send, Users } from 'lucide-react';
 import { api, type Announcement } from '../lib/api';
 import { useI18n } from '../lib/i18n';
-import { ANNOUNCEMENT_CATEGORY_META } from '../components/AnnouncementBell';
+import { getAnnouncementCategoryDisplay } from '../components/AnnouncementBell';
+import { VenueMapLink } from '../components/VenueMapLink';
 
 export function RsvpPage() {
   const { id } = useParams();
@@ -109,7 +110,7 @@ export function RsvpPage() {
     );
   }
 
-  const cat = ANNOUNCEMENT_CATEGORY_META[event.category] || ANNOUNCEMENT_CATEGORY_META.event;
+  const cat = getAnnouncementCategoryDisplay(event);
   const displayTitle = zh ? event.title_zh || event.title : event.title || event.title_zh;
   const displayBody = zh ? event.body_zh || event.body : event.body || event.body_zh;
   const isFull = spotsRemaining !== null && spotsRemaining <= 0;
@@ -151,6 +152,13 @@ export function RsvpPage() {
           {displayBody && (
             <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#4A4640]">{displayBody}</p>
           )}
+
+          <VenueMapLink
+            venue={event.venue}
+            venueAddress={event.venue_address}
+            zh={zh}
+            variant="card"
+          />
 
           {/* Live Attendance Counter */}
           <div className="mt-5 flex flex-wrap items-center gap-3 text-xs">

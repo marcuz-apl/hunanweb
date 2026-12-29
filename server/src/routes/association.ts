@@ -167,8 +167,77 @@ function scanDriveTree(absDir: string, relParts: string[]): CouncilDriveNode[] {
   return [...folders, ...files];
 }
 
-type AnnouncementCategory = 'event' | 'training' | 'meeting' | 'notice';
+type AnnouncementCategory = string;
 type AnnouncementAudience = 'public' | 'council';
+
+const ALLOWED_CATEGORY_COLORS = ['crimson', 'indigo', 'amber', 'emerald', 'sky', 'violet', 'stone'] as const;
+type AnnouncementCategoryColor = (typeof ALLOWED_CATEGORY_COLORS)[number];
+
+interface AnnouncementCategoryRow {
+  id: number;
+  slug: string;
+  label_en: string;
+  label_zh: string;
+  color: string;
+  has_venue: number;
+  is_system: number;
+  sort_order: number;
+  created_at: string;
+}
+
+interface AnnouncementCategoryItem {
+  id: number;
+  slug: string;
+  label_en: string;
+  label_zh: string;
+  color: AnnouncementCategoryColor;
+  has_venue: boolean;
+  is_system: boolean;
+  sort_order: number;
+  created_at: string;
+}
+
+function formatAnnouncementCategory(row: AnnouncementCategoryRow): AnnouncementCategoryItem {
+  const color = (ALLOWED_CATEGORY_COLORS as readonly string[]).includes(row.color)
+    ? (row.color as AnnouncementCategoryColor)
+    : 'stone';
+  return {
+    id: Number(row.id),
+    slug: row.slug,
+    label_en: row.label_en,
+    label_zh: row.label_zh,
+    color,
+    has_venue: Boolean(row.has_venue),
+    is_system: Boolean(row.is_system),
+    sort_order: Number(row.sort_order),
+    created_at: row.created_at,
+  };
+}
+
+function listAnnouncementCategories(db: DatabaseSync): AnnouncementCategoryItem[] {
+  const rows = db
+    .prepare('SELECT * FROM announcement_categories ORDER BY sort_order ASC, id ASC')
+    .all() as unknown as AnnouncementCategoryRow[];
+  return rows.map(formatAnnouncementCategory);
+}
+
+function getAnnouncementCategoryMap(db: DatabaseSync): Map<string, AnnouncementCategoryItem> {
+  const map = new Map<string, AnnouncementCategoryItem>();
+  for (const c of listAnnouncementCategories(db)) {
+    map.set(c.slug, c);
+  }
+  return map;
+}
+
+function slugifyAnnouncementCategory(raw: string): string {
+  const base = raw
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return base || `cat-${Date.now().toString(36)}`;
+}
 
 interface AnnouncementRow {
   id: number;
@@ -179,6 +248,8 @@ interface AnnouncementRow {
   body: string;
   body_zh: string;
   event_date: string;
+  venue: string;
+  venue_address: string;
   link_url: string;
   link_label: string;
   link_label_zh: string;
@@ -208,16 +279,27 @@ function getRsvpSummaryMap(db: DatabaseSync): Map<number, { count: number; guest
   return map;
 }
 
-function formatAnnouncement(row: AnnouncementRow, rsvpStats?: { count: number; guests: number }) {
+function formatAnnouncement(
+  row: AnnouncementRow,
+  rsvpStats?: { count: number; guests: number },
+  catMap?: Map<string, AnnouncementCategoryItem>
+) {
+  const catMeta = catMap?.get(row.category);
   return {
     id: Number(row.id),
     category: row.category,
+    category_label_en: catMeta?.label_en || row.category,
+    category_label_zh: catMeta?.label_zh || catMeta?.label_en || row.category,
+    category_color: catMeta?.color || 'stone',
+    category_has_venue: catMeta ? catMeta.has_venue : ['event', 'training', 'meeting'].includes(row.category),
     audience: row.audience,
     title: row.title,
     title_zh: row.title_zh,
     body: row.body,
     body_zh: row.body_zh,
     event_date: row.event_date,
+    venue: row.venue || '',
+    venue_address: row.venue_address || '',
     link_url: row.link_url,
     link_label: row.link_label,
     link_label_zh: row.link_label_zh,
@@ -274,8 +356,8 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
     res.json({ items: rows.map(formatTerm) });
   });
 
-  // Public + Council-aware active announcements for the Header Notifier & Top Banner
-  router.get('/announcements', (req, res) => {
+  // Public + Council-aware active Events & Notices for the Header Notifier & Top Banner
+  router.get('/events-notices', (req, res) => {
     const councilAccess = hasCouncilAccess(db, req);
     const nowIso = new Date().toISOString();
     const audienceClause = councilAccess.authorized ? "audience IN ('public', 'council')" : "audience = 'public'";
@@ -290,14 +372,16 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
       )
       .all(nowIso, nowIso) as unknown as AnnouncementRow[];
     const rsvpMap = getRsvpSummaryMap(db);
+    const catMap = getAnnouncementCategoryMap(db);
     res.json({
-      items: rows.map((r) => formatAnnouncement(r, rsvpMap.get(Number(r.id)))),
+      items: rows.map((r) => formatAnnouncement(r, rsvpMap.get(Number(r.id)), catMap)),
+      categories: listAnnouncementCategories(db),
       councilAuthorized: councilAccess.authorized,
     });
   });
 
   // Public Event RSVP details & sign-up submission
-  router.get('/announcements/:id/rsvp', (req, res) => {
+  router.get('/events-notices/:id/rsvp', (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid event ID' });
@@ -331,8 +415,9 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
     const capacity = Number(row.rsvp_capacity || 0);
     const spotsRemaining = capacity > 0 ? Math.max(0, capacity - attendingGuests) : null;
 
+    const catMap = getAnnouncementCategoryMap(db);
     res.json({
-      event: formatAnnouncement(row, { count: attendingCount, guests: attendingGuests }),
+      event: formatAnnouncement(row, { count: attendingCount, guests: attendingGuests }, catMap),
       expired,
       attendingCount,
       attendingGuests,
@@ -340,7 +425,7 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
     });
   });
 
-  router.post('/announcements/:id/rsvp', (req, res) => {
+  router.post('/events-notices/:id/rsvp', (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid event ID' });
@@ -1274,8 +1359,90 @@ export function createAdminAssociationRouter(
     res.json({ ok: true });
   });
 
-  // --- Announcements / Notifier Manager ---
-  router.get('/announcements', (req: AuthedRequest, res) => {
+  // --- Events & Notices Category Manager ---
+  router.get('/events-notices/categories', (_req, res) => {
+    res.json({ items: listAnnouncementCategories(db) });
+  });
+
+  router.post('/events-notices/categories', requireAdminRole, (req: AuthedRequest, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const labelEn = String(body.label_en || '').trim().slice(0, 60);
+    const labelZh = String(body.label_zh || '').trim().slice(0, 60);
+    if (!labelEn && !labelZh) {
+      res.status(400).json({ error: 'Please provide an English or Chinese category name.' });
+      return;
+    }
+    const rawColor = String(body.color || 'emerald').trim().toLowerCase();
+    const color: AnnouncementCategoryColor = (ALLOWED_CATEGORY_COLORS as readonly string[]).includes(rawColor)
+      ? (rawColor as AnnouncementCategoryColor)
+      : 'emerald';
+    const hasVenue = body.has_venue === false ? 0 : 1;
+    let slug = slugifyAnnouncementCategory(String(body.slug || labelEn || labelZh));
+    const existing = db.prepare('SELECT id FROM announcement_categories WHERE slug = ?').get(slug) as
+      | { id: number }
+      | undefined;
+    if (existing) {
+      res.status(409).json({ error: `A category with slug "${slug}" already exists.` });
+      return;
+    }
+    const maxRow = db.prepare('SELECT COALESCE(MAX(sort_order), 10) AS m FROM announcement_categories').get() as {
+      m: number;
+    };
+    const sortOrder = Number(maxRow?.m || 10) + 1;
+    const now = new Date().toISOString();
+    const info = db
+      .prepare(
+        `INSERT INTO announcement_categories (slug, label_en, label_zh, color, has_venue, is_system, sort_order, created_at)
+         VALUES (?, ?, ?, ?, ?, 0, ?, ?)`
+      )
+      .run(slug, labelEn || labelZh, labelZh || labelEn, color, hasVenue, sortOrder, now);
+    const created = db
+      .prepare('SELECT * FROM announcement_categories WHERE id = ?')
+      .get(Number(info.lastInsertRowid)) as unknown as AnnouncementCategoryRow;
+    logAudit(db, req, {
+      action: 'events_notice_category.create',
+      targetType: 'events_notice_category',
+      targetLabel: `${created.label_en} (${created.slug})`,
+    });
+    res.status(201).json({ item: formatAnnouncementCategory(created) });
+  });
+
+  router.delete('/events-notices/categories/:id', requireAdminRole, (req: AuthedRequest, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid category ID' });
+      return;
+    }
+    const existing = db.prepare('SELECT * FROM announcement_categories WHERE id = ?').get(id) as unknown as
+      | AnnouncementCategoryRow
+      | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Category not found' });
+      return;
+    }
+    if (existing.is_system) {
+      res.status(400).json({ error: 'Built-in categories cannot be deleted.' });
+      return;
+    }
+    db.exec('BEGIN;');
+    try {
+      db.prepare("UPDATE announcements SET category = 'notice' WHERE category = ?").run(existing.slug);
+      db.prepare('DELETE FROM announcement_categories WHERE id = ?').run(id);
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
+    logAudit(db, req, {
+      action: 'events_notice_category.delete',
+      targetType: 'events_notice_category',
+      targetLabel: `${existing.label_en} (${existing.slug})`,
+    });
+    res.json({ ok: true });
+  });
+
+  // --- Events & Notices / Notifier Manager ---
+  router.get('/events-notices', (req: AuthedRequest, res) => {
     const isAdminRole = req.user?.role === 'admin';
     const category = String(req.query.category || '').trim();
     const audience = String(req.query.audience || '').trim();
@@ -1289,14 +1456,16 @@ export function createAdminAssociationRouter(
       where.push('audience = ?');
       params.push(audience);
     }
-    if (category && ['event', 'training', 'meeting', 'notice'].includes(category)) {
+    if (category) {
       where.push('category = ?');
       params.push(category);
     }
     if (q) {
       const like = `%${q}%`;
-      where.push('(title LIKE ? OR title_zh LIKE ? OR body LIKE ? OR body_zh LIKE ? OR event_date LIKE ?)');
-      params.push(like, like, like, like, like);
+      where.push(
+        '(title LIKE ? OR title_zh LIKE ? OR body LIKE ? OR body_zh LIKE ? OR event_date LIKE ? OR venue LIKE ? OR venue_address LIKE ?)'
+      );
+      params.push(like, like, like, like, like, like, like);
     }
 
     const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
@@ -1330,35 +1499,39 @@ export function createAdminAssociationRouter(
     }
 
     const rsvpMap = getRsvpSummaryMap(db);
+    const categories = listAnnouncementCategories(db);
+    const catMap = new Map(categories.map((c) => [c.slug, c]));
     res.json({
-      items: rows.map((r) => formatAnnouncement(r, rsvpMap.get(Number(r.id)))),
+      items: rows.map((r) => formatAnnouncement(r, rsvpMap.get(Number(r.id)), catMap)),
+      categories,
       total: rows.length,
       counts,
     });
   });
 
-  router.post('/announcements', (req: AuthedRequest, res) => {
+  router.post('/events-notices', (req: AuthedRequest, res) => {
     const isAdminRole = req.user?.role === 'admin';
     const body = (req.body || {}) as Record<string, unknown>;
     const title = String(body.title || '').trim();
     const titleZh = String(body.title_zh || '').trim();
     if (!title && !titleZh) {
-      res.status(400).json({ error: 'Please provide an English or Chinese announcement title.' });
+      res.status(400).json({ error: 'Please provide an English or Chinese title.' });
       return;
     }
+    const catMap = getAnnouncementCategoryMap(db);
     const categoryRaw = String(body.category || 'event').trim();
-    const category: AnnouncementCategory = ['event', 'training', 'meeting', 'notice'].includes(categoryRaw)
-      ? (categoryRaw as AnnouncementCategory)
-      : 'event';
+    const category: AnnouncementCategory = catMap.has(categoryRaw) ? categoryRaw : 'event';
     const audienceRaw = String(body.audience || 'public').trim();
     const audience: AnnouncementAudience = audienceRaw === 'council' ? 'council' : 'public';
     if (audience === 'council' && !isAdminRole) {
-      res.status(403).json({ error: 'Only administrators can publish Council Only announcements.' });
+      res.status(403).json({ error: 'Only administrators can publish Council Only entries.' });
       return;
     }
     const bodyText = String(body.body || '').trim();
     const bodyZh = String(body.body_zh || '').trim();
     const eventDate = String(body.event_date || '').trim();
+    const venue = String(body.venue || '').trim().slice(0, 200);
+    const venueAddress = String(body.venue_address || '').trim().slice(0, 300);
     const linkUrl = sanitizeAnnouncementLink(String(body.link_url || ''));
     if (String(body.link_url || '').trim() && !linkUrl) {
       res.status(400).json({ error: 'Link URL must start with /, http://, https://, or mailto:' });
@@ -1377,9 +1550,10 @@ export function createAdminAssociationRouter(
     const info = db
       .prepare(
         `INSERT INTO announcements
-         (category, audience, title, title_zh, body, body_zh, event_date, link_url, link_label, link_label_zh,
+         (category, audience, title, title_zh, body, body_zh, event_date, venue, venue_address,
+          link_url, link_label, link_label_zh,
           is_banner, is_active, rsvp_enabled, rsvp_capacity, starts_at, expires_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         category,
@@ -1389,6 +1563,8 @@ export function createAdminAssociationRouter(
         bodyText,
         bodyZh,
         eventDate,
+        venue,
+        venueAddress,
         linkUrl,
         linkLabel,
         linkLabelZh,
@@ -1410,10 +1586,10 @@ export function createAdminAssociationRouter(
       targetType: 'announcement',
       targetLabel: `${item.title} (${item.audience})`,
     });
-    res.status(201).json({ item: formatAnnouncement(item) });
+    res.status(201).json({ item: formatAnnouncement(item, undefined, catMap) });
   });
 
-  router.patch('/announcements/:id', (req: AuthedRequest, res) => {
+  router.patch('/events-notices/:id', (req: AuthedRequest, res) => {
     const isAdminRole = req.user?.role === 'admin';
     const id = Number(req.params.id);
     const existing = db.prepare('SELECT * FROM announcements WHERE id = ?').get(id) as unknown as
@@ -1428,23 +1604,27 @@ export function createAdminAssociationRouter(
     const title = body.title !== undefined ? String(body.title).trim() : existing.title;
     const titleZh = body.title_zh !== undefined ? String(body.title_zh).trim() : existing.title_zh;
     if (!title && !titleZh) {
-      res.status(400).json({ error: 'Please provide an English or Chinese announcement title.' });
+      res.status(400).json({ error: 'Please provide an English or Chinese title.' });
       return;
     }
 
+    const catMap = getAnnouncementCategoryMap(db);
     const categoryRaw = body.category !== undefined ? String(body.category).trim() : existing.category;
-    const category: AnnouncementCategory = ['event', 'training', 'meeting', 'notice'].includes(categoryRaw)
-      ? (categoryRaw as AnnouncementCategory)
-      : existing.category;
+    const category: AnnouncementCategory = catMap.has(categoryRaw) ? categoryRaw : existing.category;
     const audienceRaw = body.audience !== undefined ? String(body.audience).trim() : existing.audience;
     const audience: AnnouncementAudience = audienceRaw === 'council' ? 'council' : 'public';
     if (!isAdminRole && (existing.audience === 'council' || audience === 'council')) {
-      res.status(403).json({ error: 'Only administrators can modify Council Only announcements.' });
+      res.status(403).json({ error: 'Only administrators can modify Council Only entries.' });
       return;
     }
     const bodyText = body.body !== undefined ? String(body.body).trim() : existing.body;
     const bodyZh = body.body_zh !== undefined ? String(body.body_zh).trim() : existing.body_zh;
     const eventDate = body.event_date !== undefined ? String(body.event_date).trim() : existing.event_date;
+    const venue = body.venue !== undefined ? String(body.venue).trim().slice(0, 200) : existing.venue || '';
+    const venueAddress =
+      body.venue_address !== undefined
+        ? String(body.venue_address).trim().slice(0, 300)
+        : existing.venue_address || '';
     let linkUrl = existing.link_url;
     if (body.link_url !== undefined) {
       const rawLink = String(body.link_url).trim();
@@ -1471,6 +1651,7 @@ export function createAdminAssociationRouter(
     db.prepare(
       `UPDATE announcements
        SET category = ?, audience = ?, title = ?, title_zh = ?, body = ?, body_zh = ?, event_date = ?,
+           venue = ?, venue_address = ?,
            link_url = ?, link_label = ?, link_label_zh = ?, is_banner = ?, is_active = ?,
            rsvp_enabled = ?, rsvp_capacity = ?, starts_at = ?, expires_at = ?, updated_at = ?
        WHERE id = ?`
@@ -1482,6 +1663,8 @@ export function createAdminAssociationRouter(
       bodyText,
       bodyZh,
       eventDate,
+      venue,
+      venueAddress,
       linkUrl,
       linkLabel,
       linkLabelZh,
@@ -1507,15 +1690,19 @@ export function createAdminAssociationRouter(
       targetLabel: `${updated.title} (${updated.audience})`,
     });
     res.json({
-      item: formatAnnouncement(updated, {
-        count: Number(rsvpStats?.cnt || 0),
-        guests: Number(rsvpStats?.total_guests || 0),
-      }),
+      item: formatAnnouncement(
+        updated,
+        {
+          count: Number(rsvpStats?.cnt || 0),
+          guests: Number(rsvpStats?.total_guests || 0),
+        },
+        catMap
+      ),
     });
   });
 
   // --- Admin Event RSVPs Management (admin role only: private attendee contact details) ---
-  router.get('/announcements/:id/rsvps', requireAdminRole, (req, res) => {
+  router.get('/events-notices/:id/rsvps', requireAdminRole, (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid announcement ID' });
@@ -1560,7 +1747,7 @@ export function createAdminAssociationRouter(
     });
   });
 
-  router.get('/announcements/:id/rsvps/export.csv', requireAdminRole, (req, res) => {
+  router.get('/events-notices/:id/rsvps/export.csv', requireAdminRole, (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid announcement ID' });
@@ -1641,7 +1828,7 @@ export function createAdminAssociationRouter(
     res.json({ ok: true });
   });
 
-  router.delete('/announcements/:id', (req: AuthedRequest, res) => {
+  router.delete('/events-notices/:id', (req: AuthedRequest, res) => {
     const isAdminRole = req.user?.role === 'admin';
     const id = Number(req.params.id);
     const existing = db.prepare('SELECT audience FROM announcements WHERE id = ?').get(id) as

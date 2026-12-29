@@ -198,22 +198,38 @@ export function initSchema(db: DatabaseSync): void {
 
     CREATE TABLE IF NOT EXISTS announcements (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      category TEXT NOT NULL CHECK(category IN ('event', 'training', 'meeting', 'notice')) DEFAULT 'event',
+      category TEXT NOT NULL DEFAULT 'event',
       audience TEXT NOT NULL CHECK(audience IN ('public', 'council')) DEFAULT 'public',
       title TEXT NOT NULL,
       title_zh TEXT NOT NULL DEFAULT '',
       body TEXT NOT NULL DEFAULT '',
       body_zh TEXT NOT NULL DEFAULT '',
       event_date TEXT NOT NULL DEFAULT '',
+      venue TEXT NOT NULL DEFAULT '',
+      venue_address TEXT NOT NULL DEFAULT '',
       link_url TEXT NOT NULL DEFAULT '',
       link_label TEXT NOT NULL DEFAULT '',
       link_label_zh TEXT NOT NULL DEFAULT '',
       is_banner INTEGER NOT NULL DEFAULT 0,
       is_active INTEGER NOT NULL DEFAULT 1,
+      rsvp_enabled INTEGER NOT NULL DEFAULT 0,
+      rsvp_capacity INTEGER NOT NULL DEFAULT 0,
       starts_at TEXT NOT NULL DEFAULT '',
       expires_at TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS announcement_categories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      slug TEXT NOT NULL UNIQUE,
+      label_en TEXT NOT NULL,
+      label_zh TEXT NOT NULL DEFAULT '',
+      color TEXT NOT NULL DEFAULT 'stone',
+      has_venue INTEGER NOT NULL DEFAULT 0,
+      is_system INTEGER NOT NULL DEFAULT 0,
+      sort_order INTEGER NOT NULL DEFAULT 50,
+      created_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS visitor_logs (
@@ -279,8 +295,98 @@ export function initSchema(db: DatabaseSync): void {
   ensurePostsPageConfigColumn(db);
   ensureRegistrationsMemberStatusColumn(db);
   ensureAnnouncementsRsvpColumns(db);
+  ensureAnnouncementsVenueAndFlexibleCategory(db);
+  seedDefaultAnnouncementCategories(db);
   ensureEventRsvpsWhatsappColumn(db);
   seedDefaultCouncilTerms(db);
+}
+
+function ensureAnnouncementsVenueAndFlexibleCategory(db: DatabaseSync): void {
+  const cols = new Set(
+    (db.prepare('PRAGMA table_info(announcements)').all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  if (!cols.has('venue')) {
+    db.exec("ALTER TABLE announcements ADD COLUMN venue TEXT NOT NULL DEFAULT ''");
+  }
+  if (!cols.has('venue_address')) {
+    db.exec("ALTER TABLE announcements ADD COLUMN venue_address TEXT NOT NULL DEFAULT ''");
+  }
+
+  // Upgrade legacy announcements table if it still has the hardcoded CHECK(category IN (...)) constraint
+  const ddlRow = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'announcements'")
+    .get() as { sql?: string } | undefined;
+  if (ddlRow?.sql && /CHECK\s*\(\s*category\s+IN/i.test(ddlRow.sql)) {
+    db.exec('PRAGMA foreign_keys = OFF;');
+    db.exec('BEGIN;');
+    try {
+      db.exec(`
+        CREATE TABLE announcements_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          category TEXT NOT NULL DEFAULT 'event',
+          audience TEXT NOT NULL CHECK(audience IN ('public', 'council')) DEFAULT 'public',
+          title TEXT NOT NULL,
+          title_zh TEXT NOT NULL DEFAULT '',
+          body TEXT NOT NULL DEFAULT '',
+          body_zh TEXT NOT NULL DEFAULT '',
+          event_date TEXT NOT NULL DEFAULT '',
+          venue TEXT NOT NULL DEFAULT '',
+          venue_address TEXT NOT NULL DEFAULT '',
+          link_url TEXT NOT NULL DEFAULT '',
+          link_label TEXT NOT NULL DEFAULT '',
+          link_label_zh TEXT NOT NULL DEFAULT '',
+          is_banner INTEGER NOT NULL DEFAULT 0,
+          is_active INTEGER NOT NULL DEFAULT 1,
+          rsvp_enabled INTEGER NOT NULL DEFAULT 0,
+          rsvp_capacity INTEGER NOT NULL DEFAULT 0,
+          starts_at TEXT NOT NULL DEFAULT '',
+          expires_at TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+
+        INSERT INTO announcements_new (
+          id, category, audience, title, title_zh, body, body_zh, event_date,
+          venue, venue_address, link_url, link_label, link_label_zh,
+          is_banner, is_active, rsvp_enabled, rsvp_capacity,
+          starts_at, expires_at, created_at, updated_at
+        )
+        SELECT
+          id, category, audience, title, title_zh, body, body_zh, event_date,
+          COALESCE(venue, ''), COALESCE(venue_address, ''), link_url, link_label, link_label_zh,
+          is_banner, is_active, COALESCE(rsvp_enabled, 0), COALESCE(rsvp_capacity, 0),
+          starts_at, expires_at, created_at, updated_at
+        FROM announcements;
+
+        DROP TABLE announcements;
+        ALTER TABLE announcements_new RENAME TO announcements;
+      `);
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      db.exec('PRAGMA foreign_keys = ON;');
+      throw err;
+    }
+    db.exec('PRAGMA foreign_keys = ON;');
+  }
+}
+
+function seedDefaultAnnouncementCategories(db: DatabaseSync): void {
+  const now = new Date().toISOString();
+  const defaults = [
+    { slug: 'event', label_en: 'Event', label_zh: '社区活动', color: 'crimson', has_venue: 1, sort_order: 1 },
+    { slug: 'training', label_en: 'Training', label_zh: '培训讲座', color: 'indigo', has_venue: 1, sort_order: 2 },
+    { slug: 'meeting', label_en: 'Committee Meeting', label_zh: '理事会会议', color: 'amber', has_venue: 1, sort_order: 3 },
+    { slug: 'notice', label_en: 'Notice', label_zh: '重要通知', color: 'stone', has_venue: 0, sort_order: 4 },
+  ];
+  const stmt = db.prepare(
+    `INSERT OR IGNORE INTO announcement_categories
+     (slug, label_en, label_zh, color, has_venue, is_system, sort_order, created_at)
+     VALUES (?, ?, ?, ?, ?, 1, ?, ?)`
+  );
+  for (const d of defaults) {
+    stmt.run(d.slug, d.label_en, d.label_zh, d.color, d.has_venue, d.sort_order, now);
+  }
 }
 
 function ensureEventRsvpsWhatsappColumn(db: DatabaseSync): void {

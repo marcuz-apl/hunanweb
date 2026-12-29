@@ -459,9 +459,9 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal(mailReset.status, 200);
   });
 
-  it('manages Announcements & Notifier with Public vs Council Only privacy, expiry, and banner flags', async () => {
+  it('manages Events & Notices with Public vs Council Only privacy, expiry, and banner flags', async () => {
     // 1. Reject unsafe javascript: URL
-    const badLink = await fetch(`${baseUrl}/api/admin/announcements`, {
+    const badLink = await fetch(`${baseUrl}/api/admin/events-notices`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({
@@ -473,8 +473,8 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     });
     assert.equal(badLink.status, 400);
 
-    // 2. Create Public Event announcement (banner pinned)
-    const pubCreate = await fetch(`${baseUrl}/api/admin/announcements`, {
+    // 2. Create Public Event entry (banner pinned + Venue/GPS)
+    const pubCreate = await fetch(`${baseUrl}/api/admin/events-notices`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({
@@ -484,16 +484,20 @@ describe('Association modules: Council cards, Member Registrations, and Council 
         title_zh: '2026 夏日烧烤',
         body: 'Bowness Park Picnic Site #2',
         event_date: 'Jul 18, 2026',
+        venue: 'Bowness Park Picnic Site #2',
+        venue_address: '8900 48 Ave NW, Calgary, AB T3B 2V2',
         link_url: '/page/members',
         is_banner: true,
         is_active: true,
       }),
     });
     assert.equal(pubCreate.status, 201);
-    const pubItem = ((await pubCreate.json()) as { item: { id: number } }).item;
+    const pubItem = ((await pubCreate.json()) as { item: { id: number; venue: string; venue_address: string } }).item;
+    assert.equal(pubItem.venue, 'Bowness Park Picnic Site #2');
+    assert.equal(pubItem.venue_address, '8900 48 Ave NW, Calgary, AB T3B 2V2');
 
-    // 3. Create Council Only Committee Meeting announcement
-    const councilCreate = await fetch(`${baseUrl}/api/admin/announcements`, {
+    // 3. Create Council Only Committee Meeting entry
+    const councilCreate = await fetch(`${baseUrl}/api/admin/events-notices`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({
@@ -507,8 +511,8 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal(councilCreate.status, 201);
     const councilItem = ((await councilCreate.json()) as { item: { id: number } }).item;
 
-    // 4. Create an expired announcement (must not appear in public API)
-    const expiredCreate = await fetch(`${baseUrl}/api/admin/announcements`, {
+    // 4. Create an expired entry (must not appear in public API)
+    const expiredCreate = await fetch(`${baseUrl}/api/admin/events-notices`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({
@@ -523,19 +527,21 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     const expiredItem = ((await expiredCreate.json()) as { item: { id: number } }).item;
 
     // 5. Unauthenticated public visitor sees ONLY the active Public Event (not Council Only, not Expired)
-    const anonRes = await fetch(`${baseUrl}/api/public/announcements`);
+    const anonRes = await fetch(`${baseUrl}/api/public/events-notices`);
     assert.equal(anonRes.status, 200);
     const anonData = (await anonRes.json()) as {
-      items: Array<{ id: number; audience: string; is_banner: boolean }>;
+      items: Array<{ id: number; audience: string; is_banner: boolean; venue: string; venue_address: string }>;
       councilAuthorized: boolean;
     };
     assert.equal(anonData.councilAuthorized, false);
     assert.equal(anonData.items.length, 1);
     assert.equal(anonData.items[0].id, pubItem.id);
     assert.equal(anonData.items[0].is_banner, true);
+    assert.equal(anonData.items[0].venue, 'Bowness Park Picnic Site #2');
+    assert.equal(anonData.items[0].venue_address, '8900 48 Ave NW, Calgary, AB T3B 2V2');
 
     // 6. Logged-in Admin sees BOTH Public Event AND Council Only Committee Meeting (still excludes Expired)
-    const authRes = await fetch(`${baseUrl}/api/public/announcements`, {
+    const authRes = await fetch(`${baseUrl}/api/public/events-notices`, {
       headers: { Cookie: adminCookie },
     });
     assert.equal(authRes.status, 200);
@@ -547,21 +553,21 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal(authData.items.length, 2);
     assert.ok(authData.items.some((i) => i.id === councilItem.id));
 
-    // 7. Pause Public announcement -> unauthenticated sees 0
-    const pauseRes = await fetch(`${baseUrl}/api/admin/announcements/${pubItem.id}`, {
+    // 7. Pause Public entry -> unauthenticated sees 0
+    const pauseRes = await fetch(`${baseUrl}/api/admin/events-notices/${pubItem.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({ is_active: false }),
     });
     assert.equal(pauseRes.status, 200);
-    const anonAfterPause = (await (await fetch(`${baseUrl}/api/public/announcements`)).json()) as {
+    const anonAfterPause = (await (await fetch(`${baseUrl}/api/public/events-notices`)).json()) as {
       items: unknown[];
     };
     assert.equal(anonAfterPause.items.length, 0);
 
     // 8. Delete test records
     for (const delId of [pubItem.id, councilItem.id, expiredItem.id]) {
-      const del = await fetch(`${baseUrl}/api/admin/announcements/${delId}`, {
+      const del = await fetch(`${baseUrl}/api/admin/events-notices/${delId}`, {
         method: 'DELETE',
         headers: { Cookie: adminCookie },
       });
@@ -628,15 +634,15 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     });
     assert.equal(edDoc.status, 401);
 
-    // 6. Editor can manage Public announcements, but CANNOT create/see/modify Council Only announcements
-    const edCouncilAttempt = await fetch(`${baseUrl}/api/admin/announcements`, {
+    // 6. Editor can manage Public events/notices, but CANNOT create/see/modify Council Only entries
+    const edCouncilAttempt = await fetch(`${baseUrl}/api/admin/events-notices`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: editorCookie },
       body: JSON.stringify({ category: 'meeting', audience: 'council', title: 'Forbidden Council Note' }),
     });
     assert.equal(edCouncilAttempt.status, 403);
 
-    const adminCouncil = await fetch(`${baseUrl}/api/admin/announcements`, {
+    const adminCouncil = await fetch(`${baseUrl}/api/admin/events-notices`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({ category: 'meeting', audience: 'council', title: 'Private Council Note' }),
@@ -644,7 +650,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal(adminCouncil.status, 201);
     const adminCouncilId = ((await adminCouncil.json()) as { item: { id: number } }).item.id;
 
-    const edPubCreate = await fetch(`${baseUrl}/api/admin/announcements`, {
+    const edPubCreate = await fetch(`${baseUrl}/api/admin/events-notices`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: editorCookie },
       body: JSON.stringify({ category: 'event', audience: 'public', title: 'Editor Public Event' }),
@@ -653,29 +659,29 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     const edPubId = ((await edPubCreate.json()) as { item: { id: number } }).item.id;
 
     const edList = (await (
-      await fetch(`${baseUrl}/api/admin/announcements`, { headers: { Cookie: editorCookie } })
+      await fetch(`${baseUrl}/api/admin/events-notices`, { headers: { Cookie: editorCookie } })
     ).json()) as { items: Array<{ id: number; audience: string }> };
     assert.ok(edList.items.some((i) => i.id === edPubId));
     assert.ok(!edList.items.some((i) => i.id === adminCouncilId));
 
     assert.equal(
-      (await fetch(`${baseUrl}/api/admin/announcements/${adminCouncilId}`, {
+      (await fetch(`${baseUrl}/api/admin/events-notices/${adminCouncilId}`, {
         method: 'DELETE',
         headers: { Cookie: editorCookie },
       })).status,
       403
     );
 
-    // Cleanup announcements
+    // Cleanup entries
     assert.equal(
-      (await fetch(`${baseUrl}/api/admin/announcements/${edPubId}`, {
+      (await fetch(`${baseUrl}/api/admin/events-notices/${edPubId}`, {
         method: 'DELETE',
         headers: { Cookie: editorCookie },
       })).status,
       200
     );
     assert.equal(
-      (await fetch(`${baseUrl}/api/admin/announcements/${adminCouncilId}`, {
+      (await fetch(`${baseUrl}/api/admin/events-notices/${adminCouncilId}`, {
         method: 'DELETE',
         headers: { Cookie: adminCookie },
       })).status,
@@ -870,8 +876,8 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     ).json()) as { topLocations: unknown[] };
     assert.ok(Array.isArray(vList.topLocations));
 
-    // 2. Create an Event Announcement with RSVP enabled and capacity = 5
-    const evCreate = await fetch(`${baseUrl}/api/admin/announcements`, {
+    // 2. Create an Event entry with RSVP enabled and capacity = 5
+    const evCreate = await fetch(`${baseUrl}/api/admin/events-notices`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({
@@ -880,6 +886,8 @@ describe('Association modules: Council cards, Member Registrations, and Council 
         title: '2027 Spring Picnic at Bowness Park',
         title_zh: '2027 春季 Bowness 公园野餐聚会',
         event_date: 'May 18, 2027 · 11:00 AM',
+        venue: 'Bowness Park',
+        venue_address: '51.0972, -114.2185',
         rsvp_enabled: true,
         rsvp_capacity: 5,
         is_active: true,
@@ -891,14 +899,17 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal(ev.rsvp_capacity, 5);
 
     // 3. Public visitor checks RSVP page info & submits 3 guests
-    const rsvpInfo = (await (await fetch(`${baseUrl}/api/public/announcements/${ev.id}/rsvp`)).json()) as {
+    const rsvpInfo = (await (await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/rsvp`)).json()) as {
+      event: { venue: string; venue_address: string };
       attendingGuests: number;
       spotsRemaining: number;
     };
     assert.equal(rsvpInfo.attendingGuests, 0);
     assert.equal(rsvpInfo.spotsRemaining, 5);
+    assert.equal(rsvpInfo.event.venue, 'Bowness Park');
+    assert.equal(rsvpInfo.event.venue_address, '51.0972, -114.2185');
 
-    const sub1 = await fetch(`${baseUrl}/api/public/announcements/${ev.id}/rsvp`, {
+    const sub1 = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/rsvp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -915,7 +926,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal(sub1Data.spotsRemaining, 2);
 
     // 4. Exceeding remaining capacity (requesting 4 when 2 left) returns 409
-    const overBook = await fetch(`${baseUrl}/api/public/announcements/${ev.id}/rsvp`, {
+    const overBook = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/rsvp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: 'Overbooker', guests: 4 }),
@@ -930,18 +941,18 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     });
     const edCookie = (edLogin.headers.get('set-cookie') || '').split(';')[0];
     assert.equal(
-      (await fetch(`${baseUrl}/api/admin/announcements/${ev.id}/rsvps`, { headers: { Cookie: edCookie } })).status,
+      (await fetch(`${baseUrl}/api/admin/events-notices/${ev.id}/rsvps`, { headers: { Cookie: edCookie } })).status,
       403
     );
 
     // 6. Admin views RSVPs, exports CSV, cancels RSVP, and cleans up
     const adminRsvps = (await (
-      await fetch(`${baseUrl}/api/admin/announcements/${ev.id}/rsvps`, { headers: { Cookie: adminCookie } })
+      await fetch(`${baseUrl}/api/admin/events-notices/${ev.id}/rsvps`, { headers: { Cookie: adminCookie } })
     ).json()) as { items: Array<{ id: number; name: string; guests: number }>; summary: { attendingGuests: number } };
     assert.equal(adminRsvps.items.length, 1);
     assert.equal(adminRsvps.summary.attendingGuests, 3);
 
-    const rsvpCsv = await fetch(`${baseUrl}/api/admin/announcements/${ev.id}/rsvps/export.csv`, {
+    const rsvpCsv = await fetch(`${baseUrl}/api/admin/events-notices/${ev.id}/rsvps/export.csv`, {
       headers: { Cookie: adminCookie },
     });
     assert.equal(rsvpCsv.status, 200);
@@ -957,11 +968,135 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     });
     assert.equal(cancelRes.status, 200);
 
-    // Cleanup announcement (cascades event_rsvps)
-    const delEv = await fetch(`${baseUrl}/api/admin/announcements/${ev.id}`, {
+    // Cleanup entry (cascades event_rsvps)
+    const delEv = await fetch(`${baseUrl}/api/admin/events-notices/${ev.id}`, {
       method: 'DELETE',
       headers: { Cookie: adminCookie },
     });
     assert.equal(delEv.status, 200);
+  });
+
+  it('supports custom Events & Notices categories, Venue + GPS fields, and admin-only category RBAC', async () => {
+    // 1. Built-in 4 categories are seeded
+    const catList = (await (
+      await fetch(`${baseUrl}/api/admin/events-notices/categories`, { headers: { Cookie: adminCookie } })
+    ).json()) as { items: Array<{ id: number; slug: string; is_system: boolean; has_venue: boolean }> };
+    assert.equal(catList.items.length, 4);
+    const eventCat = catList.items.find((c) => c.slug === 'event');
+    assert.ok(eventCat && eventCat.is_system && eventCat.has_venue);
+
+    // 2. Editor is blocked (403) from creating custom categories
+    const edLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'editor', password: 'admin-test-password' }),
+    });
+    const edCookie = (edLogin.headers.get('set-cookie') || '').split(';')[0];
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/admin/events-notices/categories`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Cookie: edCookie },
+          body: JSON.stringify({ label_en: 'Forbidden Cat' }),
+        })
+      ).status,
+      403
+    );
+
+    // 3. Admin creates a custom category ("Sports & Recreation") with Venue/GPS enabled
+    const createCat = await fetch(`${baseUrl}/api/admin/events-notices/categories`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        label_en: 'Sports & Recreation',
+        label_zh: '文体活动',
+        color: 'emerald',
+        has_venue: true,
+      }),
+    });
+    assert.equal(createCat.status, 201);
+    const customCat = (
+      (await createCat.json()) as {
+        item: { id: number; slug: string; label_en: string; label_zh: string; color: string; has_venue: boolean };
+      }
+    ).item;
+    assert.equal(customCat.slug, 'sports-recreation');
+    assert.equal(customCat.color, 'emerald');
+    assert.equal(customCat.has_venue, true);
+
+    // 4. Duplicate slug returns 409; deleting built-in category returns 400
+    const dupCat = await fetch(`${baseUrl}/api/admin/events-notices/categories`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ label_en: 'Sports & Recreation' }),
+    });
+    assert.equal(dupCat.status, 409);
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/admin/events-notices/categories/${eventCat!.id}`, {
+          method: 'DELETE',
+          headers: { Cookie: adminCookie },
+        })
+      ).status,
+      400
+    );
+
+    // 5. Create entry using custom category + GPS venue & verify enriched public output
+    const customEntryRes = await fetch(`${baseUrl}/api/admin/events-notices`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        category: customCat.slug,
+        audience: 'public',
+        title: 'Badminton Open Night',
+        title_zh: '羽毛球交流赛',
+        venue: 'Calgary Badminton Center',
+        venue_address: '4215 80 Ave NE, Calgary, AB',
+        is_active: true,
+      }),
+    });
+    assert.equal(customEntryRes.status, 201);
+    const customEntry = (
+      (await customEntryRes.json()) as {
+        item: {
+          id: number;
+          category: string;
+          category_label_en: string;
+          category_label_zh: string;
+          category_color: string;
+          venue: string;
+          venue_address: string;
+        };
+      }
+    ).item;
+    assert.equal(customEntry.category, 'sports-recreation');
+    assert.equal(customEntry.category_label_en, 'Sports & Recreation');
+    assert.equal(customEntry.category_label_zh, '文体活动');
+    assert.equal(customEntry.category_color, 'emerald');
+    assert.equal(customEntry.venue, 'Calgary Badminton Center');
+
+    // 6. Deleting custom category reassigns its entries cleanly to 'notice'
+    const delCat = await fetch(`${baseUrl}/api/admin/events-notices/categories/${customCat.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(delCat.status, 200);
+
+    const afterDelList = (await (
+      await fetch(`${baseUrl}/api/admin/events-notices`, { headers: { Cookie: adminCookie } })
+    ).json()) as { items: Array<{ id: number; category: string }> };
+    const reassigned = afterDelList.items.find((i) => i.id === customEntry.id);
+    assert.equal(reassigned?.category, 'notice');
+
+    // Cleanup entry
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/admin/events-notices/${customEntry.id}`, {
+          method: 'DELETE',
+          headers: { Cookie: adminCookie },
+        })
+      ).status,
+      200
+    );
   });
 });

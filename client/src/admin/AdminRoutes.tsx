@@ -16,8 +16,7 @@ import { RegistrationsAdminPage } from './RegistrationsAdminPage';
 import { MessagesAdminPage } from './MessagesAdminPage';
 import { AnnouncementsAdminPage } from './AnnouncementsAdminPage';
 import { CouncilAccessAdminPage } from './CouncilAccessAdminPage';
-import { VisitorsAdminPage } from './VisitorsAdminPage';
-import { AuditLogPage } from './AuditLogPage';
+import { ActivityLogsPage } from './ActivityLogsPage';
 
 export default function AdminRoutes() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -81,7 +80,8 @@ export default function AdminRoutes() {
             <Route path="pages" element={<PostsListPage type="page" />} />
             <Route path="pages/new" element={<PostEditorPage type="page" />} />
             <Route path="pages/:id/edit" element={<PostEditorPage type="page" />} />
-            <Route path="announcements" element={<AnnouncementsAdminPage isAdmin={isAdminRole} />} />
+            <Route path="events-notices" element={<AnnouncementsAdminPage isAdmin={isAdminRole} />} />
+            <Route path="announcements" element={<Navigate to="/admin/events-notices" replace />} />
             <Route path="media" element={<MediaLibraryPage />} />
             <Route path="taxonomies" element={<TaxonomiesPage />} />
             <Route path="security" element={<SecurityPage user={user} onUserRefresh={refreshUser} />} />
@@ -90,8 +90,9 @@ export default function AdminRoutes() {
                 <Route path="council" element={<CouncilAdminPage />} />
                 <Route path="registrations" element={<RegistrationsAdminPage />} />
                 <Route path="messages" element={<MessagesAdminPage />} />
-                <Route path="visitors" element={<VisitorsAdminPage />} />
-                <Route path="audit-log" element={<AuditLogPage />} />
+                <Route path="activity" element={<ActivityLogsPage />} />
+                <Route path="visitors" element={<Navigate to="/admin/activity?tab=visitors" replace />} />
+                <Route path="audit-log" element={<Navigate to="/admin/activity?tab=audit" replace />} />
                 <Route path="council-access" element={<CouncilAccessAdminPage />} />
                 <Route path="settings" element={<SettingsPage />} />
                 <Route path="docs" element={<AdminDocsPage user={user} />} />

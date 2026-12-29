@@ -146,18 +146,37 @@ export interface MemberRegistration {
   registered_at: string;
 }
 
-export type AnnouncementCategory = 'event' | 'training' | 'meeting' | 'notice';
+export type AnnouncementCategory = string;
+export type AnnouncementCategoryColor = 'crimson' | 'indigo' | 'amber' | 'emerald' | 'sky' | 'violet' | 'stone';
 export type AnnouncementAudience = 'public' | 'council';
+
+export interface AnnouncementCategoryItem {
+  id: number;
+  slug: string;
+  label_en: string;
+  label_zh: string;
+  color: AnnouncementCategoryColor;
+  has_venue: boolean;
+  is_system: boolean;
+  sort_order: number;
+  created_at: string;
+}
 
 export interface Announcement {
   id: number;
   category: AnnouncementCategory;
+  category_label_en?: string;
+  category_label_zh?: string;
+  category_color?: AnnouncementCategoryColor;
+  category_has_venue?: boolean;
   audience: AnnouncementAudience;
   title: string;
   title_zh: string;
   body: string;
   body_zh: string;
   event_date: string;
+  venue?: string;
+  venue_address?: string;
   link_url: string;
   link_label: string;
   link_label_zh: string;
@@ -321,7 +340,9 @@ export const api = {
     }>(`/api/public/pages/${encodeURIComponent(slug)}`),
   getCouncilTerms: () => request<{ items: CouncilTerm[] }>('/api/public/council-terms'),
   getPublicAnnouncements: () =>
-    request<{ items: Announcement[]; councilAuthorized: boolean }>('/api/public/announcements'),
+    request<{ items: Announcement[]; categories?: AnnouncementCategoryItem[]; councilAuthorized: boolean }>(
+      '/api/public/events-notices'
+    ),
   submitRegistration: (payload: Record<string, string>) =>
     request<{ ok: boolean; id: number; registered_at: string }>('/api/public/registrations', {
       method: 'POST',
@@ -722,7 +743,23 @@ export const api = {
       method: 'POST',
     }),
 
-  // Admin Announcements / Notifier
+  // Admin Events & Notices Categories
+  getAdminAnnouncementCategories: () =>
+    request<{ items: AnnouncementCategoryItem[] }>('/api/admin/events-notices/categories'),
+  createAdminAnnouncementCategory: (payload: {
+    label_en: string;
+    label_zh?: string;
+    color?: AnnouncementCategoryColor;
+    has_venue?: boolean;
+  }) =>
+    request<{ item: AnnouncementCategoryItem }>('/api/admin/events-notices/categories', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminAnnouncementCategory: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/events-notices/categories/${id}`, { method: 'DELETE' }),
+
+  // Admin Events & Notices / Notifier
   getAdminAnnouncements: (params?: { category?: string; audience?: string; q?: string }) => {
     const qs = new URLSearchParams();
     if (params?.category) qs.set('category', params.category);
@@ -730,9 +767,10 @@ export const api = {
     if (params?.q) qs.set('q', params.q);
     return request<{
       items: Announcement[];
+      categories: AnnouncementCategoryItem[];
       total: number;
       counts: { all: number; live: number; banner: number; council: number };
-    }>(`/api/admin/announcements?${qs.toString()}`);
+    }>(`/api/admin/events-notices?${qs.toString()}`);
   },
   createAdminAnnouncement: (payload: {
     category: AnnouncementCategory;
@@ -742,6 +780,8 @@ export const api = {
     body?: string;
     body_zh?: string;
     event_date?: string;
+    venue?: string;
+    venue_address?: string;
     link_url?: string;
     link_label?: string;
     link_label_zh?: string;
@@ -752,7 +792,7 @@ export const api = {
     starts_at?: string;
     expires_at?: string;
   }) =>
-    request<{ item: Announcement }>('/api/admin/announcements', {
+    request<{ item: Announcement }>('/api/admin/events-notices', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -766,6 +806,8 @@ export const api = {
       body: string;
       body_zh: string;
       event_date: string;
+      venue: string;
+      venue_address: string;
       link_url: string;
       link_label: string;
       link_label_zh: string;
@@ -777,12 +819,12 @@ export const api = {
       expires_at: string;
     }>
   ) =>
-    request<{ item: Announcement }>(`/api/admin/announcements/${id}`, {
+    request<{ item: Announcement }>(`/api/admin/events-notices/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
   deleteAdminAnnouncement: (id: number) =>
-    request<{ ok: boolean }>(`/api/admin/announcements/${id}`, { method: 'DELETE' }),
+    request<{ ok: boolean }>(`/api/admin/events-notices/${id}`, { method: 'DELETE' }),
 
   // Public & Admin Event RSVPs
   getPublicEventRsvp: (announcementId: number) =>
@@ -792,7 +834,7 @@ export const api = {
       attendingCount: number;
       attendingGuests: number;
       spotsRemaining: number | null;
-    }>(`/api/public/announcements/${announcementId}/rsvp`),
+    }>(`/api/public/events-notices/${announcementId}/rsvp`),
   submitPublicEventRsvp: (
     announcementId: number,
     payload: {
@@ -807,7 +849,7 @@ export const api = {
     }
   ) =>
     request<{ ok: boolean; id: number; attendingGuests: number; spotsRemaining: number | null }>(
-      `/api/public/announcements/${announcementId}/rsvp`,
+      `/api/public/events-notices/${announcementId}/rsvp`,
       {
         method: 'POST',
         body: JSON.stringify(payload),
@@ -822,7 +864,7 @@ export const api = {
         attendingGuests: number;
         cancelledCount: number;
       };
-    }>(`/api/admin/announcements/${announcementId}/rsvps`),
+    }>(`/api/admin/events-notices/${announcementId}/rsvps`),
   updateAdminRsvp: (id: number, payload: { status?: 'attending' | 'cancelled'; guests?: number; note?: string }) =>
     request<{ item: EventRsvpItem }>(`/api/admin/rsvps/${id}`, {
       method: 'PATCH',
