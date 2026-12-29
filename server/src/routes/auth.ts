@@ -23,6 +23,7 @@ import {
   verifyAndConsumeRecoveryCode,
   verifyTotpCode,
 } from '../totp.js';
+import { logAudit } from '../audit.js';
 
 interface FullUserRow {
   id: number;
@@ -86,6 +87,13 @@ export function createAuthRouter(db: DatabaseSync): Router {
     }
 
     const { token } = createSession(db, Number(user.id));
+    logAudit(db, req, {
+      action: 'auth.login',
+      targetType: 'session',
+      targetLabel: user.username,
+      actorUsername: user.username,
+      actorRole: user.role,
+    });
     res.cookie(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
@@ -151,6 +159,13 @@ export function createAuthRouter(db: DatabaseSync): Router {
     deleteMfaChallenge(db, challengeToken);
 
     const { token } = createSession(db, Number(user.id));
+    logAudit(db, req, {
+      action: 'auth.login',
+      targetType: 'session',
+      targetLabel: user.username,
+      actorUsername: user.username,
+      actorRole: user.role,
+    });
     res.cookie(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
@@ -457,6 +472,12 @@ export function createAuthRouter(db: DatabaseSync): Router {
       )
       .run(username, displayName, hashPassword(password), role, mfaRequired ? 1 : 0, now);
 
+    logAudit(db, req, {
+      action: 'security.user_create',
+      targetType: 'user',
+      targetLabel: `${username} (${role})`,
+    });
+
     res.status(201).json({
       account: {
         id: Number(info.lastInsertRowid),
@@ -513,6 +534,11 @@ export function createAuthRouter(db: DatabaseSync): Router {
 
     revokeAllUserSessions(db, targetId);
     db.prepare('DELETE FROM users WHERE id = ?').run(targetId);
+    logAudit(db, req, {
+      action: 'security.user_delete',
+      targetType: 'user',
+      targetLabel: target.username,
+    });
     res.json({ ok: true, username: target.username });
   });
 
@@ -542,6 +568,11 @@ export function createAuthRouter(db: DatabaseSync): Router {
     }
 
     db.prepare('UPDATE users SET mfa_required = ? WHERE id = ?').run(required ? 1 : 0, targetId);
+    logAudit(db, req, {
+      action: 'security.mfa_policy',
+      targetType: 'user',
+      targetLabel: `${target.username} (${required ? 'Force MFA' : 'Optional MFA'})`,
+    });
     res.json({ ok: true, username: target.username, mfa_required: required });
   });
 
@@ -584,6 +615,11 @@ export function createAuthRouter(db: DatabaseSync): Router {
     if (targetId !== req.user!.id) {
       revokeAllUserSessions(db, targetId);
     }
+    logAudit(db, req, {
+      action: 'security.password_reset',
+      targetType: 'user',
+      targetLabel: target.username,
+    });
 
     res.json({ ok: true, username: target.username });
   });
@@ -641,6 +677,11 @@ export function createAuthRouter(db: DatabaseSync): Router {
     } else {
       revokeAllUserSessions(db, targetId);
     }
+    logAudit(db, req, {
+      action: 'security.mfa_revoke',
+      targetType: 'user',
+      targetLabel: target.username,
+    });
 
     res.json({ ok: true, username: target.username });
   });

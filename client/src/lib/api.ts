@@ -773,6 +773,23 @@ export const api = {
     request<{ ok: boolean; deleted: number }>('/api/admin/visitors/zero-stay', { method: 'DELETE' }),
   deleteAdminVisitor: (id: number) =>
     request<{ ok: boolean }>(`/api/admin/visitors/${id}`, { method: 'DELETE' }),
+
+  // Admin Audit Log
+  getAdminAuditLogs: (params?: { q?: string; actor?: string; page?: number; limit?: number }) => {
+    const sp = new URLSearchParams();
+    if (params?.q) sp.set('q', params.q);
+    if (params?.actor) sp.set('actor', params.actor);
+    if (params?.page) sp.set('page', String(params.page));
+    if (params?.limit) sp.set('limit', String(params.limit));
+    return request<{
+      items: AuditLogItem[];
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+      actors: string[];
+    }>(`/api/admin/audit-logs?${sp.toString()}`);
+  },
 };
 
 export interface VisitorLogItem {
@@ -798,6 +815,17 @@ export interface VisitorLogStats {
   uniqueCountries: number;
   uniqueRegions: number;
   avgDurationSeconds: number;
+}
+
+export interface AuditLogItem {
+  id: number;
+  actor_username: string;
+  actor_role: string;
+  action: string;
+  target_type: string;
+  target_label: string;
+  ip_address: string;
+  created_at: string;
 }
 
 export function formatDate(iso: string | undefined): string {

@@ -20,6 +20,7 @@ import {
   saveMailSettings,
   sendMailViaConfiguredProvider,
 } from '../mailer.js';
+import { logAudit } from '../audit.js';
 
 interface CouncilTermRow {
   id: number;
@@ -871,6 +872,11 @@ export function createAdminAssociationRouter(
            payment_method = ?, payment_status = ?, member_status = ?, notes = ?
        WHERE id = ?`
     ).run(membershipId, name, email, phone, wechatId, whatsappId, hometown, paymentMethod, paymentStatus, memberStatus, notes, id);
+    logAudit(db, req, {
+      action: 'registration.update',
+      targetType: 'member',
+      targetLabel: `${membershipId ? `#${membershipId} ` : ''}${name} (${memberStatus}/${paymentStatus})`,
+    });
     res.json({ item: db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(id) });
   });
 
@@ -881,6 +887,11 @@ export function createAdminAssociationRouter(
       res.status(404).json({ error: 'Registration not found' });
       return;
     }
+    logAudit(db, req, {
+      action: 'registration.delete',
+      targetType: 'member',
+      targetLabel: `ID #${id}`,
+    });
     res.json({ ok: true });
   });
 
@@ -921,6 +932,11 @@ export function createAdminAssociationRouter(
         )
         .run(email, memberName, now);
       const row = db.prepare('SELECT * FROM council_access_emails WHERE id = ?').get(Number(info.lastInsertRowid)) as Record<string, unknown>;
+      logAudit(db, req, {
+        action: 'council_access.add',
+        targetType: 'council',
+        targetLabel: email,
+      });
       res.status(201).json({ item: { ...row, is_active: Boolean(row.is_active) } });
     } catch {
       res.status(409).json({ error: 'This email is already in the Council access pool.' });
@@ -964,6 +980,11 @@ export function createAdminAssociationRouter(
     }
     db.prepare('DELETE FROM council_sessions WHERE lower(email) = lower(?)').run(existing.email);
     db.prepare('DELETE FROM council_access_emails WHERE id = ?').run(id);
+    logAudit(db, req, {
+      action: 'council_access.delete',
+      targetType: 'council',
+      targetLabel: existing.email,
+    });
     res.json({ ok: true });
   });
 
@@ -1024,6 +1045,11 @@ export function createAdminAssociationRouter(
       },
       envFilePath
     );
+    logAudit(db, req, {
+      action: 'mail_settings.update',
+      targetType: 'mail',
+      targetLabel: `${settings.provider} → ${settings.mailTo}`,
+    });
     res.json({ settings });
   });
 
@@ -1224,6 +1250,11 @@ export function createAdminAssociationRouter(
     const item = db
       .prepare('SELECT * FROM announcements WHERE id = ?')
       .get(Number(info.lastInsertRowid)) as unknown as AnnouncementRow;
+    logAudit(db, req, {
+      action: 'announcement.create',
+      targetType: 'announcement',
+      targetLabel: `${item.title} (${item.audience})`,
+    });
     res.status(201).json({ item: formatAnnouncement(item) });
   });
 
@@ -1302,6 +1333,11 @@ export function createAdminAssociationRouter(
     );
 
     const updated = db.prepare('SELECT * FROM announcements WHERE id = ?').get(id) as unknown as AnnouncementRow;
+    logAudit(db, req, {
+      action: 'announcement.update',
+      targetType: 'announcement',
+      targetLabel: `${updated.title} (${updated.audience})`,
+    });
     res.json({ item: formatAnnouncement(updated) });
   });
 
@@ -1320,6 +1356,11 @@ export function createAdminAssociationRouter(
       return;
     }
     db.prepare('DELETE FROM announcements WHERE id = ?').run(id);
+    logAudit(db, req, {
+      action: 'announcement.delete',
+      targetType: 'announcement',
+      targetLabel: `ID #${id}`,
+    });
     res.json({ ok: true });
   });
 

@@ -5,6 +5,7 @@ import multer from 'multer';
 import type { DatabaseSync } from 'node:sqlite';
 import { inferMediaKind, inferMimeType, syncMediaFromDisk } from '../seed.js';
 import { generateVideoPosterAsync } from '../coverGenerator.js';
+import { logAudit } from '../audit.js';
 
 const ALLOWED_EXTS = new Set([
   '.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg',
@@ -137,6 +138,11 @@ export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Rout
       created.push(row);
     }
 
+    logAudit(db, req, {
+      action: 'media.upload',
+      targetType: 'media',
+      targetLabel: `${created.length} file${created.length === 1 ? '' : 's'}`,
+    });
     res.status(201).json({ items: created });
   });
 
@@ -189,6 +195,11 @@ export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Rout
     }
 
     db.prepare('DELETE FROM media WHERE id = ?').run(id);
+    logAudit(db, req, {
+      action: 'media.delete',
+      targetType: 'media',
+      targetLabel: existing.file_path,
+    });
     res.json({ ok: true });
   });
 

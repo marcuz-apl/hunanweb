@@ -1,6 +1,11 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import { requireAdminRole } from '../auth.js';
+import { logAudit } from '../audit.js';
 
 const ALLOWED_SETTING_KEYS = new Set([
   'site_name',
@@ -93,7 +98,107 @@ export function createAdminSettingsRouter(db: DatabaseSync): Router {
       if (r.key.startsWith('council_') || r.key.startsWith('mail_')) continue;
       settings[r.key] = r.value;
     }
+    const changedKeys = Object.keys(updates).filter((k) => ALLOWED_SETTING_KEYS.has(k));
+    if (changedKeys.length > 0) {
+      logAudit(db, req, {
+        action: 'settings.update',
+        targetType: 'settings',
+        targetLabel: changedKeys.join(', '),
+      });
+    }
     res.json({ settings });
+  });
+
+  // One-click compacted SQLite database backup (admin role only)
+  router.get('/backup/db', requireAdminRole, (req, res) => {
+    const tmpFile = path.join(os.tmpdir(), `hunanweb-backup-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.db`);
+    const safeTmp = tmpFile.replace(/'/g, "''");
+    try {
+      db.exec(`VACUUM INTO '${safeTmp}'`);
+    } catch (err) {
+      if (fs.existsSync(tmpFile)) {
+        try { fs.unlinkSync(tmpFile); } catch { /* ignore */ }
+      }
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to create database backup' });
+      return;
+    }
+
+    logAudit(db, req, {
+      action: 'backup.download',
+      targetType: 'database',
+      targetLabel: 'hunanweb.db snapshot',
+    });
+
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const downloadName = `hunanweb-backup-${dateStamp}.db`;
+    res.setHeader('Content-Type', 'application/x-sqlite3');
+    res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
+    res.setHeader('Cache-Control', 'no-store');
+
+    const cleanup = () => {
+      try {
+        if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+      } catch {
+        // ignore cleanup error
+      }
+    };
+
+    const stream = fs.createReadStream(tmpFile);
+    stream.on('error', () => {
+      cleanup();
+      if (!res.headersSent) res.status(500).json({ error: 'Failed to stream backup file' });
+    });
+    res.on('close', cleanup);
+    res.on('finish', cleanup);
+    stream.pipe(res);
+  });
+
+  // Admin activity audit log (admin role only)
+  router.get('/audit-logs', requireAdminRole, (req, res) => {
+    const q = String(req.query.q || '').trim();
+    const actor = String(req.query.actor || '').trim();
+    const page = Math.max(1, Number(req.query.page || 1) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit || 15) || 15));
+    const offset = (page - 1) * limit;
+
+    const where: string[] = [];
+    const params: Array<string | number> = [];
+
+    if (actor) {
+      where.push('lower(actor_username) = lower(?)');
+      params.push(actor);
+    }
+    if (q) {
+      const like = `%${q}%`;
+      where.push('(actor_username LIKE ? OR action LIKE ? OR target_type LIKE ? OR target_label LIKE ? OR ip_address LIKE ?)');
+      params.push(like, like, like, like, like);
+    }
+
+    const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+    const total = Number(
+      (db.prepare(`SELECT COUNT(*) AS c FROM audit_logs ${whereSql}`).get(...params) as { c: number }).c
+    );
+    const items = db
+      .prepare(
+        `SELECT * FROM audit_logs ${whereSql}
+         ORDER BY created_at DESC, id DESC
+         LIMIT ? OFFSET ?`
+      )
+      .all(...params, limit, offset);
+    const actors = (
+      db
+        .prepare('SELECT DISTINCT actor_username FROM audit_logs ORDER BY actor_username ASC')
+        .all() as Array<{ actor_username: string }>
+    ).map((r) => r.actor_username);
+
+    res.json({
+      items,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      actors,
+    });
   });
 
   return router;

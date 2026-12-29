@@ -807,4 +807,53 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     });
     assert.equal(delRow.status, 200);
   });
+
+  it('serves /robots.txt, /sitemap.xml, one-click SQLite DB backup, and Admin Audit Log with RBAC', async () => {
+    // 1. /robots.txt disallows /admin & /page/council and points to /sitemap.xml
+    const robotsRes = await fetch(`${baseUrl}/robots.txt`);
+    assert.equal(robotsRes.status, 200);
+    const robotsTxt = await robotsRes.text();
+    assert.ok(robotsTxt.includes('Disallow: /admin'));
+    assert.ok(robotsTxt.includes('Disallow: /page/council'));
+    assert.ok(robotsTxt.includes('Sitemap:'));
+
+    // 2. /sitemap.xml includes public stories & pages and excludes private council page
+    const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
+    assert.equal(sitemapRes.status, 200);
+    const sitemapXml = await sitemapRes.text();
+    assert.ok(sitemapXml.includes('<urlset'));
+    assert.ok(sitemapXml.includes('/post/'));
+    assert.ok(!sitemapXml.includes('/page/council'));
+
+    // 3. Editor role is blocked (403) from DB backup and Audit Log
+    const edLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'editor', password: 'admin-test-password' }),
+    });
+    const edCookie = (edLogin.headers.get('set-cookie') || '').split(';')[0];
+    assert.equal((await fetch(`${baseUrl}/api/admin/backup/db`, { headers: { Cookie: edCookie } })).status, 403);
+    assert.equal((await fetch(`${baseUrl}/api/admin/audit-logs`, { headers: { Cookie: edCookie } })).status, 403);
+
+    // 4. Admin downloads a valid compacted SQLite backup snapshot (.db)
+    const backupRes = await fetch(`${baseUrl}/api/admin/backup/db`, { headers: { Cookie: adminCookie } });
+    assert.equal(backupRes.status, 200);
+    assert.ok((backupRes.headers.get('content-disposition') || '').includes('hunanweb-backup-'));
+    const buf = Buffer.from(await backupRes.arrayBuffer());
+    assert.equal(buf.subarray(0, 16).toString('utf8'), 'SQLite format 3\0');
+
+    // 5. Audit Log captured login + backup.download and supports actor filter + search
+    const auditRes = await fetch(`${baseUrl}/api/admin/audit-logs?actor=admin`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(auditRes.status, 200);
+    const auditData = (await auditRes.json()) as {
+      items: Array<{ actor_username: string; action: string; target_label: string }>;
+      total: number;
+      actors: string[];
+    };
+    assert.ok(auditData.total >= 1);
+    assert.ok(auditData.items.some((i) => i.action === 'backup.download' && i.actor_username === 'admin'));
+    assert.ok(auditData.actors.includes('admin'));
+  });
 });

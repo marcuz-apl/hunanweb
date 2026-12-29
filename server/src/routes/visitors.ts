@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { Router, type Request } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import { requireAdminRole } from '../auth.js';
+import { logAudit } from '../audit.js';
 
 interface GeoInfo {
   country: string;
@@ -402,9 +403,17 @@ export function createAdminVisitorsRouter(db: DatabaseSync): Router {
     });
   });
 
-  router.delete('/visitors/zero-stay', (_req, res) => {
+  router.delete('/visitors/zero-stay', (req, res) => {
     const info = db.prepare('DELETE FROM visitor_logs WHERE duration_seconds <= 0').run();
-    res.json({ ok: true, deleted: Number(info.changes || 0) });
+    const deleted = Number(info.changes || 0);
+    if (deleted > 0) {
+      logAudit(db, req, {
+        action: 'visitors.purge_zero_stay',
+        targetType: 'visitors',
+        targetLabel: `${deleted} record${deleted === 1 ? '' : 's'}`,
+      });
+    }
+    res.json({ ok: true, deleted });
   });
 
   router.delete('/visitors/:id', (req, res) => {

@@ -10,6 +10,7 @@ import {
 } from '../db.js';
 import { sanitizeRichHtml } from '../sanitize.js';
 import { generateAutoCoverAsync } from '../coverGenerator.js';
+import { logAudit } from '../audit.js';
 
 interface AdminPostPayload {
   type?: 'post' | 'page';
@@ -227,6 +228,11 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
       throw err;
     }
 
+    logAudit(db, req, {
+      action: 'page.reorder',
+      targetType: 'page',
+      targetLabel: `${orderedIds.length} pages`,
+    });
     res.json({ ok: true, orderedIds });
   });
 
@@ -356,6 +362,11 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
       }
     }
 
+    logAudit(db, req, {
+      action: `${type}.create`,
+      targetType: type,
+      targetLabel: `#${newId} ${title}`,
+    });
     res.status(201).json({ post: getPostWithTaxonomies(db, newId) });
   });
 
@@ -506,6 +517,11 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
       }
     }
 
+    logAudit(db, req, {
+      action: `${type}.update`,
+      targetType: type,
+      targetLabel: `#${id} ${title}`,
+    });
     res.json({ post: getPostWithTaxonomies(db, id) });
   });
 
@@ -527,6 +543,11 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
       return;
     }
     db.prepare('DELETE FROM posts WHERE id = ?').run(id);
+    logAudit(db, req, {
+      action: `${existing.type}.delete`,
+      targetType: existing.type,
+      targetLabel: `#${id} ${existing.slug}`,
+    });
     res.json({ ok: true });
   });
 

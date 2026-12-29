@@ -12,6 +12,7 @@ import { createAdminTaxonomiesRouter } from './routes/adminTaxonomies.js';
 import { createAdminSettingsRouter } from './routes/adminSettings.js';
 import { createAdminAssociationRouter, createPublicAssociationRouter } from './routes/association.js';
 import { createAdminVisitorsRouter, createPublicVisitorsRouter } from './routes/visitors.js';
+import { createSeoHandlers } from './seo.js';
 
 export interface AppOptions {
   db: DatabaseSync;
@@ -61,10 +62,16 @@ export function createApp({ db, mediaDir, clientDistDir, envFilePath }: AppOptio
   app.use('/api/admin', authGuard, createAdminAssociationRouter(db, mediaDir, envFilePath));
   app.use('/api/admin', authGuard, createAdminVisitorsRouter(db));
 
-  // Built React SPA static files + fallback
+  // Dynamic SEO endpoints (robots.txt + sitemap.xml)
+  const seo = createSeoHandlers(db, clientDistDir);
+  app.get('/robots.txt', seo.robotsTxt);
+  app.get('/sitemap.xml', seo.sitemapXml);
+
+  // Built React SPA static files + dynamic Open Graph fallback
   if (clientDistDir && fs.existsSync(clientDistDir)) {
     app.use(
       express.static(clientDistDir, {
+        index: false,
         maxAge: '1d',
         setHeaders: (res, filePath) => {
           if (filePath.endsWith('index.html')) {
@@ -73,10 +80,7 @@ export function createApp({ db, mediaDir, clientDistDir, envFilePath }: AppOptio
         },
       })
     );
-    app.get(/^(?!\/api\/|\/media\/).*/, (_req, res) => {
-      res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(path.join(clientDistDir, 'index.html'));
-    });
+    app.get(/^(?!\/api\/|\/media\/).*/, seo.spaHtmlFallback);
   }
 
   // Error handler

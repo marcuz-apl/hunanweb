@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Globe, Image as ImageIcon, Mail, RotateCcw, Save } from 'lucide-react';
+import { Database, Download, Globe, Image as ImageIcon, Mail, RotateCcw, Save } from 'lucide-react';
 import { api } from '../lib/api';
 import { MediaPickerModal } from './MediaPickerModal';
 
@@ -7,6 +7,9 @@ export function SettingsPage() {
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
+  const [backingUp, setBackingUp] = useState(false);
+  const [backupMsg, setBackupMsg] = useState('');
+  const [backupErr, setBackupErr] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
 
   useEffect(() => {
@@ -258,6 +261,61 @@ export function SettingsPage() {
           </div>
         </section>
       </form>
+
+      {/* One-Click SQLite Database Backup */}
+      <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="max-w-2xl">
+            <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
+              <Database className="h-5 w-5 text-[#C42026]" />
+              Database Backup
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#6B655D]">
+              Download a safe, compacted single-file SQLite snapshot (<code>VACUUM INTO</code>) of{' '}
+              <code>hunanweb.db</code> directly from your browser — ideal before major updates or Council handovers
+              without needing SSH access.
+            </p>
+            {backupMsg && <p className="mt-2 text-xs font-medium text-emerald-700">{backupMsg}</p>}
+            {backupErr && <p className="mt-2 text-xs font-medium text-red-700">{backupErr}</p>}
+          </div>
+
+          <button
+            type="button"
+            disabled={backingUp}
+            onClick={async () => {
+              setBackingUp(true);
+              setBackupMsg('');
+              setBackupErr('');
+              try {
+                const res = await fetch('/api/admin/backup/db', { credentials: 'include' });
+                if (!res.ok) {
+                  const errBody = await res.json().catch(() => ({ error: 'Backup download failed' }));
+                  throw new Error(errBody.error || `Backup failed (${res.status})`);
+                }
+                const blob = await res.blob();
+                const dateStamp = new Date().toISOString().slice(0, 10);
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `hunanweb-backup-${dateStamp}.db`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                setBackupMsg(`Downloaded hunanweb-backup-${dateStamp}.db (${(blob.size / 1024 / 1024).toFixed(2)} MB).`);
+              } catch (err) {
+                setBackupErr(err instanceof Error ? err.message : 'Backup download failed');
+              } finally {
+                setBackingUp(false);
+              }
+            }}
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#181715] bg-[#181715] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#C42026] hover:border-[#C42026] disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            <Download className="h-4 w-4" />
+            {backingUp ? 'Preparing Snapshot...' : 'Download SQLite Backup (.db)'}
+          </button>
+        </div>
+      </section>
 
       <MediaPickerModal
         open={pickerOpen}

@@ -17,6 +17,7 @@ import { MessagesAdminPage } from './MessagesAdminPage';
 import { AnnouncementsAdminPage } from './AnnouncementsAdminPage';
 import { CouncilAccessAdminPage } from './CouncilAccessAdminPage';
 import { VisitorsAdminPage } from './VisitorsAdminPage';
+import { AuditLogPage } from './AuditLogPage';
 
 export default function AdminRoutes() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -90,6 +91,7 @@ export default function AdminRoutes() {
                 <Route path="registrations" element={<RegistrationsAdminPage />} />
                 <Route path="messages" element={<MessagesAdminPage />} />
                 <Route path="visitors" element={<VisitorsAdminPage />} />
+                <Route path="audit-log" element={<AuditLogPage />} />
                 <Route path="council-access" element={<CouncilAccessAdminPage />} />
                 <Route path="settings" element={<SettingsPage />} />
                 <Route path="docs" element={<AdminDocsPage user={user} />} />
