@@ -297,6 +297,7 @@ export function initSchema(db: DatabaseSync): void {
       description TEXT NOT NULL DEFAULT '',
       description_zh TEXT NOT NULL DEFAULT '',
       allow_multiple INTEGER NOT NULL DEFAULT 0,
+      allow_other INTEGER NOT NULL DEFAULT 0,
       show_results_live INTEGER NOT NULL DEFAULT 1,
       anonymous_council INTEGER NOT NULL DEFAULT 0,
       is_active INTEGER NOT NULL DEFAULT 1,
@@ -342,6 +343,20 @@ export function initSchema(db: DatabaseSync): void {
       used_at TEXT NOT NULL DEFAULT '',
       UNIQUE(poll_id, email)
     );
+
+    CREATE TABLE IF NOT EXISTS poll_other_votes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      poll_id INTEGER NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+      voter_key TEXT NOT NULL,
+      voter_email TEXT NOT NULL DEFAULT '',
+      voter_name TEXT NOT NULL DEFAULT '',
+      other_text TEXT NOT NULL,
+      channel TEXT NOT NULL CHECK(channel IN ('web', 'email', 'post')) DEFAULT 'web',
+      created_at TEXT NOT NULL,
+      UNIQUE(poll_id, voter_key)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_poll_other_votes_poll ON poll_other_votes(poll_id);
   `);
 
   ensureUsersMfaColumns(db);
@@ -352,7 +367,17 @@ export function initSchema(db: DatabaseSync): void {
   ensureAnnouncementsVenueAndFlexibleCategory(db);
   seedDefaultAnnouncementCategories(db);
   ensureEventRsvpsWhatsappColumn(db);
+  ensurePollsOtherColumn(db);
   seedDefaultCouncilTerms(db);
+}
+
+function ensurePollsOtherColumn(db: DatabaseSync): void {
+  const cols = new Set(
+    (db.prepare('PRAGMA table_info(polls)').all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  if (!cols.has('allow_other')) {
+    db.exec('ALTER TABLE polls ADD COLUMN allow_other INTEGER NOT NULL DEFAULT 0');
+  }
 }
 
 function ensureAnnouncementsVenueAndFlexibleCategory(db: DatabaseSync): void {

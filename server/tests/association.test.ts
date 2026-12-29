@@ -1289,4 +1289,112 @@ describe('Association modules: Council cards, Member Registrations, and Council 
       200
     );
   });
+
+  it('supports Other write-in option on Polls (max-2 cap, public privacy, admin review & promote to option)', async () => {
+    // 1. Poll with allow_other=false rejects write-in
+    const noOtherRes = await fetch(`${baseUrl}/api/admin/polls`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        audience: 'public',
+        title: 'Strict Options Only',
+        allow_other: false,
+        options: [{ label: 'A' }, { label: 'B' }],
+      }),
+    });
+    assert.equal(noOtherRes.status, 201);
+    const noOtherPoll = ((await noOtherRes.json()) as { item: { id: number } }).item;
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/public/polls/${noOtherPoll.id}/vote`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ option_ids: [], other_text: 'Custom', voter_token: 'v-strict' }),
+        })
+      ).status,
+      400
+    );
+    await fetch(`${baseUrl}/api/admin/polls/${noOtherPoll.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
+
+    // 2. Poll with allow_multiple=true + allow_other=true
+    const otherPollRes = await fetch(`${baseUrl}/api/admin/polls`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        audience: 'public',
+        title: 'Workshop Topic?',
+        allow_multiple: true,
+        allow_other: true,
+        options: [{ label: 'Tax Planning' }, { label: 'AI Tools' }, { label: 'Gardening' }],
+      }),
+    });
+    assert.equal(otherPollRes.status, 201);
+    const otherPoll = (
+      (await otherPollRes.json()) as { item: { id: number; allow_other: boolean; options: Array<{ id: number }> } }
+    ).item;
+    assert.equal(otherPoll.allow_other, true);
+
+    // 3. 2 preset options + Other write-in = 3 selections -> 400
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/public/polls/${otherPoll.id}/vote`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            option_ids: [otherPoll.options[0].id, otherPoll.options[1].id],
+            other_text: 'Home Renovation',
+            voter_token: 'v-too-many',
+          }),
+        })
+      ).status,
+      400
+    );
+
+    // 4. 1 preset option + Other write-in = 2 selections -> 201, public never sees otherResponses list
+    const voteOtherRes = await fetch(`${baseUrl}/api/public/polls/${otherPoll.id}/vote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        option_ids: [otherPoll.options[0].id],
+        other_text: 'Home Renovation',
+        voter_token: 'v-other-1',
+      }),
+    });
+    assert.equal(voteOtherRes.status, 201);
+    const voteOtherData = (await voteOtherRes.json()) as {
+      poll: { totalVoters: number; otherVotes: number; otherPercent: number; otherResponses?: unknown };
+    };
+    assert.equal(voteOtherData.poll.totalVoters, 1);
+    assert.equal(voteOtherData.poll.otherVotes, 1);
+    assert.equal(voteOtherData.poll.otherPercent, 100);
+    assert.equal(voteOtherData.poll.otherResponses, undefined);
+
+    // 5. Admin sees grouped write-ins and promotes "Home Renovation" to a real option
+    const adminList = (await (
+      await fetch(`${baseUrl}/api/admin/polls`, { headers: { Cookie: adminCookie } })
+    ).json()) as { items: Array<{ id: number; otherResponses?: Array<{ text: string; count: number }> }> };
+    const found = adminList.items.find((p) => p.id === otherPoll.id);
+    assert.equal(found?.otherResponses?.[0].text, 'Home Renovation');
+    assert.equal(found?.otherResponses?.[0].count, 1);
+
+    const promoteRes = await fetch(`${baseUrl}/api/admin/polls/${otherPoll.id}/promote-other`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ text: 'Home Renovation', label_zh: '房屋装修' }),
+    });
+    assert.equal(promoteRes.status, 200);
+    const promoted = (await promoteRes.json()) as {
+      item: {
+        otherVotes: number;
+        options: Array<{ label: string; votes: number }>;
+        otherResponses?: unknown[];
+      };
+    };
+    assert.equal(promoted.item.otherVotes, 0);
+    assert.equal(promoted.item.otherResponses?.length || 0, 0);
+    const newOpt = promoted.item.options.find((o) => o.label === 'Home Renovation');
+    assert.equal(newOpt?.votes, 1);
+
+    await fetch(`${baseUrl}/api/admin/polls/${otherPoll.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
+  });
 });

@@ -55,12 +55,25 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
   │
   └─► v0.7.0 (Fix: Readable Sticky Admin Sidebar/Footer & Zero-Overflow Mobile Admin Responsive Polish)
         │
-        └─► v0.7.1 (Feat: Public & Council-Only Polls, 1-Click Email/WeChat/WhatsApp Ballots & Live Embedded Poll Posts with Countdown)
+        ├─► v0.7.1 (Feat: Public & Council-Only Polls, 1-Click Email/WeChat/WhatsApp Ballots & Live Embedded Poll Posts with Countdown)
+        ├─► v0.7.2 (Feat: Cap Multi-Choice Poll Selections at Maximum 2 Options)
+        └─► v0.7.3 (Feat: Optional "Other" Write-In Poll Option with Aggregated Results & Admin Promote-to-Option)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.7.2 – v0.7.3] — 2026-12-29
+**Feature Release: Max-2 Multi-Choice Poll Cap & Optional "Other" Write-In Option with Admin Promotion**
+- **Type**: `feat` / `docs`
+- **Scope**: `server/src/db.ts`, `server/src/routes/polls.ts`, `server/tests/association.test.ts`, `client/src/lib/api.ts`, `client/src/components/PollWidget.tsx`, `client/src/admin/PollsAdminPage.tsx`, `VERSION`, `CHANGELOG.md`, `docs/RELEASE_NOTES.md`, `README.md`, `docs/ADMIN_GUIDE.md`, `.env.example`
+- **Key Deliverables**:
+  - **Max-2 Multi-Choice Cap (`v0.7.2`)**: Enforced a maximum of 2 choices on multi-choice polls in both `POST /api/public/polls/:id/vote` and `PollWidget.tsx` (disabling unselected options once 2 are picked).
+  - **Single-Row "Other" Write-In Option (`v0.7.3`)**: Added `polls.allow_other` and `poll_other_votes` table (`server/src/db.ts`) with an off-by-default `"Allow an 'Other' write-in"` toggle per poll. Voters see one clean **Other (please specify)** row (max 80 chars, counting toward the max-2 limit) instead of a growing list.
+  - **Public Privacy & Admin Promote-to-Option**: Public poll results display only an aggregated **Other** percentage bar (keeping typed entries private from public pages and WeChat screenshots). Admins review grouped responses inside a collapsible **Write-in responses** panel and can click **Promote to option** (`POST /api/admin/polls/:id/promote-other`) to convert a popular suggestion into an official option and migrate its votes seamlessly.
+
+---
 
 ### [v0.7.1] — 2026-12-29
 **Feature Release: Community & Council-Only Polls, 1-Click Email/WeChat/WhatsApp Ballots & Live Embedded Poll Posts with Countdown**

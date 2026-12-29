@@ -215,6 +215,12 @@ export interface PollOptionItem {
   percent: number | null;
 }
 
+export interface PollOtherResponse {
+  text: string;
+  count: number;
+  voters?: Array<{ email: string; name: string }>;
+}
+
 export interface PollItem {
   id: number;
   audience: AnnouncementAudience;
@@ -223,6 +229,7 @@ export interface PollItem {
   description: string;
   description_zh: string;
   allow_multiple: boolean;
+  allow_other: boolean;
   show_results_live: boolean;
   anonymous_council: boolean;
   is_active: boolean;
@@ -238,6 +245,10 @@ export interface PollItem {
   resultsVisible: boolean;
   hasVoted: boolean;
   votedOptionIds: number[];
+  votedOtherText?: string | null;
+  otherVotes?: number | null;
+  otherPercent?: number | null;
+  otherResponses?: PollOtherResponse[];
   ballotsSent: number;
   ballotsUsed: number;
   ballotInfo?: { email: string; member_name: string; used: boolean } | null;
@@ -934,6 +945,7 @@ export const api = {
     pollId: number,
     payload: {
       option_ids: number[];
+      other_text?: string;
       ballot?: string;
       voter_token?: string;
       channel?: 'web' | 'email' | 'post';
@@ -962,6 +974,7 @@ export const api = {
     description?: string;
     description_zh?: string;
     allow_multiple?: boolean;
+    allow_other?: boolean;
     show_results_live?: boolean;
     anonymous_council?: boolean;
     is_active?: boolean;
@@ -981,6 +994,7 @@ export const api = {
       description: string;
       description_zh: string;
       allow_multiple: boolean;
+      allow_other: boolean;
       show_results_live: boolean;
       anonymous_council: boolean;
       is_active: boolean;
@@ -995,6 +1009,11 @@ export const api = {
     }),
   deleteAdminPoll: (id: number) =>
     request<{ ok: boolean }>(`/api/admin/polls/${id}`, { method: 'DELETE' }),
+  promoteAdminPollOther: (id: number, payload: { text: string; label_zh?: string }) =>
+    request<{ item: PollItem }>(`/api/admin/polls/${id}/promote-other`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   createAdminPollPost: (id: number) =>
     request<{ post: { id: number; slug: string; title: string; status: string }; alreadyExisted: boolean }>(
       `/api/admin/polls/${id}/create-post`,

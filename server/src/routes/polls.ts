@@ -21,6 +21,7 @@ interface PollRow {
   description: string;
   description_zh: string;
   allow_multiple: number;
+  allow_other: number;
   show_results_live: number;
   anonymous_council: number;
   is_active: number;
@@ -108,21 +109,70 @@ function buildPollPayload(
     totalSelections += c;
   }
 
+  const otherCountRow = db
+    .prepare('SELECT COUNT(*) AS cnt FROM poll_other_votes WHERE poll_id = ?')
+    .get(poll.id) as { cnt: number };
+  const otherCount = Number(otherCountRow?.cnt || 0);
+  totalSelections += otherCount;
+
   const voterCountRow = db
-    .prepare('SELECT COUNT(DISTINCT voter_key) AS c FROM poll_votes WHERE poll_id = ?')
-    .get(poll.id) as { c: number };
+    .prepare(
+      `SELECT COUNT(DISTINCT voter_key) AS c FROM (
+         SELECT voter_key FROM poll_votes WHERE poll_id = ?
+         UNION
+         SELECT voter_key FROM poll_other_votes WHERE poll_id = ?
+       )`
+    )
+    .get(poll.id, poll.id) as { c: number };
   const totalVoters = Number(voterCountRow?.c || 0);
 
   let votedOptionIds: number[] = [];
+  let votedOtherText: string | null = null;
   if (opts.voterKey) {
     const myRows = db
       .prepare('SELECT option_id FROM poll_votes WHERE poll_id = ? AND voter_key = ?')
       .all(poll.id, opts.voterKey) as Array<{ option_id: number }>;
     votedOptionIds = myRows.map((r) => Number(r.option_id));
+    const myOther = db
+      .prepare('SELECT other_text FROM poll_other_votes WHERE poll_id = ? AND voter_key = ?')
+      .get(poll.id, opts.voterKey) as { other_text: string } | undefined;
+    if (myOther) votedOtherText = myOther.other_text;
   }
-  const hasVoted = votedOptionIds.length > 0;
+  const hasVoted = votedOptionIds.length > 0 || votedOtherText !== null;
   const closed = isPollClosed(poll);
   const resultsVisible = Boolean(opts.includePrivateResults) || Boolean(poll.show_results_live) || closed;
+
+  let otherResponses: Array<{ text: string; count: number; voters?: Array<{ email: string; name: string }> }> | undefined;
+  if (opts.includePrivateResults) {
+    const rawOthers = db
+      .prepare(
+        `SELECT other_text, voter_email, voter_name
+         FROM poll_other_votes
+         WHERE poll_id = ?
+         ORDER BY created_at ASC, id ASC`
+      )
+      .all(poll.id) as Array<{ other_text: string; voter_email: string; voter_name: string }>;
+    const grouped = new Map<
+      string,
+      { text: string; count: number; voters: Array<{ email: string; name: string }> }
+    >();
+    for (const r of rawOthers) {
+      const clean = r.other_text.trim();
+      const key = clean.toLowerCase();
+      let entry = grouped.get(key);
+      if (!entry) {
+        entry = { text: clean, count: 0, voters: [] };
+        grouped.set(key, entry);
+      }
+      entry.count += 1;
+      if (r.voter_email || r.voter_name) {
+        entry.voters.push({ email: r.voter_email, name: r.voter_name });
+      }
+    }
+    otherResponses = Array.from(grouped.values())
+      .sort((a, b) => b.count - a.count || a.text.localeCompare(b.text))
+      .map((g) => (g.voters.length > 0 ? g : { text: g.text, count: g.count }));
+  }
 
   let linkedPostSlug = '';
   if (poll.linked_post_id) {
@@ -148,6 +198,7 @@ function buildPollPayload(
     description: poll.description,
     description_zh: poll.description_zh,
     allow_multiple: Boolean(poll.allow_multiple),
+    allow_other: Boolean(poll.allow_other),
     show_results_live: Boolean(poll.show_results_live),
     anonymous_council: Boolean(poll.anonymous_council),
     is_active: Boolean(poll.is_active),
@@ -163,6 +214,10 @@ function buildPollPayload(
     resultsVisible,
     hasVoted,
     votedOptionIds,
+    votedOtherText,
+    otherVotes: resultsVisible ? otherCount : null,
+    otherPercent: resultsVisible ? (totalVoters > 0 ? Math.round((otherCount / denom) * 100) : 0) : null,
+    ...(otherResponses !== undefined ? { otherResponses } : {}),
     ballotsSent: Number(ballotRow?.sent || 0),
     ballotsUsed: Number(ballotRow?.used || 0),
     ballotInfo: opts.ballotInfo ?? null,
@@ -324,15 +379,23 @@ export function createPublicPollsRouter(db: DatabaseSync): Router {
     const body = (req.body || {}) as Record<string, unknown>;
     const rawIds = Array.isArray(body.option_ids) ? body.option_ids : [];
     const optionIds = Array.from(new Set(rawIds.map(Number).filter((n) => Number.isInteger(n) && n > 0)));
-    if (optionIds.length === 0) {
+    const otherText = String(body.other_text || '').trim().slice(0, 80);
+
+    if (otherText && !poll.allow_other) {
+      res.status(400).json({ error: 'Custom "Other" write-in responses are not enabled for this poll.' });
+      return;
+    }
+
+    const totalPicked = optionIds.length + (otherText ? 1 : 0);
+    if (totalPicked === 0) {
       res.status(400).json({ error: 'Please select at least one option.' });
       return;
     }
-    if (!poll.allow_multiple && optionIds.length > 1) {
+    if (!poll.allow_multiple && totalPicked > 1) {
       res.status(400).json({ error: 'Only one choice is allowed for this poll.' });
       return;
     }
-    if (poll.allow_multiple && optionIds.length > 2) {
+    if (poll.allow_multiple && totalPicked > 2) {
       res.status(400).json({ error: 'You may select up to 2 choices for this poll.' });
       return;
     }
@@ -402,8 +465,13 @@ export function createPublicPollsRouter(db: DatabaseSync): Router {
 
     const now = new Date().toISOString();
     const existingVote = db
-      .prepare('SELECT id FROM poll_votes WHERE poll_id = ? AND voter_key = ? LIMIT 1')
-      .get(id, voterKey) as { id: number } | undefined;
+      .prepare(
+        `SELECT 1 FROM poll_votes WHERE poll_id = ? AND voter_key = ?
+         UNION ALL
+         SELECT 1 FROM poll_other_votes WHERE poll_id = ? AND voter_key = ?
+         LIMIT 1`
+      )
+      .get(id, voterKey, id, voterKey);
     if (existingVote) {
       res.status(409).json({ error: 'You have already voted in this poll.' });
       return;
@@ -420,6 +488,12 @@ export function createPublicPollsRouter(db: DatabaseSync): Router {
       );
       for (const oid of optionIds) {
         insertStmt.run(id, oid, voterKey, storeEmail, storeName, channel, now);
+      }
+      if (otherText) {
+        db.prepare(
+          `INSERT INTO poll_other_votes (poll_id, voter_key, voter_email, voter_name, other_text, channel, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        ).run(id, voterKey, storeEmail, storeName, otherText, channel, now);
       }
       if (ballot) {
         db.prepare('UPDATE poll_ballots SET used_at = ? WHERE id = ?').run(now, ballot.id);
@@ -532,6 +606,7 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
     const description = String(body.description || '').trim().slice(0, 1000);
     const descriptionZh = String(body.description_zh || '').trim().slice(0, 1000);
     const allowMultiple = body.allow_multiple ? 1 : 0;
+    const allowOther = body.allow_other ? 1 : 0;
     const showResultsLive = body.show_results_live === false ? 0 : 1;
     const anonymousCouncil = body.anonymous_council ? 1 : 0;
     const isActive = body.is_active === false ? 0 : 1;
@@ -545,9 +620,9 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
         .prepare(
           `INSERT INTO polls
            (audience, title, title_zh, description, description_zh,
-            allow_multiple, show_results_live, anonymous_council,
+            allow_multiple, allow_other, show_results_live, anonymous_council,
             is_active, is_closed, expires_at, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`
         )
         .run(
           audience,
@@ -556,6 +631,7 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
           description,
           descriptionZh,
           allowMultiple,
+          allowOther,
           showResultsLive,
           anonymousCouncil,
           isActive,
@@ -612,6 +688,8 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
       body.description_zh !== undefined ? String(body.description_zh).trim().slice(0, 1000) : existing.description_zh;
     const allowMultiple =
       body.allow_multiple !== undefined ? (body.allow_multiple ? 1 : 0) : existing.allow_multiple;
+    const allowOther =
+      body.allow_other !== undefined ? (body.allow_other ? 1 : 0) : Number(existing.allow_other || 0);
     const showResultsLive =
       body.show_results_live !== undefined ? (body.show_results_live ? 1 : 0) : existing.show_results_live;
     const anonymousCouncil =
@@ -626,7 +704,7 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
       db.prepare(
         `UPDATE polls
          SET audience = ?, title = ?, title_zh = ?, description = ?, description_zh = ?,
-             allow_multiple = ?, show_results_live = ?, anonymous_council = ?,
+             allow_multiple = ?, allow_other = ?, show_results_live = ?, anonymous_council = ?,
              is_active = ?, is_closed = ?, expires_at = ?, updated_at = ?
          WHERE id = ?`
       ).run(
@@ -636,6 +714,7 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
         description,
         descriptionZh,
         allowMultiple,
+        allowOther,
         showResultsLive,
         anonymousCouncil,
         isActive,
@@ -1090,6 +1169,84 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
     res.json({ ok: true, email, ballotUrl, shareMessage, whatsappUrl });
   });
 
+  // Promote a popular "Other" write-in response into an official poll option and migrate its votes
+  router.post('/polls/:id/promote-other', (req: AuthedRequest, res) => {
+    const isAdminRole = req.user?.role === 'admin';
+    const id = Number(req.params.id);
+    const poll = db.prepare('SELECT * FROM polls WHERE id = ?').get(id) as unknown as PollRow | undefined;
+    if (!poll) {
+      res.status(404).json({ error: 'Poll not found' });
+      return;
+    }
+    if (!isAdminRole && poll.audience === 'council') {
+      res.status(403).json({ error: 'Only administrators can modify Council Only polls.' });
+      return;
+    }
+    const text = String(req.body?.text || '').trim().slice(0, 160);
+    const labelZh = String(req.body?.label_zh || '').trim().slice(0, 160);
+    if (!text) {
+      res.status(400).json({ error: 'Write-in text is required.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    db.exec('BEGIN;');
+    try {
+      const existingOpt = db
+        .prepare('SELECT id FROM poll_options WHERE poll_id = ? AND lower(trim(label)) = lower(?)')
+        .get(id, text) as { id: number } | undefined;
+
+      let optionId: number;
+      if (existingOpt) {
+        optionId = Number(existingOpt.id);
+      } else {
+        const maxRow = db
+          .prepare('SELECT COALESCE(MAX(sort_order), -1) AS m FROM poll_options WHERE poll_id = ?')
+          .get(id) as { m: number };
+        const info = db
+          .prepare('INSERT INTO poll_options (poll_id, label, label_zh, sort_order) VALUES (?, ?, ?, ?)')
+          .run(id, text, labelZh, Number(maxRow?.m ?? -1) + 1);
+        optionId = Number(info.lastInsertRowid);
+      }
+
+      const matchingOthers = db
+        .prepare(
+          'SELECT id, voter_key, voter_email, voter_name, channel, created_at FROM poll_other_votes WHERE poll_id = ? AND lower(trim(other_text)) = lower(?)'
+        )
+        .all(id, text) as Array<{
+        id: number;
+        voter_key: string;
+        voter_email: string;
+        voter_name: string;
+        channel: string;
+        created_at: string;
+      }>;
+
+      const insVote = db.prepare(
+        `INSERT OR IGNORE INTO poll_votes (poll_id, option_id, voter_key, voter_email, voter_name, channel, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      );
+      const delOther = db.prepare('DELETE FROM poll_other_votes WHERE id = ?');
+      for (const m of matchingOthers) {
+        insVote.run(id, optionId, m.voter_key, m.voter_email, m.voter_name, m.channel, m.created_at);
+        delOther.run(m.id);
+      }
+      db.prepare('UPDATE polls SET updated_at = ? WHERE id = ?').run(now, id);
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
+
+    const updated = db.prepare('SELECT * FROM polls WHERE id = ?').get(id) as unknown as PollRow;
+    logAudit(db, req, {
+      action: 'poll.promote_other',
+      targetType: 'poll',
+      targetLabel: `Poll #${id}: promoted "${text}"`,
+    });
+    res.json({ item: buildPollPayload(db, updated, { includePrivateResults: true }) });
+  });
+
   // Export Poll Results CSV
   router.get('/polls/:id/results.csv', requireAdminRole, (req, res) => {
     const id = Number(req.params.id);
@@ -1103,6 +1260,18 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
       ['Option (EN)', 'Option (ZH)', 'Votes', 'Percent'].map(csvCell).join(','),
       ...payload.options.map((o) => [o.label, o.label_zh, o.votes ?? 0, `${o.percent ?? 0}%`].map(csvCell).join(',')),
     ];
+
+    if (payload.allow_other || (payload.otherVotes ?? 0) > 0) {
+      lines.push(['Other (Write-in)', '其他（自定义）', payload.otherVotes ?? 0, `${payload.otherPercent ?? 0}%`].map(csvCell).join(','));
+    }
+
+    if (payload.otherResponses && payload.otherResponses.length > 0) {
+      lines.push('');
+      lines.push(['Write-in Response', 'Count'].map(csvCell).join(','));
+      for (const w of payload.otherResponses) {
+        lines.push([w.text, w.count].map(csvCell).join(','));
+      }
+    }
 
     if (poll.audience === 'council' && !poll.anonymous_council) {
       const voteRows = db

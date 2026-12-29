@@ -47,6 +47,7 @@ interface PollFormState {
   description: string;
   description_zh: string;
   allow_multiple: boolean;
+  allow_other: boolean;
   show_results_live: boolean;
   anonymous_council: boolean;
   is_active: boolean;
@@ -61,6 +62,7 @@ const EMPTY_POLL_FORM: PollFormState = {
   description: '',
   description_zh: '',
   allow_multiple: false,
+  allow_other: false,
   show_results_live: true,
   anonymous_council: false,
   is_active: true,
@@ -113,6 +115,8 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
   const [emailResult, setEmailResult] = useState('');
   const [emailErr, setEmailErr] = useState('');
   const [creatingPostId, setCreatingPostId] = useState<number | null>(null);
+  const [expandedOthersId, setExpandedOthersId] = useState<number | null>(null);
+  const [promotingKey, setPromotingKey] = useState('');
 
   const load = async () => {
     setLoading(true);
@@ -155,6 +159,7 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
       description: p.description,
       description_zh: p.description_zh,
       allow_multiple: p.allow_multiple,
+      allow_other: Boolean(p.allow_other),
       show_results_live: p.show_results_live,
       anonymous_council: p.anonymous_council,
       is_active: p.is_active,
@@ -211,6 +216,7 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
         description: form.description.trim(),
         description_zh: form.description_zh.trim(),
         allow_multiple: form.allow_multiple,
+        allow_other: form.allow_other,
         show_results_live: form.show_results_live,
         anonymous_council: form.anonymous_council,
         is_active: form.is_active,
@@ -251,6 +257,19 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
       alert(err instanceof Error ? err.message : 'Could not create poll post');
     } finally {
       setCreatingPostId(null);
+    }
+  };
+
+  const handlePromoteOther = async (pollId: number, text: string) => {
+    const key = `${pollId}:${text}`;
+    setPromotingKey(key);
+    try {
+      await api.promoteAdminPollOther(pollId, { text });
+      await load();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Could not promote write-in option');
+    } finally {
+      setPromotingKey('');
     }
   };
 
@@ -439,6 +458,11 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                     <span className="rounded-full bg-[#FAF8F5] px-2.5 py-0.5 text-[11px] font-medium text-[#5E5952] ring-1 ring-[#E6E0D6]">
                       {poll.allow_multiple ? 'Multi-choice (max 2)' : 'Single choice'}
                     </span>
+                    {poll.allow_other && (
+                      <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-medium text-sky-800 ring-1 ring-sky-200/80">
+                        + Other Write-in
+                      </span>
+                    )}
                     {poll.audience === 'council' && poll.anonymous_council && (
                       <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200/80">
                         Anonymous Ballot
@@ -596,7 +620,68 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                     </div>
                   </div>
                 ))}
+                {(poll.allow_other || (poll.otherVotes ?? 0) > 0) && (
+                  <div className="relative overflow-hidden rounded-xl border border-[#EFEBE4] bg-[#FAF8F5] px-3 py-2">
+                    <div
+                      className="absolute inset-y-0 left-0 bg-sky-500/15 transition-all"
+                      style={{ width: `${Math.min(100, Math.max(0, poll.otherPercent ?? 0))}%` }}
+                    />
+                    <div className="relative flex items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-[#181715] truncate">Other (Write-in) / 其他</span>
+                      <span className="shrink-0 font-semibold text-[#181715] tabular-nums">
+                        {poll.otherVotes ?? 0} ({poll.otherPercent ?? 0}%)
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {/* Collapsible Admin-Only Write-in Responses */}
+              {poll.otherResponses && poll.otherResponses.length > 0 && (
+                <div className="rounded-xl border border-[#EAE4DC] bg-[#FAF8F5]/70 px-3.5 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedOthersId((cur) => (cur === poll.id ? null : poll.id))}
+                    className="flex w-full items-center justify-between text-xs font-semibold text-[#181715] cursor-pointer"
+                  >
+                    <span>
+                      Write-in responses ({poll.otherResponses.reduce((a, b) => a + b.count, 0)})
+                    </span>
+                    <span className="text-[11px] font-medium text-[#C42026]">
+                      {expandedOthersId === poll.id ? 'Hide' : 'Review & Promote'}
+                    </span>
+                  </button>
+
+                  {expandedOthersId === poll.id && (
+                    <div className="mt-2.5 divide-y divide-[#ECE6DD] border-t border-[#E6E0D6] pt-2 space-y-1.5">
+                      {poll.otherResponses.map((r) => {
+                        const key = `${poll.id}:${r.text}`;
+                        return (
+                          <div key={r.text} className="flex flex-wrap items-center justify-between gap-2 pt-1.5 text-xs">
+                            <div className="min-w-0 flex-1">
+                              <span className="font-medium text-[#181715]">“{r.text}”</span>
+                              <span className="ml-2 text-[#6B655D] tabular-nums">({r.count})</span>
+                              {r.voters && r.voters.length > 0 && (
+                                <span className="ml-2 text-[11px] text-[#8A8379]">
+                                  — {r.voters.map((v) => v.name || v.email).join(', ')}
+                                </span>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              disabled={promotingKey === key}
+                              onClick={() => handlePromoteOther(poll.id, r.text)}
+                              className="shrink-0 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#181715] hover:border-[#C42026] hover:text-[#C42026] disabled:opacity-60 cursor-pointer"
+                            >
+                              {promotingKey === key ? 'Promoting...' : 'Promote to option'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           ))
         )}
@@ -770,6 +855,15 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                     className="h-4 w-4 accent-[#C42026]"
                   />
                   Allow multiple choices (max 2)
+                </label>
+                <label className="flex items-center gap-2 font-medium text-[#181715] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.allow_other}
+                    onChange={(e) => setForm({ ...form, allow_other: e.target.checked })}
+                    className="h-4 w-4 accent-[#C42026]"
+                  />
+                  Allow an &ldquo;Other&rdquo; write-in
                 </label>
                 <label className="flex items-center gap-2 font-medium text-[#181715] cursor-pointer">
                   <input

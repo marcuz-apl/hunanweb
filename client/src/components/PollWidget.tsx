@@ -82,6 +82,8 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
   const [requiresCouncil, setRequiresCouncil] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [otherSelected, setOtherSelected] = useState(false);
+  const [otherText, setOtherText] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [voteErr, setVoteErr] = useState('');
   const [justVoted, setJustVoted] = useState(false);
@@ -153,25 +155,53 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
     if (poll.allow_multiple) {
       setSelectedIds((prev) => {
         if (prev.includes(optId)) return prev.filter((x) => x !== optId);
-        if (prev.length >= 2) {
+        const total = prev.length + (otherSelected ? 1 : 0);
+        if (total >= 2) {
           setVoteErr(zh ? '最多可选择 2 项。' : 'You can select up to 2 choices.');
           return prev;
         }
         return [...prev, optId];
       });
     } else {
+      setOtherSelected(false);
       setSelectedIds([optId]);
+    }
+  };
+
+  const toggleOther = () => {
+    if (!poll || poll.is_closed || poll.hasVoted || !poll.allow_other) return;
+    setVoteErr('');
+    if (poll.allow_multiple) {
+      if (otherSelected) {
+        setOtherSelected(false);
+      } else {
+        if (selectedIds.length >= 2) {
+          setVoteErr(zh ? '最多可选择 2 项。' : 'You can select up to 2 choices.');
+          return;
+        }
+        setOtherSelected(true);
+      }
+    } else {
+      setSelectedIds([]);
+      setOtherSelected((prev) => !prev);
     }
   };
 
   const handleVote = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!poll || selectedIds.length === 0) return;
+    if (!poll) return;
+    const cleanOther = otherSelected ? otherText.trim().slice(0, 80) : '';
+    if (otherSelected && !cleanOther) {
+      setVoteErr(zh ? '请填写“其他”选项内容。' : 'Please enter your custom "Other" option.');
+      return;
+    }
+    if (selectedIds.length === 0 && !cleanOther) return;
     setSubmitting(true);
     setVoteErr('');
     try {
       const res = await api.votePublicPoll(poll.id, {
         option_ids: selectedIds,
+        ...(cleanOther ? { other_text: cleanOther } : {}),
         ballot: ballotToken || undefined,
         voter_token: ballotToken ? undefined : voterToken,
         channel: ballotToken ? 'email' : embedded ? 'post' : 'web',
@@ -382,7 +412,9 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
               );
             }
 
-            const maxReached = Boolean(poll.allow_multiple && !isSelected && selectedIds.length >= 2);
+            const maxReached = Boolean(
+              poll.allow_multiple && !isSelected && selectedIds.length + (otherSelected ? 1 : 0) >= 2
+            );
 
             return (
               <button
@@ -420,6 +452,98 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
               </button>
             );
           })}
+
+          {/* Single aggregated "Other" row in results */}
+          {showResults && (poll.allow_other || (poll.otherVotes ?? 0) > 0) && (
+            <div
+              className={`relative overflow-hidden rounded-xl border p-3.5 transition-colors ${
+                poll.votedOtherText ? 'border-[#C42026]/60 bg-[#FDF2F2]/40' : 'border-[#EAE4DC] bg-[#FAF8F5]/60'
+              }`}
+            >
+              <div
+                className={`absolute inset-y-0 left-0 transition-all duration-500 ${
+                  poll.votedOtherText ? 'bg-[#C42026]/15' : 'bg-[#E6DFD3]/60'
+                }`}
+                style={{ width: `${Math.min(100, Math.max(0, poll.otherPercent ?? 0))}%` }}
+              />
+              <div className="relative flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  {poll.votedOtherText && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#C42026]" />}
+                  <span className="text-sm font-medium text-[#181715]">
+                    {zh ? '其他（自定义）' : 'Other'}
+                    {poll.votedOtherText && (
+                      <span className="ml-2 text-xs font-normal text-[#5E5952]">
+                        ({zh ? `您的建议：${poll.votedOtherText}` : `Your entry: ${poll.votedOtherText}`})
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <div className="shrink-0 text-right tabular-nums">
+                  <span className="text-sm font-semibold text-[#181715]">{poll.otherPercent ?? 0}%</span>
+                  <span className="ml-1.5 text-xs text-[#6B655D]">({poll.otherVotes ?? 0})</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Single "Other (please specify)" option during voting */}
+          {!showResults && poll.allow_other && (
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={!canVote || Boolean(poll.allow_multiple && !otherSelected && selectedIds.length >= 2)}
+                onClick={toggleOther}
+                className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+                  !canVote || Boolean(poll.allow_multiple && !otherSelected && selectedIds.length >= 2)
+                    ? 'border-[#EAE4DC] bg-[#FAF8F5] opacity-65 cursor-not-allowed'
+                    : otherSelected || poll.votedOtherText
+                      ? 'border-[#C42026] bg-[#FDF2F2] ring-1 ring-[#C42026] cursor-pointer'
+                      : 'border-[#E2DCD2] bg-white hover:border-[#181715] hover:bg-[#FAF8F5] cursor-pointer'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center border transition-colors ${
+                      poll.allow_multiple ? 'rounded' : 'rounded-full'
+                    } ${
+                      otherSelected || poll.votedOtherText
+                        ? 'border-[#C42026] bg-[#C42026] text-white'
+                        : 'border-[#C4BCB0] bg-white'
+                    }`}
+                  >
+                    {(otherSelected || poll.votedOtherText) && <Check className="h-3 w-3 stroke-[3]" />}
+                  </span>
+                  <span className="text-sm font-medium text-[#181715]">
+                    {zh ? '其他（请注明）' : 'Other (please specify)'}
+                  </span>
+                </div>
+                {poll.votedOtherText && (
+                  <span className="shrink-0 rounded-full bg-[#C42026]/10 px-2 py-0.5 text-[10px] font-semibold text-[#B41E24]">
+                    {zh ? '已选' : 'Your vote'}
+                  </span>
+                )}
+              </button>
+
+              {canVote && otherSelected && (
+                <div className="pl-7">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={otherText}
+                      onChange={(e) => {
+                        setVoteErr('');
+                        setOtherText(e.target.value);
+                      }}
+                      placeholder={zh ? '请输入您的选项（最多 80 字）...' : 'Type your option (max 80 chars)...'}
+                      className="flex-1 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                    />
+                    <span className="shrink-0 text-[11px] text-[#8A8379] tabular-nums">{otherText.length}/80</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {poll.hasVoted && !poll.resultsVisible && (
@@ -445,7 +569,7 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
           {canVote && (
             <button
               type="submit"
-              disabled={submitting || selectedIds.length === 0}
+              disabled={submitting || (selectedIds.length === 0 && !(otherSelected && otherText.trim()))}
               className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-5 py-2 text-xs font-semibold text-white hover:bg-[#9E181D] disabled:opacity-50 transition-colors cursor-pointer"
             >
               <Vote className="h-3.5 w-3.5" />
