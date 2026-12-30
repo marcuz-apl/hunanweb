@@ -1014,10 +1014,21 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  createAdminPollPost: (id: number) =>
+  createAdminPollPost: (
+    id: number,
+    payload?: {
+      title?: string;
+      intro?: string;
+      featured_image?: string;
+      is_featured?: boolean;
+    }
+  ) =>
     request<{ post: { id: number; slug: string; title: string; status: string }; alreadyExisted: boolean }>(
       `/api/admin/polls/${id}/create-post`,
-      { method: 'POST' }
+      {
+        method: 'POST',
+        body: JSON.stringify(payload || {}),
+      }
     ),
   sendAdminPollBallots: (
     id: number,

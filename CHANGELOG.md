@@ -57,12 +57,23 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
         │
         ├─► v0.7.1 (Feat: Public & Council-Only Polls, 1-Click Email/WeChat/WhatsApp Ballots & Live Embedded Poll Posts with Countdown)
         ├─► v0.7.2 (Feat: Cap Multi-Choice Poll Selections at Maximum 2 Options)
-        └─► v0.7.3 (Feat: Optional "Other" Write-In Poll Option with Aggregated Results & Admin Promote-to-Option)
+        ├─► v0.7.3 (Feat: Optional "Other" Write-In Poll Option with Aggregated Results & Admin Promote-to-Option)
+        └─► v0.7.4 (Feat: Attach Picture & Pin-as-Featured When Publishing Poll as Post)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.7.4] — 2026-12-30
+**Feature Release: Attach Photo & Pin-as-Featured When Publishing a Poll as a Community Post**
+- **Type**: `feat` / `docs`
+- **Scope**: `server/src/routes/polls.ts`, `server/tests/association.test.ts`, `client/src/lib/api.ts`, `client/src/admin/PollsAdminPage.tsx`, `VERSION`, `CHANGELOG.md`, `docs/RELEASE_NOTES.md`, `README.md`, `docs/ADMIN_GUIDE.md`, `.env.example`
+- **Key Deliverables**:
+  - **Publish Poll as Community Post Modal (`PollsAdminPage.tsx`, `polls.ts`)**: Upgraded **Create Post** into a quick publishing modal where admins can customize the post title and intro, attach an optional **Featured Picture** (via direct **Upload Photo** or **Choose from Library**), and toggle **Pin as #1 Featured Story on Landing Page** (`is_featured`, checked by default) so new Poll Posts jump straight to the Landing Page spotlight.
+  - **Direct `Edit Post` Shortcut**: Polls with an existing linked post now show **Edit Post** beside **Live Post** so admins can swap or add photos in the full post editor anytime.
+
+---
 
 ### [v0.7.2 – v0.7.3] — 2026-12-29
 **Feature Release: Max-2 Multi-Choice Poll Cap & Optional "Other" Write-In Option with Admin Promotion**

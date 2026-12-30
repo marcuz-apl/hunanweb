@@ -827,7 +827,17 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
       }
     }
 
-    const postTitle = poll.title_zh && poll.title_zh !== poll.title ? `${poll.title} · ${poll.title_zh}` : poll.title;
+    const body = (req.body || {}) as Record<string, unknown>;
+    const customTitle = String(body.title || '').trim().slice(0, 220);
+    const customIntro = String(body.intro || '').trim().slice(0, 2000);
+    const rawImg = String(body.featured_image || '').trim();
+    const featuredImage =
+      rawImg.startsWith('/media/') || /^https?:\/\//i.test(rawImg) ? rawImg.slice(0, 500) : '';
+    const isFeatured = body.is_featured ? 1 : 0;
+
+    const postTitle =
+      customTitle ||
+      (poll.title_zh && poll.title_zh !== poll.title ? `${poll.title} · ${poll.title_zh}` : poll.title);
     const baseSlug = `poll-${poll.id}-${poll.title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -838,20 +848,26 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
     if (collision) slug = `${slug}-${Date.now().toString(36)}`;
 
     const introParts: string[] = [];
-    if (poll.description) introParts.push(`<p>${escapeHtml(poll.description)}</p>`);
-    if (poll.description_zh) introParts.push(`<p>${escapeHtml(poll.description_zh)}</p>`);
-    if (introParts.length === 0) {
-      introParts.push(
-        '<p>Cast your vote below and follow live community poll results in real time. 欢迎在下方参与投票并查看实时统计结果。</p>'
-      );
+    if (customIntro) {
+      introParts.push(`<p>${escapeHtml(customIntro)}</p>`);
+    } else {
+      if (poll.description) introParts.push(`<p>${escapeHtml(poll.description)}</p>`);
+      if (poll.description_zh) introParts.push(`<p>${escapeHtml(poll.description_zh)}</p>`);
+      if (introParts.length === 0) {
+        introParts.push(
+          '<p>Cast your vote below and follow live community poll results in real time. 欢迎在下方参与投票并查看实时统计结果。</p>'
+        );
+      }
     }
     introParts.push(`<p>[[poll:${poll.id}]]</p>`);
     const contentHtml = introParts.join('\n');
-    const plainText = [poll.title, poll.title_zh, poll.description, poll.description_zh].filter(Boolean).join('\n');
-    const excerpt = (poll.description || poll.description_zh || 'Live community poll — cast your vote and view real-time results.').slice(
-      0,
-      200
-    );
+    const plainText = [postTitle, customIntro, poll.description, poll.description_zh].filter(Boolean).join('\n');
+    const excerpt = (
+      customIntro ||
+      poll.description ||
+      poll.description_zh ||
+      'Live community poll — cast your vote and view real-time results.'
+    ).slice(0, 200);
     const now = new Date().toISOString();
 
     const info = db
@@ -859,23 +875,25 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
         `INSERT INTO posts
          (type, slug, title, excerpt, content_html, plain_text, status, featured_image, cover_image,
           author_name, published_at, updated_at, original_url, is_featured, reading_minutes)
-         VALUES ('post', ?, ?, ?, ?, ?, 'published', '', '', 'Western Canada Hunan Association', ?, ?, '', 0, 1)`
+         VALUES ('post', ?, ?, ?, ?, ?, 'published', ?, ?, 'Western Canada Hunan Association', ?, ?, '', ?, 1)`
       )
-      .run(slug, postTitle, excerpt, contentHtml, plainText, now, now);
+      .run(slug, postTitle, excerpt, contentHtml, plainText, featuredImage, featuredImage, now, now, isFeatured);
     const postId = Number(info.lastInsertRowid);
 
-    const coverUrl = writeEditorialCoverSvg(
-      {
-        postId,
-        title: postTitle,
-        excerpt,
-        contentHtml,
-        publishedAt: now,
-        categoryLabel: 'COMMUNITY POLL',
-      },
-      mediaDir
-    );
-    db.prepare('UPDATE posts SET cover_image = ? WHERE id = ?').run(coverUrl, postId);
+    if (!featuredImage) {
+      const coverUrl = writeEditorialCoverSvg(
+        {
+          postId,
+          title: postTitle,
+          excerpt,
+          contentHtml,
+          publishedAt: now,
+          categoryLabel: 'COMMUNITY POLL',
+        },
+        mediaDir
+      );
+      db.prepare('UPDATE posts SET cover_image = ? WHERE id = ?').run(coverUrl, postId);
+    }
     db.prepare('UPDATE polls SET linked_post_id = ?, updated_at = ? WHERE id = ?').run(postId, now, poll.id);
 
     logAudit(db, req, {

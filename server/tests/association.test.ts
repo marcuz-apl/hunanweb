@@ -1195,15 +1195,21 @@ describe('Association modules: Council cards, Member Registrations, and Council 
 
     const postCreateRes = await fetch(`${baseUrl}/api/admin/polls/${pubPoll.id}/create-post`, {
       method: 'POST',
-      headers: { Cookie: adminCookie },
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        featured_image: '/media/images/covers/custom-poll-pic.jpg',
+        is_featured: true,
+      }),
     });
     assert.equal(postCreateRes.status, 201);
     const linkedPost = ((await postCreateRes.json()) as { post: { id: number; slug: string } }).post;
     const fetchedPost = (await (await fetch(`${baseUrl}/api/public/posts/${linkedPost.id}`)).json()) as {
-      post: { content_html: string; cover_image: string };
+      post: { content_html: string; cover_image: string; featured_image: string; is_featured: boolean };
     };
     assert.ok(fetchedPost.post.content_html.includes(`[[poll:${pubPoll.id}]]`));
-    assert.ok(fetchedPost.post.cover_image.includes('/media/images/covers/'));
+    assert.equal(fetchedPost.post.featured_image, '/media/images/covers/custom-poll-pic.jpg');
+    assert.equal(fetchedPost.post.cover_image, '/media/images/covers/custom-poll-pic.jpg');
+    assert.equal(fetchedPost.post.is_featured, true);
 
     // 5. Council-Only Private Poll: anonymous blocked (401), personal WeChat/WhatsApp ballot authenticates & casts 1 vote
     const councilPollRes = await fetch(`${baseUrl}/api/admin/polls`, {

@@ -1,6 +1,6 @@
 # Western Canada Hunan Association (`hunanweb`)
 
-> **Current Release:** `v0.7.3` · **Repository:** Private · [Changelog](./CHANGELOG.md) · [Release Notes](./docs/RELEASE_NOTES.md) · [Admin Operations Handbook](./docs/ADMIN_GUIDE.md)
+> **Current Release:** `v0.7.4` · **Repository:** Private · [Changelog](./CHANGELOG.md) · [Release Notes](./docs/RELEASE_NOTES.md) · [Admin Operations Handbook](./docs/ADMIN_GUIDE.md)
 
 Modern bilingual full-stack revival of **Western Canada Hunan Association (加西湖南同乡会)** — migrated from `hunanweb.wordpress.com` into a self-contained **React + TypeScript + Tailwind CSS + Express + SQLite3** community portal and CMS Admin Panel.
 
@@ -60,7 +60,7 @@ docker compose up -d --build
 
 # Build & push from WSL for Synology NAS (classic manifest, Synology-compatible)
 docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
-  -t <your-registry>/hunanweb:v0.7.3 -t <your-registry>/hunanweb:latest --push .
+  -t <your-registry>/hunanweb:v0.7.4 -t <your-registry>/hunanweb:latest --push .
 
 # On Synology NAS: copy docker-compose.synology.yml -> docker-compose.yml, .env, data/, media/
 docker-compose pull && docker-compose up -d

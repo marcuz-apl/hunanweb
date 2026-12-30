@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FilePlus2,
   Globe,
+  Image as ImageIcon,
   Lock,
   Mail,
   MessageCircle,
@@ -20,7 +21,9 @@ import {
   QrCode,
   Send,
   Share2,
+  Star,
   Trash2,
+  Upload,
   Users,
   Vote,
   X,
@@ -31,6 +34,7 @@ import {
   type AnnouncementAudience,
   type CouncilBallotStatus,
   type MailProvider,
+  type MediaItem,
   type PollItem,
 } from '../lib/api';
 
@@ -117,6 +121,17 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
   const [creatingPostId, setCreatingPostId] = useState<number | null>(null);
   const [expandedOthersId, setExpandedOthersId] = useState<number | null>(null);
   const [promotingKey, setPromotingKey] = useState('');
+
+  // Publish Poll as Post modal (with optional image upload / Media Library picker + Pin Featured)
+  const [postModalPoll, setPostModalPoll] = useState<PollItem | null>(null);
+  const [postTitle, setPostTitle] = useState('');
+  const [postIntro, setPostIntro] = useState('');
+  const [postImage, setPostImage] = useState('');
+  const [postFeatured, setPostFeatured] = useState(true);
+  const [postUploading, setPostUploading] = useState(false);
+  const [showMediaPicker, setShowMediaPicker] = useState(false);
+  const [mediaChoices, setMediaChoices] = useState<MediaItem[]>([]);
+  const [postModalErr, setPostModalErr] = useState('');
 
   const load = async () => {
     setLoading(true);
@@ -248,13 +263,63 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
     await load();
   };
 
-  const handleCreatePost = async (p: PollItem) => {
-    setCreatingPostId(p.id);
+  const openCreatePostModal = (p: PollItem) => {
+    setPostModalPoll(p);
+    setPostTitle(p.title_zh && p.title_zh !== p.title ? `${p.title} · ${p.title_zh}` : p.title);
+    setPostIntro([p.description, p.description_zh].filter(Boolean).join('\n\n'));
+    setPostImage('');
+    setPostFeatured(true);
+    setShowMediaPicker(false);
+    setPostModalErr('');
+  };
+
+  const handlePostImageUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setPostUploading(true);
+    setPostModalErr('');
     try {
-      await api.createAdminPollPost(p.id);
+      const res = await api.uploadMedia([files[0]]);
+      const uploaded = res.items?.[0];
+      if (uploaded?.file_path) {
+        setPostImage(uploaded.file_path);
+        setShowMediaPicker(false);
+      }
+    } catch (err) {
+      setPostModalErr(err instanceof Error ? err.message : 'Image upload failed');
+    } finally {
+      setPostUploading(false);
+    }
+  };
+
+  const toggleMediaPicker = async () => {
+    const next = !showMediaPicker;
+    setShowMediaPicker(next);
+    if (next && mediaChoices.length === 0) {
+      try {
+        const res = await api.getAdminMedia({ kind: 'image', limit: 12 });
+        setMediaChoices(res.items || []);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const handleSubmitCreatePost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!postModalPoll) return;
+    setCreatingPostId(postModalPoll.id);
+    setPostModalErr('');
+    try {
+      await api.createAdminPollPost(postModalPoll.id, {
+        title: postTitle.trim() || undefined,
+        intro: postIntro.trim() || undefined,
+        featured_image: postImage.trim() || undefined,
+        is_featured: postFeatured,
+      });
+      setPostModalPoll(null);
       await load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Could not create poll post');
+      setPostModalErr(err instanceof Error ? err.message : 'Could not create poll post');
     } finally {
       setCreatingPostId(null);
     }
@@ -509,24 +574,34 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
 
                   {poll.audience === 'public' &&
                     (poll.linked_post_id && poll.linked_post_slug ? (
-                      <Link
-                        to={`/post/${poll.linked_post_id}/${encodeURIComponent(poll.linked_post_slug)}`}
-                        target="_blank"
-                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        Live Post
-                      </Link>
+                      <>
+                        <Link
+                          to={`/post/${poll.linked_post_id}/${encodeURIComponent(poll.linked_post_slug)}`}
+                          target="_blank"
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          Live Post
+                        </Link>
+                        <Link
+                          to={`/admin/posts/${poll.linked_post_id}/edit`}
+                          title="Edit post or attach/change featured photo"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs font-medium text-[#4A4640] hover:border-[#181715]"
+                        >
+                          <ImageIcon className="h-3.5 w-3.5 text-[#C42026]" />
+                          Edit Post
+                        </Link>
+                      </>
                     ) : (
                       <button
                         type="button"
                         disabled={creatingPostId === poll.id}
-                        onClick={() => handleCreatePost(poll)}
-                        title="Create a published community post with this live poll & countdown embedded"
+                        onClick={() => openCreatePostModal(poll)}
+                        title="Publish a community post with optional photo & live embedded poll"
                         className="inline-flex items-center gap-1 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] cursor-pointer disabled:opacity-60"
                       >
                         <FilePlus2 className="h-3.5 w-3.5" />
-                        {creatingPostId === poll.id ? 'Creating...' : 'Create Post'}
+                        Create Post
                       </button>
                     ))}
 
@@ -1183,6 +1258,164 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                 )}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Publish Poll as Community Post Modal */}
+      {postModalPoll && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setPostModalPoll(null)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E5E0D8] bg-white p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#EFEBE4] pb-3">
+              <div>
+                <h2 className="font-editorial text-xl font-semibold text-[#181715]">
+                  Publish Poll as Community Post
+                </h2>
+                <p className="mt-0.5 text-xs text-[#6B655D]">
+                  Attach an optional picture and embed the live poll + countdown directly in the story.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPostModalPoll(null)}
+                className="rounded-lg p-1 text-[#7B746B] hover:bg-[#F5F1EA] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitCreatePost} className="space-y-4">
+              {postModalErr && (
+                <div className="rounded-xl bg-red-50 px-3.5 py-2 text-xs text-red-700">{postModalErr}</div>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Post Title</label>
+                <input
+                  type="text"
+                  value={postTitle}
+                  onChange={(e) => setPostTitle(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Intro Paragraph (Optional)</label>
+                <textarea
+                  rows={2}
+                  value={postIntro}
+                  onChange={(e) => setPostIntro(e.target.value)}
+                  placeholder="Cast your vote below and follow live community poll results..."
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+
+              {/* Attach Picture */}
+              <div className="rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-[#181715]">
+                    <ImageIcon className="h-3.5 w-3.5 text-[#C42026]" />
+                    Featured Picture (Optional)
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] cursor-pointer">
+                      <Upload className="h-3.5 w-3.5" />
+                      {postUploading ? 'Uploading...' : 'Upload Photo'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        disabled={postUploading}
+                        onChange={(e) => handlePostImageUpload(e.target.files)}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={toggleMediaPicker}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                    >
+                      <ImageIcon className="h-3.5 w-3.5" />
+                      {showMediaPicker ? 'Hide Library' : 'Choose from Library'}
+                    </button>
+                  </div>
+                </div>
+
+                {postImage ? (
+                  <div className="flex items-center gap-3 rounded-xl border border-[#E5E0D8] bg-white p-2.5">
+                    <img src={postImage} alt="Selected cover" className="h-16 w-24 rounded-lg object-cover shrink-0" />
+                    <div className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#5E5952]">{postImage}</div>
+                    <button
+                      type="button"
+                      onClick={() => setPostImage('')}
+                      className="rounded-lg border border-red-200 px-2.5 py-1 text-[11px] font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-[#7B746B]">
+                    Leave blank to auto-generate a warm editorial Community Poll cover card.
+                  </p>
+                )}
+
+                {showMediaPicker && (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-56 overflow-y-auto pt-1">
+                    {mediaChoices.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          setPostImage(m.file_path);
+                          setShowMediaPicker(false);
+                        }}
+                        className={`overflow-hidden rounded-lg border text-left transition-all cursor-pointer ${
+                          postImage === m.file_path
+                            ? 'border-[#C42026] ring-2 ring-[#C42026]'
+                            : 'border-[#DDD7CE] hover:border-[#181715]'
+                        }`}
+                      >
+                        <img src={m.file_path} alt={m.filename} className="h-20 w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <label className="flex items-center gap-2 text-sm font-medium text-[#181715] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={postFeatured}
+                  onChange={(e) => setPostFeatured(e.target.checked)}
+                  className="h-4 w-4 accent-[#C42026]"
+                />
+                <Star className="h-4 w-4 text-[#C42026]" />
+                Pin as #1 Featured Story on Landing Page
+              </label>
+
+              <div className="flex justify-end gap-2 border-t border-[#EFEBE4] pt-4">
+                <button
+                  type="button"
+                  onClick={() => setPostModalPoll(null)}
+                  className="rounded-xl border border-[#DDD7CE] px-4 py-2 text-xs font-medium text-[#5E5952] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingPostId === postModalPoll.id}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#C42026] px-5 py-2 text-xs font-semibold text-white hover:bg-[#9E181D] disabled:opacity-60 cursor-pointer"
+                >
+                  <FilePlus2 className="h-3.5 w-3.5" />
+                  {creatingPostId === postModalPoll.id ? 'Publishing...' : 'Publish Post'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
