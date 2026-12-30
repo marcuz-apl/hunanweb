@@ -128,6 +128,7 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
   const [postIntro, setPostIntro] = useState('');
   const [postImage, setPostImage] = useState('');
   const [postFeatured, setPostFeatured] = useState(true);
+  const [postBilingual, setPostBilingual] = useState(false);
   const [postUploading, setPostUploading] = useState(false);
   const [showMediaPicker, setShowMediaPicker] = useState(false);
   const [mediaChoices, setMediaChoices] = useState<MediaItem[]>([]);
@@ -265,12 +266,33 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
 
   const openCreatePostModal = (p: PollItem) => {
     setPostModalPoll(p);
+    setPostBilingual(false);
     setPostTitle(p.title || p.title_zh);
     setPostIntro(p.description || '');
     setPostImage('');
     setPostFeatured(true);
     setShowMediaPicker(false);
     setPostModalErr('');
+  };
+
+  const togglePostBilingual = (checked: boolean) => {
+    setPostBilingual(checked);
+    if (!postModalPoll) return;
+    if (checked) {
+      setPostTitle(
+        postModalPoll.title_zh && postModalPoll.title_zh !== postModalPoll.title
+          ? `${postModalPoll.title} · ${postModalPoll.title_zh}`
+          : postModalPoll.title
+      );
+      const biIntro = [postModalPoll.description, postModalPoll.description_zh].filter(Boolean).join('\n\n');
+      setPostIntro(
+        biIntro ||
+          'Cast your vote below and follow live community poll results in real time.\n\n欢迎在下方参与投票并查看实时统计结果。'
+      );
+    } else {
+      setPostTitle(postModalPoll.title || postModalPoll.title_zh);
+      setPostIntro(postModalPoll.description || '');
+    }
   };
 
   const handlePostImageUpload = async (files: FileList | null) => {
@@ -1387,16 +1409,28 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                 )}
               </div>
 
-              <label className="flex items-center gap-2 text-sm font-medium text-[#181715] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={postFeatured}
-                  onChange={(e) => setPostFeatured(e.target.checked)}
-                  className="h-4 w-4 accent-[#C42026]"
-                />
-                <Star className="h-4 w-4 text-[#C42026]" />
-                Pin as #1 Featured Story on Landing Page
-              </label>
+              <div className="space-y-2.5">
+                <label className="flex items-center gap-2 text-sm font-medium text-[#181715] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={postBilingual}
+                    onChange={(e) => togglePostBilingual(e.target.checked)}
+                    className="h-4 w-4 accent-[#C42026]"
+                  />
+                  Include bilingual (EN + 中文) title &amp; intro
+                </label>
+
+                <label className="flex items-center gap-2 text-sm font-medium text-[#181715] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={postFeatured}
+                    onChange={(e) => setPostFeatured(e.target.checked)}
+                    className="h-4 w-4 accent-[#C42026]"
+                  />
+                  <Star className="h-4 w-4 text-[#C42026]" />
+                  Pin as #1 Featured Story on Landing Page
+                </label>
+              </div>
 
               <div className="flex justify-end gap-2 border-t border-[#EFEBE4] pt-4">
                 <button
