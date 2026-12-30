@@ -86,7 +86,7 @@ When a new Council Committee is elected at the AGM:
   - Toggle **Enable Event RSVP** (and optional guest capacity) on any public event to activate a dedicated bilingual `/rsvp/:id` sign-up sheet (capturing Name, Party Size, WeChat ID, WhatsApp ID, Email, Phone, and Notes), display a crimson **`RSVP`** (`报名`) indicator pill before the Header Bell until expiry, and manage or CSV-export attendees directly from **Events & Notices**.
 - **Community & Council-Only Polls (`Admin Panel → Events, Notices & Polls → Polls`):**
   - Run bilingual **Public Polls** (single-choice or multi-choice max 2, optional **"Other" write-in** with aggregated public bar & 1-click **Promote to option**, plus 1-click **Create Post** with optional uploaded/library photo & **Pin as #1 Featured** embedding `[[poll:ID]]` with live updating results and a 1-second **deadline countdown**) or private **Council-Only Polls** (1 vote per Council Access email, optional **Anonymous Ballot** mode).
-  - Share or distribute ballots across 3 channels: **WeChat / WhatsApp Group Share + downloadable QR Code**, **WeChat / WhatsApp Personal 1-Click Ballots** for Council members (no SMTP required, tracks Voted ✓ / Pending status), or **1-Click Batch Email Ballots** via Resend / Google App Mail. Export tallies anytime as CSV.
+  - Share or distribute ballots across 3 channels: **WeChat / WhatsApp Group Share + downloadable 600px PNG QR Code** (also displayed permanently in the 1/3 right column of every Public Poll), **WeChat / WhatsApp Personal 1-Click Ballots** for both **Registered Members** and **Council Members** (no SMTP required, tracks Voted ✓ / Pending status), or **1-Click Batch Email Ballots** via Resend / Google App Mail. Export tallies anytime as CSV.
 - **Media Library (`Admin Panel → Media Library`):**
   - Uploaded media is organized automatically into `YYYY/MM/snake_case` folders.
   - The public **Gallery (Community Media Theater)** displays both story-quoted media and unquoted archive media.
@@ -211,7 +211,7 @@ npm start
 ```bash
 # Build & push from WSL for Synology NAS (avoids BuildKit attestation manifest issues)
 docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
-  -t <your-registry>/hunanweb:v0.7.4 -t <your-registry>/hunanweb:latest --push .
+  -t <your-registry>/hunanweb:v0.8.5 -t <your-registry>/hunanweb:latest --push .
 
 # Deploy or upgrade on Synology NAS via SSH
 docker-compose pull && docker-compose up -d

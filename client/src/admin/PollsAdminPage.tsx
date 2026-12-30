@@ -110,6 +110,8 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
   // Share & Ballots modal
   const [shareTarget, setShareTarget] = useState<PollItem | null>(null);
   const [shareTab, setShareTab] = useState<'group' | 'council_dm' | 'email'>('group');
+  const [ballotGroup, setBallotGroup] = useState<'council' | 'members'>('council');
+  const [ballotSearch, setBallotSearch] = useState('');
   const [councilBallots, setCouncilBallots] = useState<CouncilBallotStatus[]>([]);
   const [councilBallotsLoading, setCouncilBallotsLoading] = useState(false);
   const [copiedKey, setCopiedKey] = useState('');
@@ -189,25 +191,35 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
     setModalErr('');
   };
 
+  const loadPersonalBallots = async (
+    pollId: number,
+    group: 'council' | 'members',
+    q = ''
+  ) => {
+    if (!isAdmin) return;
+    setCouncilBallotsLoading(true);
+    try {
+      const res = await api.getAdminPollCouncilBallots(pollId, { group, q: q.trim() || undefined });
+      setCouncilBallots(res.items);
+    } catch {
+      setCouncilBallots([]);
+    } finally {
+      setCouncilBallotsLoading(false);
+    }
+  };
+
   const openShareModal = async (p: PollItem) => {
     setShareTarget(p);
     setEmailResult('');
     setEmailErr('');
     setCustomEmails('');
+    setBallotSearch('');
+    const initialGroup: 'council' | 'members' = p.audience === 'public' ? 'members' : 'council';
+    setBallotGroup(initialGroup);
     setEmailTarget(p.audience === 'council' ? 'council' : 'members');
     const defaultTab = p.audience === 'council' ? (isAdmin ? 'council_dm' : 'email') : 'group';
     setShareTab(defaultTab);
-    if (isAdmin) {
-      setCouncilBallotsLoading(true);
-      try {
-        const res = await api.getAdminPollCouncilBallots(p.id);
-        setCouncilBallots(res.items);
-      } catch {
-        setCouncilBallots([]);
-      } finally {
-        setCouncilBallotsLoading(false);
-      }
-    }
+    await loadPersonalBallots(p.id, initialGroup, '');
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -390,16 +402,17 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
     setEmailErr('');
     try {
       const res = await api.createAdminPollBallotLink(shareTarget.id, {
-        email: m.email,
+        ...(m.email ? { email: m.email } : {}),
+        ...(m.member_id ? { member_id: m.member_id } : {}),
         member_name: m.member_name,
+        ...(m.whatsapp_id ? { whatsapp_id: m.whatsapp_id } : {}),
       });
       if (action === 'wechat') {
         flashCopy(`dm-${m.id}`, res.shareMessage);
       } else {
         window.open(res.whatsappUrl, '_blank', 'noopener,noreferrer');
       }
-      const updated = await api.getAdminPollCouncilBallots(shareTarget.id);
-      setCouncilBallots(updated.items);
+      await loadPersonalBallots(shareTarget.id, ballotGroup, ballotSearch);
       await load();
     } catch (err) {
       setEmailErr(err instanceof Error ? err.message : 'Could not create personal ballot link');
@@ -1188,34 +1201,91 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
               </div>
             )}
 
-            {/* Tab 2: WeChat / WhatsApp Personal 1-Click Ballots (No SMTP needed!) */}
+            {/* Tab 2: WeChat / WhatsApp Personal 1-Click Ballots (Council & Registered Members) */}
             {shareTab === 'council_dm' && isAdmin && (
               <div className="space-y-3">
                 <p className="text-xs leading-relaxed text-[#5E5952]">
-                  Generate a unique, authenticated <strong>1-click ballot link</strong> for any Council member and send
-                  it directly via <strong>WeChat DM</strong> or <strong>WhatsApp</strong> — works even without email
-                  SMTP configured, and prevents duplicate votes automatically.
+                  Generate a unique, authenticated <strong>1-click ballot link</strong> for any member and send it via{' '}
+                  <strong>WeChat DM</strong> or <strong>WhatsApp</strong> — works without SMTP and prevents duplicate votes automatically.
                 </p>
 
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {shareTarget.audience === 'public' && (
+                    <div className="inline-flex rounded-lg border border-[#E5E0D8] bg-[#FAF8F5] p-0.5 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBallotGroup('members');
+                          loadPersonalBallots(shareTarget.id, 'members', ballotSearch);
+                        }}
+                        className={`rounded-md px-2.5 py-1 font-semibold cursor-pointer ${
+                          ballotGroup === 'members' ? 'bg-[#181715] text-white' : 'text-[#5E5952] hover:text-[#181715]'
+                        }`}
+                      >
+                        Registered Members
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBallotGroup('council');
+                          loadPersonalBallots(shareTarget.id, 'council', ballotSearch);
+                        }}
+                        className={`rounded-md px-2.5 py-1 font-semibold cursor-pointer ${
+                          ballotGroup === 'council' ? 'bg-[#181715] text-white' : 'text-[#5E5952] hover:text-[#181715]'
+                        }`}
+                      >
+                        Council Members
+                      </button>
+                    </div>
+                  )}
+
+                  <input
+                    type="text"
+                    value={ballotSearch}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setBallotSearch(val);
+                      loadPersonalBallots(shareTarget.id, ballotGroup, val);
+                    }}
+                    placeholder="Search name, WeChat, WhatsApp, email..."
+                    className="flex-1 min-w-[200px] rounded-lg border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs focus:bg-white focus:border-[#C42026] focus:outline-none"
+                  />
+                </div>
+
                 {councilBallotsLoading ? (
-                  <div className="py-6 text-center text-xs text-[#7B746B]">Loading Council members...</div>
+                  <div className="py-6 text-center text-xs text-[#7B746B]">Loading members...</div>
                 ) : councilBallots.length === 0 ? (
                   <div className="rounded-xl border border-[#E5E0D8] bg-[#FAF8F5] p-4 text-xs text-[#6B655D]">
-                    No active Council Access emails found. Add Council members in{' '}
-                    <Link to="/admin/council-access" className="font-semibold text-[#C42026] underline">
-                      Council Access
-                    </Link>
-                    .
+                    {ballotGroup === 'members' ? (
+                      <>
+                        No matching registered members found. Manage members in{' '}
+                        <Link to="/admin/registrations" className="font-semibold text-[#C42026] underline">
+                          Registrations
+                        </Link>
+                        .
+                      </>
+                    ) : (
+                      <>
+                        No active Council Access emails found. Add Council members in{' '}
+                        <Link to="/admin/council-access" className="font-semibold text-[#C42026] underline">
+                          Council Access
+                        </Link>
+                        .
+                      </>
+                    )}
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#F0ECE5] rounded-xl border border-[#E5E0D8]">
+                  <div className="max-h-72 overflow-y-auto divide-y divide-[#F0ECE5] rounded-xl border border-[#E5E0D8]">
                     {councilBallots.map((m) => (
-                      <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                      <div key={`${ballotGroup}-${m.id}`} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="text-xs font-semibold text-[#181715]">
                               {m.member_name || m.email}
                             </span>
+                            {m.membership_id && (
+                              <span className="font-mono text-[10px] text-[#8A8379]">#{m.membership_id}</span>
+                            )}
                             {m.hasVoted ? (
                               <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
                                 Voted ✓
@@ -1226,7 +1296,11 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                               </span>
                             )}
                           </div>
-                          {m.member_name && <div className="font-mono text-[11px] text-[#7B746B]">{m.email}</div>}
+                          <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-[#7B746B]">
+                            {m.wechat_id && <span>WeChat: <strong className="font-mono text-[#4A4640]">{m.wechat_id}</strong></span>}
+                            {m.whatsapp_id && <span>WhatsApp: <strong className="font-mono text-[#4A4640]">{m.whatsapp_id}</strong></span>}
+                            {m.email && <span className="font-mono">{m.email}</span>}
+                          </div>
                         </div>
 
                         {!m.hasVoted && !shareTarget.is_closed && (

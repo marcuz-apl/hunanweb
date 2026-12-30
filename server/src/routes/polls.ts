@@ -1158,17 +1158,23 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
     });
   });
 
-  // List active Council Access members with ballot/participation status (preserves vote secrecy)
+  // List active Council Access or Registered Members with ballot/participation status (preserves vote secrecy)
   router.get('/polls/:id/council-ballots', requireAdminRole, (req, res) => {
     const id = Number(req.params.id);
-    const poll = db.prepare('SELECT id FROM polls WHERE id = ?').get(id);
+    const poll = db.prepare('SELECT id, audience FROM polls WHERE id = ?').get(id) as
+      | { id: number; audience: string }
+      | undefined;
     if (!poll) {
       res.status(404).json({ error: 'Poll not found' });
       return;
     }
-    const members = db
-      .prepare('SELECT id, email, member_name FROM council_access_emails WHERE is_active = 1 ORDER BY member_name ASC, email ASC')
-      .all() as Array<{ id: number; email: string; member_name: string }>;
+
+    const group = String(req.query.group || 'council').trim().toLowerCase();
+    const q = String(req.query.q || '').trim().toLowerCase();
+    if (group === 'members' && poll.audience === 'council') {
+      res.status(400).json({ error: 'Council-Only polls are restricted to Council Access members.' });
+      return;
+    }
 
     const ballotRows = db
       .prepare('SELECT lower(email) AS email, sent_at, used_at FROM poll_ballots WHERE poll_id = ?')
@@ -1180,8 +1186,70 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
       .all(id) as Array<{ voter_key: string }>;
     const votedEmails = new Set(votedRows.map((r) => r.voter_key.slice('email:'.length)));
 
+    if (group === 'members') {
+      const where: string[] = [
+        "member_status = 'registered'",
+        "(trim(email) != '' OR trim(wechat_id) != '' OR trim(whatsapp_id) != '' OR trim(phone) != '')",
+      ];
+      const params: string[] = [];
+      if (q) {
+        const like = `%${q}%`;
+        where.push(
+          '(lower(name) LIKE ? OR lower(email) LIKE ? OR lower(wechat_id) LIKE ? OR lower(whatsapp_id) LIKE ? OR lower(membership_id) LIKE ?)'
+        );
+        params.push(like, like, like, like, like);
+      }
+      const rows = db
+        .prepare(
+          `SELECT id, membership_id, name, email, phone, wechat_id, whatsapp_id
+           FROM member_registrations
+           WHERE ${where.join(' AND ')}
+           ORDER BY name ASC, id ASC
+           LIMIT 200`
+        )
+        .all(...params) as Array<{
+        id: number;
+        membership_id: string;
+        name: string;
+        email: string;
+        phone: string;
+        wechat_id: string;
+        whatsapp_id: string;
+      }>;
+
+      res.json({
+        items: rows.map((r) => {
+          const realEmail = String(r.email || '').trim().toLowerCase();
+          const ballotKey = realEmail || `reg#${r.id}@hawc.member`;
+          const b = ballotMap.get(ballotKey);
+          return {
+            id: Number(r.id),
+            member_id: Number(r.id),
+            membership_id: r.membership_id || '',
+            email: realEmail,
+            member_name: r.name || '',
+            wechat_id: r.wechat_id || '',
+            whatsapp_id: r.whatsapp_id || r.phone || '',
+            hasVoted: votedEmails.has(ballotKey) || Boolean(b?.used_at),
+            ballotSentAt: b?.sent_at || '',
+          };
+        }),
+      });
+      return;
+    }
+
+    const members = db
+      .prepare('SELECT id, email, member_name FROM council_access_emails WHERE is_active = 1 ORDER BY member_name ASC, email ASC')
+      .all() as Array<{ id: number; email: string; member_name: string }>;
+
+    const filtered = q
+      ? members.filter(
+          (m) => m.email.toLowerCase().includes(q) || String(m.member_name || '').toLowerCase().includes(q)
+        )
+      : members;
+
     res.json({
-      items: members.map((m) => {
+      items: filtered.map((m) => {
         const em = m.email.trim().toLowerCase();
         const b = ballotMap.get(em);
         return {
@@ -1207,16 +1275,40 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
       res.status(400).json({ error: 'Cannot create ballot links for a closed poll.' });
       return;
     }
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    const memberName = String(req.body?.member_name || '').trim().slice(0, 120);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      res.status(400).json({ error: 'Please provide a valid recipient email address.' });
+    const rawEmail = String(req.body?.email || '').trim().toLowerCase();
+    const memberId = Number(req.body?.member_id || 0);
+    let memberName = String(req.body?.member_name || '').trim().slice(0, 120);
+    let whatsappDigits = String(req.body?.whatsapp_id || '').replace(/[^0-9]/g, '');
+    let ballotKey = '';
+
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      ballotKey = rawEmail;
+    } else if (Number.isInteger(memberId) && memberId > 0) {
+      if (poll.audience === 'council') {
+        res.status(400).json({ error: 'Council-Only polls require a valid Council member email.' });
+        return;
+      }
+      const reg = db
+        .prepare('SELECT id, name, email, whatsapp_id, phone FROM member_registrations WHERE id = ?')
+        .get(memberId) as
+        | { id: number; name: string; email: string; whatsapp_id: string; phone: string }
+        | undefined;
+      if (!reg) {
+        res.status(404).json({ error: 'Registered member not found.' });
+        return;
+      }
+      const regEmail = String(reg.email || '').trim().toLowerCase();
+      ballotKey = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail) ? regEmail : `reg#${reg.id}@hawc.member`;
+      if (!memberName) memberName = reg.name || '';
+      if (!whatsappDigits) whatsappDigits = String(reg.whatsapp_id || reg.phone || '').replace(/[^0-9]/g, '');
+    } else {
+      res.status(400).json({ error: 'Please provide a valid recipient email address or registered member.' });
       return;
     }
 
     const alreadyVoted = db
       .prepare('SELECT id FROM poll_votes WHERE poll_id = ? AND voter_key = ? LIMIT 1')
-      .get(poll.id, `email:${email}`);
+      .get(poll.id, `email:${ballotKey}`);
     if (alreadyVoted) {
       res.status(409).json({ error: 'This member has already voted in this poll.' });
       return;
@@ -1233,7 +1325,7 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
          member_name = COALESCE(NULLIF(excluded.member_name, ''), poll_ballots.member_name),
          token_hash = excluded.token_hash,
          sent_at = excluded.sent_at`
-    ).run(poll.id, email, memberName, tokenHash, now);
+    ).run(poll.id, ballotKey, memberName, tokenHash, now);
 
     const origin = resolveRequestOrigin(req);
     const ballotUrl = `${origin}/poll/${poll.id}?ballot=${encodeURIComponent(rawToken)}`;
@@ -1244,15 +1336,16 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
     const greeting = memberName ? `Hi ${memberName}, ` : '';
     const prefix = poll.audience === 'council' ? '【理事会内部投票 · Council Ballot】' : '【同乡会投票 · HAWC Poll】';
     const shareMessage = `${prefix}\n${titleLine}${deadlinePart}\n\n${greeting}Tap your personal 1-click ballot link (do not forward / 个人专属链接请勿转发):\n${ballotUrl}`;
-    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
+    const waBase = whatsappDigits.length >= 7 ? `https://wa.me/${whatsappDigits}` : 'https://wa.me/';
+    const whatsappUrl = `${waBase}?text=${encodeURIComponent(shareMessage)}`;
 
     logAudit(db, req, {
       action: 'poll.ballot_link',
       targetType: 'poll',
-      targetLabel: `Poll #${poll.id} → ${email} (WeChat/WhatsApp)`,
+      targetLabel: `Poll #${poll.id} → ${ballotKey} (WeChat/WhatsApp)`,
     });
 
-    res.json({ ok: true, email, ballotUrl, shareMessage, whatsappUrl });
+    res.json({ ok: true, email: ballotKey, ballotUrl, shareMessage, whatsappUrl });
   });
 
   // Promote a popular "Other" write-in response into an official poll option and migrate its votes

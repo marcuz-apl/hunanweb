@@ -257,8 +257,12 @@ export interface PollItem {
 
 export interface CouncilBallotStatus {
   id: number;
+  member_id?: number;
+  membership_id?: string;
   email: string;
   member_name: string;
+  wechat_id?: string;
+  whatsapp_id?: string;
   hasVoted: boolean;
   ballotSentAt: string;
 }
@@ -1045,9 +1049,17 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  getAdminPollCouncilBallots: (id: number) =>
-    request<{ items: CouncilBallotStatus[] }>(`/api/admin/polls/${id}/council-ballots`),
-  createAdminPollBallotLink: (id: number, payload: { email: string; member_name?: string }) =>
+  getAdminPollCouncilBallots: (id: number, params?: { group?: 'council' | 'members'; q?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.group) qs.set('group', params.group);
+    if (params?.q) qs.set('q', params.q);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return request<{ items: CouncilBallotStatus[] }>(`/api/admin/polls/${id}/council-ballots${suffix}`);
+  },
+  createAdminPollBallotLink: (
+    id: number,
+    payload: { email?: string; member_id?: number; member_name?: string; whatsapp_id?: string }
+  ) =>
     request<{ ok: boolean; email: string; ballotUrl: string; shareMessage: string; whatsappUrl: string }>(
       `/api/admin/polls/${id}/ballot-link`,
       {

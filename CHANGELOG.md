@@ -58,12 +58,25 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
         ├─► v0.7.1 (Feat: Public & Council-Only Polls, 1-Click Email/WeChat/WhatsApp Ballots & Live Embedded Poll Posts with Countdown)
         ├─► v0.7.2 (Feat: Cap Multi-Choice Poll Selections at Maximum 2 Options)
         ├─► v0.7.3 (Feat: Optional "Other" Write-In Poll Option with Aggregated Results & Admin Promote-to-Option)
-        └─► v0.7.4 (Feat: Attach Picture & Pin-as-Featured When Publishing Poll as Post)
+        ├─► v0.7.4–v0.7.9 (Feat: Poll Post Photo Attachment, CN/FR Bilingual Selector, Poll-Post Lifecycle Sync & `Events, Notices & Polls` Label)
+        └─► v0.8.0–v0.8.5 (Feat: Permanent 1/3 PNG QR Panel, Combined `EN / 中文` Poll Display, Linked Title Sync & Registered Member Personal Ballots)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.7.4 – v0.8.5] — 2026-12-30
+**Feature & UX Release: Poll Post Photo Attachment, Permanent 1/3 PNG QR Panel, Bilingual Display & Registered Member Personal Ballots**
+- **Type**: `feat` / `fix` / `style` / `docs`
+- **Scope**: `server/src/routes/polls.ts`, `server/tests/association.test.ts`, `client/src/lib/api.ts`, `client/src/components/PollWidget.tsx`, `client/src/admin/PollsAdminPage.tsx`, `client/src/admin/AdminLayout.tsx`, `client/src/admin/AdminDocsPage.tsx`, `public/hawc_banner.png`, `public/hawc_icon.png`, `public/hawc_banner_orig.png`, `VERSION`, `CHANGELOG.md`, `docs/RELEASE_NOTES.md`, `README.md`, `docs/ADMIN_GUIDE.md`, `.env.example`
+- **Key Deliverables**:
+  - **Permanent 1/3 Scannable PNG QR Code & Share Actions (`v0.8.0`–`v0.8.2`)**: Added a permanent 1/3 right-hand QR panel on every Public Poll card (`PollWidget.tsx`) serving high-res `600×600` PNG QR codes (`/api/public/polls/:id/qr.png`, iPhone "Save to Photos" & WeChat compatible) alongside **Save QR**, **Copy WeChat Text**, **WhatsApp**, and **Link** buttons.
+  - **Combined EN / 中文 Poll Display & Sync (`v0.7.5`–`v0.7.9`, `v0.8.3`–`v0.8.4`)**: Upgraded `PollWidget.tsx` to display both English and Chinese (`Yes / 必须的`) together whenever both fields are populated; added opt-in **Include bilingual title & intro** (`CN · 中文` / `FR · Français`) + photo upload/library picker + Featured pinning when publishing a Poll as a Post; wired **Disable/Enable** (auto-archiving/restoring linked posts), **Delete** (auto-deleting linked posts), and **Title Sync** (`PATCH /api/admin/polls/:id`).
+  - **Registered Members Personal Ballots (`v0.8.5`)**: Extended **Share / Ballots → WeChat / WhatsApp Personal Ballots** (`GET /api/admin/polls/:id/council-ballots?group=members`, `POST /api/admin/polls/:id/ballot-link`) with a **Registered Members | Council Members** switcher, live search, WeChat/WhatsApp ID badges, and direct `wa.me/<digits>` deep links.
+  - **Brand & Navigation Polish (`v0.7.4`, `v0.7.8`)**: Recolored `hawc_banner.png` and `hawc_icon.png` from `#FF0000` to matching crimson `#C42026` (preserving `hawc_banner_orig.png`) and renamed the Admin sidebar tab to **`Events, Notices & Polls`**.
+
+---
 
 ### [v0.7.4] — 2026-12-30
 **Feature Release: Attach Photo & Pin-as-Featured When Publishing a Poll as a Community Post**

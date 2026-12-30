@@ -1313,6 +1313,54 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     };
     assert.equal(syncedPost.post.title, 'Best Park for 2027 Summer BBQ (Updated)?');
 
+    // 4d. Registered Members personal WeChat / WhatsApp ballot links (even without email)
+    const regCreate = await fetch(`${baseUrl}/api/admin/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        name: 'Member Chen',
+        wechat_id: 'chen_wechat',
+        whatsapp_id: '+1 403-555-9876',
+        member_status: 'registered',
+      }),
+    });
+    assert.equal(regCreate.status, 201);
+    const regItem = ((await regCreate.json()) as { item: { id: number } }).item;
+
+    const regBallotsRes = await fetch(
+      `${baseUrl}/api/admin/polls/${pubPoll.id}/council-ballots?group=members&q=chen_wechat`,
+      { headers: { Cookie: adminCookie } }
+    );
+    assert.equal(regBallotsRes.status, 200);
+    const regBallotsData = (await regBallotsRes.json()) as {
+      items: Array<{ id: number; member_id: number; wechat_id: string; hasVoted: boolean }>;
+    };
+    assert.ok(regBallotsData.items.some((m) => m.member_id === regItem.id && m.wechat_id === 'chen_wechat' && !m.hasVoted));
+
+    const mintRegRes = await fetch(`${baseUrl}/api/admin/polls/${pubPoll.id}/ballot-link`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ member_id: regItem.id }),
+    });
+    assert.equal(mintRegRes.status, 200);
+    const mintRegData = (await mintRegRes.json()) as { whatsappUrl: string; ballotUrl: string };
+    assert.ok(mintRegData.whatsappUrl.startsWith('https://wa.me/14035559876?text='));
+    const regToken = new URL(mintRegData.ballotUrl).searchParams.get('ballot') || '';
+    const regVoteRes = await fetch(`${baseUrl}/api/public/polls/${pubPoll.id}/vote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ option_ids: [pubPoll.options[0].id], ballot: regToken, channel: 'email' }),
+    });
+    assert.equal(regVoteRes.status, 201);
+
+    const regBallotsAfter = (await (
+      await fetch(`${baseUrl}/api/admin/polls/${pubPoll.id}/council-ballots?group=members&q=chen_wechat`, {
+        headers: { Cookie: adminCookie },
+      })
+    ).json()) as { items: Array<{ member_id: number; hasVoted: boolean }> };
+    assert.equal(regBallotsAfter.items.find((m) => m.member_id === regItem.id)?.hasVoted, true);
+    await fetch(`${baseUrl}/api/admin/registrations/${regItem.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
+
     // Cleanup polls (deleting pubPoll must also auto-delete its linkedPost!)
     assert.equal(
       (await fetch(`${baseUrl}/api/admin/polls/${pubPoll.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } })).status,
