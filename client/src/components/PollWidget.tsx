@@ -5,8 +5,12 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Copy,
+  Download,
   Lock,
   Mail,
+  MessageCircle,
+  QrCode,
   RefreshCw,
   Share2,
   Users,
@@ -88,7 +92,8 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
   const [voteErr, setVoteErr] = useState('');
   const [justVoted, setJustVoted] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [copiedMode, setCopiedMode] = useState<'url' | 'wechat' | ''>('');
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const voterToken = useMemo(() => getOrCreateVoterToken(), []);
@@ -215,11 +220,10 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
     }
   };
 
-  const copyPollUrl = () => {
-    const url = `${window.location.origin}/poll/${pollId}`;
-    navigator.clipboard?.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 1800);
+  const copyText = (mode: 'url' | 'wechat', text: string) => {
+    navigator.clipboard?.writeText(text);
+    setCopiedMode(mode);
+    setTimeout(() => setCopiedMode((cur) => (cur === mode ? '' : cur)), 1800);
   };
 
   if (loading) {
@@ -313,15 +317,93 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
             {poll.audience === 'public' && (
               <button
                 type="button"
-                onClick={copyPollUrl}
-                className="inline-flex items-center gap-1 rounded-full border border-[#DFD9D0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#5E5952] hover:border-[#C42026] hover:text-[#C42026] cursor-pointer"
+                onClick={() => setShareOpen((v) => !v)}
+                aria-expanded={shareOpen}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                  shareOpen
+                    ? 'border-[#C42026] bg-[#FDF2F2] text-[#C42026]'
+                    : 'border-[#DFD9D0] bg-white text-[#5E5952] hover:border-[#C42026] hover:text-[#C42026]'
+                }`}
               >
-                {copiedLink ? <Check className="h-3 w-3 text-emerald-700" /> : <Share2 className="h-3 w-3" />}
-                {copiedLink ? (zh ? '已复制' : 'Copied') : zh ? '分享' : 'Share'}
+                <QrCode className="h-3 w-3" />
+                <span>{zh ? '分享 / 二维码' : 'Share / QR'}</span>
               </button>
             )}
           </div>
         </div>
+
+        {/* Public Share & QR Code Panel (anyone can scan or forward to WeChat / WhatsApp) */}
+        {poll.audience === 'public' && shareOpen && (() => {
+          const pollUrl = `${window.location.origin}/poll/${poll.id}`;
+          const titleLine = poll.title_zh && poll.title_zh !== poll.title ? `${poll.title} / ${poll.title_zh}` : poll.title;
+          const deadline = poll.expires_at ? `\nDeadline / 截止: ${new Date(poll.expires_at).toLocaleString('en-CA')}` : '';
+          const inviteText = `【加西湖南同乡会投票 · HAWC Community Poll】\n${titleLine}${deadline}\n\nCast your vote / 点击参与投票:\n${pollUrl}`;
+          return (
+            <div className="mt-3.5 rounded-xl border border-[#E6DFD3] bg-white p-3.5 sm:p-4">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+                <div className="shrink-0 text-center space-y-1.5">
+                  <img
+                    src={`/api/public/polls/${poll.id}/qr.svg`}
+                    alt={zh ? '投票二维码' : 'Poll QR Code'}
+                    className="mx-auto h-28 w-28 rounded-lg border border-[#EFEBE4] bg-white p-1"
+                  />
+                  <a
+                    href={`/api/public/polls/${poll.id}/qr.svg`}
+                    download={`hawc-poll-${poll.id}-qr.svg`}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C42026] hover:underline"
+                  >
+                    <Download className="h-3 w-3" />
+                    {zh ? '保存二维码' : 'Save QR'}
+                  </a>
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
+                  <div className="text-xs font-semibold text-[#181715]">
+                    {zh ? '扫码投票或转发到微信 / WhatsApp 群' : 'Scan QR Code to Vote or Share to WeChat / WhatsApp'}
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-[#5E5952]">
+                    {zh
+                      ? '用手机相机或微信扫一扫即可直接打开投票页面；也可一键复制邀请语或转发到 WhatsApp。'
+                      : 'Anyone can scan this QR code with their phone camera or WeChat to cast a ballot, or share the invite below.'}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => copyText('wechat', inviteText)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#181715] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#C42026] transition-colors cursor-pointer"
+                    >
+                      {copiedMode === 'wechat' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                      {copiedMode === 'wechat'
+                        ? zh
+                          ? '已复制微信邀请'
+                          : 'Copied for WeChat'
+                        : zh
+                          ? '复制微信群邀请'
+                          : 'Copy WeChat Invite'}
+                    </button>
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(inviteText)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors"
+                    >
+                      <MessageCircle className="h-3 w-3" />
+                      WhatsApp ↗
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => copyText('url', pollUrl)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD9D0] bg-[#FAF8F5] px-3 py-1.5 text-[11px] font-medium text-[#4A4640] hover:border-[#181715] transition-colors cursor-pointer"
+                    >
+                      {copiedMode === 'url' ? <Check className="h-3 w-3 text-emerald-700" /> : <Share2 className="h-3 w-3" />}
+                      {copiedMode === 'url' ? (zh ? '已复制链接' : 'Link Copied') : zh ? '复制链接' : 'Copy Link'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         <h2 className="mt-3 font-editorial text-xl sm:text-2xl font-semibold text-[#181715] leading-snug">
           {displayTitle}
