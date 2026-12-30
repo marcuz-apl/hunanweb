@@ -1188,10 +1188,13 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     });
     assert.equal(dupVote.status, 409);
 
-    // 4. QR code SVG & 1-click Create Live Poll Post
+    // 4. QR code SVG & PNG & 1-click Create Live Poll Post
     const qrRes = await fetch(`${baseUrl}/api/public/polls/${pubPoll.id}/qr.svg`);
     assert.equal(qrRes.status, 200);
     assert.ok((await qrRes.text()).includes('<svg'));
+    const qrPngRes = await fetch(`${baseUrl}/api/public/polls/${pubPoll.id}/qr.png`);
+    assert.equal(qrPngRes.status, 200);
+    assert.equal(qrPngRes.headers.get('content-type'), 'image/png');
 
     const postCreateRes = await fetch(`${baseUrl}/api/admin/polls/${pubPoll.id}/create-post`, {
       method: 'POST',

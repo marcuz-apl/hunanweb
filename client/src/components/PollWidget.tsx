@@ -595,18 +595,19 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
                 <span>{zh ? '扫码参与投票' : 'Scan to Vote'}</span>
               </div>
               <img
-                src={`/api/public/polls/${poll.id}/qr.svg`}
+                src={`/api/public/polls/${poll.id}/qr.png`}
                 alt={zh ? '投票二维码' : 'Poll QR Code'}
                 className="h-44 w-44 rounded-xl border border-[#E5E0D8] bg-white p-2 shadow-2xs"
               />
               <div className="flex flex-wrap items-center justify-center gap-1.5">
                 <a
-                  href={`/api/public/polls/${poll.id}/qr.svg`}
-                  download={`hawc-poll-${poll.id}-qr.svg`}
+                  href={`/api/public/polls/${poll.id}/qr.png?download=1`}
+                  download={`hawc-poll-${poll.id}-qr.png`}
+                  title={zh ? '手机长按上方二维码也可直接保存到相册' : 'Tip: On iPhone, you can also long-press the QR image above to Add to Photos'}
                   className="inline-flex items-center gap-1 rounded-full border border-[#DDD7CE] bg-white px-2.5 py-1 text-[11px] font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors"
                 >
                   <Download className="h-3 w-3" />
-                  {zh ? '保存' : 'Save QR'}
+                  {zh ? '保存二维码' : 'Save QR'}
                 </a>
                 <button
                   type="button"
@@ -614,7 +615,7 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
                   className="inline-flex items-center gap-1 rounded-full bg-[#181715] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#C42026] transition-colors cursor-pointer"
                 >
                   {copiedMode === 'wechat' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                  {copiedMode === 'wechat' ? (zh ? '已复制' : 'Copied') : zh ? '微信' : 'WeChat'}
+                  {copiedMode === 'wechat' ? (zh ? '已复制' : 'Copied') : zh ? '复制微信邀请' : 'Copy WeChat Text'}
                 </button>
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(inviteText)}`}

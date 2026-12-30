@@ -1172,17 +1172,17 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
 
                 <div className="rounded-xl border border-[#E5E0D8] bg-[#FAF8F5] p-3 text-center space-y-2">
                   <img
-                    src={`/api/public/polls/${shareTarget.id}/qr.svg`}
+                    src={`/api/public/polls/${shareTarget.id}/qr.png`}
                     alt="Poll QR Code"
                     className="mx-auto h-36 w-36 rounded-lg bg-white p-1"
                   />
                   <a
-                    href={`/api/public/polls/${shareTarget.id}/qr.svg`}
-                    download={`hawc-poll-${shareTarget.id}-qr.svg`}
+                    href={`/api/public/polls/${shareTarget.id}/qr.png?download=1`}
+                    download={`hawc-poll-${shareTarget.id}-qr.png`}
                     className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C42026] hover:underline"
                   >
                     <Download className="h-3 w-3" />
-                    Save QR for WeChat
+                    Save QR PNG
                   </a>
                 </div>
               </div>

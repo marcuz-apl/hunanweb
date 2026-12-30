@@ -359,6 +359,35 @@ export function createPublicPollsRouter(db: DatabaseSync): Router {
     res.send(svg);
   });
 
+  // High-res PNG QR code (iPhone/Android "Save to Photos" & WeChat compatible)
+  router.get('/polls/:id/qr.png', async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).send('Invalid poll ID');
+      return;
+    }
+    const poll = db.prepare('SELECT id, audience, is_active FROM polls WHERE id = ?').get(id) as
+      | { id: number; audience: string; is_active: number }
+      | undefined;
+    if (!poll || !poll.is_active || poll.audience !== 'public') {
+      res.status(404).send('Poll QR unavailable');
+      return;
+    }
+    const url = `${resolveRequestOrigin(req)}/poll/${poll.id}`;
+    const pngBuf = await QRCode.toBuffer(url, {
+      type: 'png',
+      margin: 3,
+      width: 600,
+      color: { dark: '#181715', light: '#FFFFFF' },
+    });
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    if (req.query.download === '1') {
+      res.setHeader('Content-Disposition', `attachment; filename="hawc-poll-${poll.id}-qr.png"`);
+    }
+    res.send(pngBuf);
+  });
+
   // Cast vote(s) via Web, Embedded Post, or 1-Click Email Ballot
   router.post('/polls/:id/vote', (req, res) => {
     const id = Number(req.params.id);
