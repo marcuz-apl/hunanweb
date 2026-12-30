@@ -1211,6 +1211,23 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal(fetchedPost.post.cover_image, '/media/images/covers/custom-poll-pic.jpg');
     assert.equal(fetchedPost.post.is_featured, true);
 
+    // 4b. Disabling poll hides linked post; re-enabling restores it
+    const disableRes = await fetch(`${baseUrl}/api/admin/polls/${pubPoll.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ is_active: false }),
+    });
+    assert.equal(disableRes.status, 200);
+    assert.equal((await fetch(`${baseUrl}/api/public/posts/${linkedPost.id}`)).status, 404);
+
+    const enableRes = await fetch(`${baseUrl}/api/admin/polls/${pubPoll.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ is_active: true }),
+    });
+    assert.equal(enableRes.status, 200);
+    assert.equal((await fetch(`${baseUrl}/api/public/posts/${linkedPost.id}`)).status, 200);
+
     // 5. Council-Only Private Poll: anonymous blocked (401), personal WeChat/WhatsApp ballot authenticates & casts 1 vote
     const councilPollRes = await fetch(`${baseUrl}/api/admin/polls`, {
       method: 'POST',
@@ -1281,17 +1298,17 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.ok(csvText.includes('Approve'));
     assert.ok(csvText.includes('board.member@example.com'));
 
-    // Cleanup polls & linked post
+    // Cleanup polls (deleting pubPoll must also auto-delete its linkedPost!)
     assert.equal(
       (await fetch(`${baseUrl}/api/admin/polls/${pubPoll.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } })).status,
       200
     );
     assert.equal(
-      (await fetch(`${baseUrl}/api/admin/polls/${councilPoll.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } })).status,
-      200
+      (await fetch(`${baseUrl}/api/admin/posts/${linkedPost.id}`, { headers: { Cookie: adminCookie } })).status,
+      404
     );
     assert.equal(
-      (await fetch(`${baseUrl}/api/admin/posts/${linkedPost.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } })).status,
+      (await fetch(`${baseUrl}/api/admin/polls/${councilPoll.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } })).status,
       200
     );
   });

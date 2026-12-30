@@ -504,6 +504,7 @@ export function createPublicPollsRouter(db: DatabaseSync): Router {
           voterEmail
         );
       }
+
       db.exec('COMMIT;');
     } catch (err) {
       db.exec('ROLLBACK;');
@@ -644,6 +645,7 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
         'INSERT INTO poll_options (poll_id, label, label_zh, sort_order) VALUES (?, ?, ?, ?)'
       );
       options.forEach((opt, idx) => optStmt.run(pollId, opt.label, opt.label_zh, idx));
+
       db.exec('COMMIT;');
     } catch (err) {
       db.exec('ROLLBACK;');
@@ -765,6 +767,15 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
         }
       }
 
+      if (existing.linked_post_id && body.is_active !== undefined) {
+        const nextPostStatus = isActive ? 'published' : 'archived';
+        db.prepare('UPDATE posts SET status = ?, updated_at = ? WHERE id = ?').run(
+          nextPostStatus,
+          now,
+          existing.linked_post_id
+        );
+      }
+
       db.exec('COMMIT;');
     } catch (err) {
       db.exec('ROLLBACK;');
@@ -784,8 +795,8 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
   router.delete('/polls/:id', (req: AuthedRequest, res) => {
     const isAdminRole = req.user?.role === 'admin';
     const id = Number(req.params.id);
-    const existing = db.prepare('SELECT audience, title FROM polls WHERE id = ?').get(id) as
-      | { audience: string; title: string }
+    const existing = db.prepare('SELECT audience, title, linked_post_id FROM polls WHERE id = ?').get(id) as
+      | { audience: string; title: string; linked_post_id: number | null }
       | undefined;
     if (!existing) {
       res.status(404).json({ error: 'Poll not found' });
@@ -795,7 +806,17 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
       res.status(403).json({ error: 'Only administrators can delete Council Only polls.' });
       return;
     }
-    db.prepare('DELETE FROM polls WHERE id = ?').run(id);
+    db.exec('BEGIN;');
+    try {
+      db.prepare('DELETE FROM polls WHERE id = ?').run(id);
+      if (existing.linked_post_id) {
+        db.prepare('DELETE FROM posts WHERE id = ?').run(existing.linked_post_id);
+      }
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
     logAudit(db, req, {
       action: 'poll.delete',
       targetType: 'poll',
@@ -1245,6 +1266,7 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
         delOther.run(m.id);
       }
       db.prepare('UPDATE polls SET updated_at = ? WHERE id = ?').run(now, id);
+
       db.exec('COMMIT;');
     } catch (err) {
       db.exec('ROLLBACK;');

@@ -259,6 +259,11 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
     await load();
   };
 
+  const toggleActive = async (p: PollItem) => {
+    await api.updateAdminPoll(p.id, { is_active: !p.is_active });
+    await load();
+  };
+
   const handleDelete = async (p: PollItem) => {
     if (!confirm(`Delete poll "${p.title || p.title_zh}" and all recorded votes?`)) return;
     await api.deleteAdminPoll(p.id);
@@ -536,7 +541,7 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
             <div
               key={poll.id}
               className={`rounded-2xl border bg-white p-5 space-y-4 ${
-                poll.is_closed ? 'border-[#ECE7E0] bg-[#FAF8F5]/60' : 'border-[#E5E0D8]'
+                !poll.is_active || poll.is_closed ? 'border-[#ECE7E0] bg-[#FAF8F5]/60 opacity-85' : 'border-[#E5E0D8]'
               }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -551,6 +556,11 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F1EA] px-2.5 py-0.5 text-[11px] font-medium text-[#5E5952]">
                         <Globe className="h-3 w-3" />
                         Public
+                      </span>
+                    )}
+                    {!poll.is_active && (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                        Disabled (Hidden)
                       </span>
                     )}
                     <span
@@ -667,6 +677,29 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                       )}
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => toggleActive(poll)}
+                    title={poll.is_active ? 'Disable poll and hide any linked post' : 'Enable poll and restore linked post'}
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
+                      poll.is_active
+                        ? 'border-[#DDD7CE] bg-[#FAF8F5] text-[#4A4640] hover:border-[#181715]'
+                        : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                    }`}
+                  >
+                    {poll.is_active ? (
+                      <>
+                        <PauseCircle className="h-3.5 w-3.5" />
+                        Disable
+                      </>
+                    ) : (
+                      <>
+                        <PlayCircle className="h-3.5 w-3.5" />
+                        Enable
+                      </>
+                    )}
+                  </button>
 
                   <button
                     type="button"
