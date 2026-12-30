@@ -266,8 +266,14 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
     );
   }
 
-  const displayTitle = zh ? poll.title_zh || poll.title : poll.title || poll.title_zh;
-  const displayDesc = zh ? poll.description_zh || poll.description : poll.description || poll.description_zh;
+  const displayTitle =
+    poll.title && poll.title_zh && poll.title_zh !== poll.title
+      ? `${poll.title} / ${poll.title_zh}`
+      : poll.title || poll.title_zh;
+  const displayDesc =
+    poll.description && poll.description_zh && poll.description_zh !== poll.description
+      ? `${poll.description}\n${poll.description_zh}`
+      : poll.description || poll.description_zh;
   const countdown = formatCountdown(poll.expires_at, nowMs, zh);
   const showResults = (poll.hasVoted || poll.is_closed) && poll.resultsVisible;
   const canVote = !poll.is_closed && !poll.hasVoted;
@@ -371,7 +377,10 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
 
         <div className="space-y-2.5">
           {poll.options.map((opt) => {
-            const label = zh ? opt.label_zh || opt.label : opt.label || opt.label_zh;
+            const label =
+              opt.label && opt.label_zh && opt.label_zh !== opt.label
+                ? `${opt.label} / ${opt.label_zh}`
+                : opt.label || opt.label_zh;
             const isSelected = selectedIds.includes(opt.id);
             const wasMyVote = poll.votedOptionIds.includes(opt.id);
             const pct = opt.percent ?? 0;
