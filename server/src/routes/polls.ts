@@ -796,13 +796,36 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
         }
       }
 
-      if (existing.linked_post_id && body.is_active !== undefined) {
-        const nextPostStatus = isActive ? 'published' : 'archived';
-        db.prepare('UPDATE posts SET status = ?, updated_at = ? WHERE id = ?').run(
-          nextPostStatus,
-          now,
-          existing.linked_post_id
-        );
+      if (existing.linked_post_id) {
+        if (body.is_active !== undefined) {
+          const nextPostStatus = isActive ? 'published' : 'archived';
+          db.prepare('UPDATE posts SET status = ?, updated_at = ? WHERE id = ?').run(
+            nextPostStatus,
+            now,
+            existing.linked_post_id
+          );
+        }
+        const newMainTitle = title || titleZh;
+        if (newMainTitle && newMainTitle !== existing.title) {
+          const linkedPost = db
+            .prepare('SELECT title FROM posts WHERE id = ?')
+            .get(existing.linked_post_id) as { title: string } | undefined;
+          const oldBi =
+            existing.title_zh && existing.title_zh !== existing.title
+              ? `${existing.title} · ${existing.title_zh}`
+              : existing.title;
+          if (linkedPost && (linkedPost.title === existing.title || linkedPost.title === oldBi)) {
+            const nextPostTitle =
+              linkedPost.title === oldBi && titleZh && titleZh !== newMainTitle
+                ? `${newMainTitle} · ${titleZh}`
+                : newMainTitle;
+            db.prepare('UPDATE posts SET title = ?, updated_at = ? WHERE id = ?').run(
+              nextPostTitle,
+              now,
+              existing.linked_post_id
+            );
+          }
+        }
       }
 
       db.exec('COMMIT;');

@@ -1301,6 +1301,18 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.ok(csvText.includes('Approve'));
     assert.ok(csvText.includes('board.member@example.com'));
 
+    // 4c. Editing poll title auto-syncs linked post title
+    const renamePollRes = await fetch(`${baseUrl}/api/admin/polls/${pubPoll.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ title: 'Best Park for 2027 Summer BBQ (Updated)?' }),
+    });
+    assert.equal(renamePollRes.status, 200);
+    const syncedPost = (await (await fetch(`${baseUrl}/api/public/posts/${linkedPost.id}`)).json()) as {
+      post: { title: string };
+    };
+    assert.equal(syncedPost.post.title, 'Best Park for 2027 Summer BBQ (Updated)?');
+
     // Cleanup polls (deleting pubPoll must also auto-delete its linkedPost!)
     assert.equal(
       (await fetch(`${baseUrl}/api/admin/polls/${pubPoll.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } })).status,
