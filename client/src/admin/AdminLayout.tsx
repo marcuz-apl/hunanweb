@@ -44,7 +44,7 @@ const navItems: Array<{
   { to: '/admin/media', end: false, label: 'Media Library', icon: ImageIcon, group: 'content' },
   { to: '/admin/settings', end: false, label: 'Site Settings', icon: Settings, group: 'ops', adminOnly: true },
   { to: '/admin/security', end: false, label: 'Security', icon: KeyRound, group: 'ops' },
-  { to: '/admin/events-notices', end: false, label: 'Events & Notices', icon: Megaphone, group: 'ops' },
+  { to: '/admin/events-notices', end: false, label: 'Events, Notices & Polls', icon: Megaphone, group: 'ops' },
   { to: '/admin/registrations', end: false, label: 'Registrations', icon: UserPlus, group: 'ops', adminOnly: true },
   { to: '/admin/messages', end: false, label: 'Messages', icon: Mail, group: 'ops', adminOnly: true },
   { to: '/admin/activity', end: false, label: 'Activity & Logs', icon: Activity, group: 'ops', adminOnly: true },

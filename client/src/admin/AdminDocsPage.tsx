@@ -141,7 +141,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
               <li>
                 <strong><code>editor</code> (Content Editor · <code>editor</code> role):</strong> Scoped strictly to
                 day-to-day content operations (Dashboard, Posts, Pages, Categories &amp; Tags, Media Library, and
-                Public Events &amp; Notices) plus own password/MFA. Blocked (<code>403</code>) from Site Settings, Member
+                Public Events, Notices &amp; Polls) plus own password/MFA. Blocked (<code>403</code>) from Site Settings, Member
                 Registrations, Contact Messages, Council Access, Internal Archive, and Admin Docs.
               </li>
               <li>
@@ -219,8 +219,8 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
                   ['Posts, Pages & Council Directory', 'Full CRUD + Pin / Reorder', 'Full CRUD + Pin / Reorder', 'Full CRUD + Pin / Reorder'],
                   ['Categories & Tags', 'Full CRUD', 'Full CRUD', 'Full CRUD'],
                   ['Media Library (images & videos)', 'Upload / Sync / Edit / Delete', 'Upload / Sync / Edit / Delete', 'Upload / Sync / Edit / Delete'],
-                  ['Events & Notices (Public)', 'Full CRUD', 'Full CRUD', 'Full CRUD'],
-                  ['Events & Notices (Council Only & Categories)', 'Full CRUD', 'Full CRUD', 'Blocked (403)'],
+                  ['Events, Notices & Polls (Public)', 'Full CRUD', 'Full CRUD', 'Full CRUD'],
+                  ['Events, Notices & Polls (Council Only & Categories)', 'Full CRUD', 'Full CRUD', 'Blocked (403)'],
                   ['Site Settings & Email Allocation', 'Full', 'Full', 'Blocked (403)'],
                   ['Member Registrations (private PII)', 'Full + CSV Export', 'Full + CSV Export', 'Blocked (403)'],
                   ['Contact Messages & Email Backup', 'Full + SMTP / Resend', 'Full + SMTP / Resend', 'Blocked (403)'],
@@ -323,7 +323,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
               Pages →
             </Link>
             <Link to="/admin/events-notices" className="rounded-full border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium hover:border-[#C42026] hover:text-[#C42026]">
-              Events &amp; Notices →
+              Events, Notices &amp; Polls →
             </Link>
             <Link to="/admin/media" className="rounded-full border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium hover:border-[#C42026] hover:text-[#C42026]">
               Media →

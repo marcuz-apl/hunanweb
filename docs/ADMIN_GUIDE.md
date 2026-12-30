@@ -20,8 +20,8 @@
 | **Posts, Pages & Council Directory** | Full CRUD + Pin / Reorder | Full CRUD + Pin / Reorder | Full CRUD + Pin / Reorder |
 | **Categories & Tags** | Full CRUD | Full CRUD | Full CRUD |
 | **Media Library (images & videos)** | Upload / Sync / Edit / Delete | Upload / Sync / Edit / Delete | Upload / Sync / Edit / Delete |
-| **Events & Notices (Public)** | Full CRUD | Full CRUD | Full CRUD |
-| **Events & Notices (Council Only & Categories)** | Full CRUD | Full CRUD | **Blocked (`403`)** |
+| **Events, Notices & Polls (Public)** | Full CRUD | Full CRUD | Full CRUD |
+| **Events, Notices & Polls (Council Only & Categories)** | Full CRUD | Full CRUD | **Blocked (`403`)** |
 | **Site Settings & Email Allocation** | Full | Full | **Blocked (`403`)** |
 | **Member Registrations (private PII)** | Full + CSV Export | Full + CSV Export | **Blocked (`403`)** |
 | **Contact Messages & Email Backup** | Full + SMTP / Resend | Full + SMTP / Resend | **Blocked (`403`)** |
@@ -79,12 +79,12 @@ When a new Council Committee is elected at the AGM:
   - Drag rows by the **grip handle** (or `▲`/`▼` arrows) to arrange the live **Association ▾** dropdown and sidebar order.
   - Clicking **Edit** on built-in Association pages (`Who We Are`, `Join Us`, `Support Us`, `Partners`, `Council Directory`) opens structured bilingual visual editors — no raw HTML required.
   - Click **+ New Page** to create any custom page using the Visual / Markdown / HTML editor.
-- **Events & Notices, Custom Categories, Venue/GPS & Event RSVP (`Admin Panel → Events & Notices`):**
+- **Events, Notices & Polls (`Admin Panel → Events, Notices & Polls`):**
   - Publish bilingual **Events**, **Trainings**, **Committee Meetings**, **Notices**, or **custom categories** (added by `admin`/`sitemgr` via **Manage Categories** or inline **+ Add Category**) directly to the Header **Bell** icon with unread count badge, clickable popover, optional auto-expiry schedule, and optional **Highlight as Top Banner** toggle.
   - Set **Audience** to **Public** (all visitors) or **Council Only** (private Committee Meetings visible only to logged-in Admins and unlocked Council Portal members).
   - Add a **Venue Name** and **GPS Address or Coordinates (`lat, lng`)** on Events, Trainings, Committee Meetings, or custom Venue-enabled categories — clicking the venue opens **Apple Maps** on iOS, **Google Maps** on Android/Desktop, or any native **`geo:` GPS app**.
   - Toggle **Enable Event RSVP** (and optional guest capacity) on any public event to activate a dedicated bilingual `/rsvp/:id` sign-up sheet (capturing Name, Party Size, WeChat ID, WhatsApp ID, Email, Phone, and Notes), display a crimson **`RSVP`** (`报名`) indicator pill before the Header Bell until expiry, and manage or CSV-export attendees directly from **Events & Notices**.
-- **Community & Council-Only Polls (`Admin Panel → Events & Notices → Polls`):**
+- **Community & Council-Only Polls (`Admin Panel → Events, Notices & Polls → Polls`):**
   - Run bilingual **Public Polls** (single-choice or multi-choice max 2, optional **"Other" write-in** with aggregated public bar & 1-click **Promote to option**, plus 1-click **Create Post** with optional uploaded/library photo & **Pin as #1 Featured** embedding `[[poll:ID]]` with live updating results and a 1-second **deadline countdown**) or private **Council-Only Polls** (1 vote per Council Access email, optional **Anonymous Ballot** mode).
   - Share or distribute ballots across 3 channels: **WeChat / WhatsApp Group Share + downloadable QR Code**, **WeChat / WhatsApp Personal 1-Click Ballots** for Council members (no SMTP required, tracks Voted ✓ / Pending status), or **1-Click Batch Email Ballots** via Resend / Google App Mail. Export tallies anytime as CSV.
 - **Media Library (`Admin Panel → Media Library`):**
