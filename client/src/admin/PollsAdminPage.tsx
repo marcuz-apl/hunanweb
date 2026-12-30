@@ -129,6 +129,7 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
   const [postImage, setPostImage] = useState('');
   const [postFeatured, setPostFeatured] = useState(true);
   const [postBilingual, setPostBilingual] = useState(false);
+  const [postSecondLang, setPostSecondLang] = useState<'zh' | 'fr'>('zh');
   const [postUploading, setPostUploading] = useState(false);
   const [showMediaPicker, setShowMediaPicker] = useState(false);
   const [mediaChoices, setMediaChoices] = useState<MediaItem[]>([]);
@@ -264,21 +265,14 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
     await load();
   };
 
-  const openCreatePostModal = (p: PollItem) => {
-    setPostModalPoll(p);
-    setPostBilingual(false);
-    setPostTitle(p.title || p.title_zh);
-    setPostIntro(p.description || '');
-    setPostImage('');
-    setPostFeatured(true);
-    setShowMediaPicker(false);
-    setPostModalErr('');
-  };
-
-  const togglePostBilingual = (checked: boolean) => {
-    setPostBilingual(checked);
+  const applyPostBilingual = (checked: boolean, secondLang: 'zh' | 'fr') => {
     if (!postModalPoll) return;
-    if (checked) {
+    if (!checked) {
+      setPostTitle(postModalPoll.title || postModalPoll.title_zh);
+      setPostIntro(postModalPoll.description || '');
+      return;
+    }
+    if (secondLang === 'zh') {
       setPostTitle(
         postModalPoll.title_zh && postModalPoll.title_zh !== postModalPoll.title
           ? `${postModalPoll.title} · ${postModalPoll.title_zh}`
@@ -291,7 +285,33 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
       );
     } else {
       setPostTitle(postModalPoll.title || postModalPoll.title_zh);
-      setPostIntro(postModalPoll.description || '');
+      const enIntro =
+        postModalPoll.description || 'Cast your vote below and follow live community poll results in real time.';
+      setPostIntro(`${enIntro}\n\nVotez ci-dessous et suivez les résultats du sondage communautaire en direct.`);
+    }
+  };
+
+  const openCreatePostModal = (p: PollItem) => {
+    setPostModalPoll(p);
+    setPostBilingual(false);
+    setPostSecondLang('zh');
+    setPostTitle(p.title || p.title_zh);
+    setPostIntro(p.description || '');
+    setPostImage('');
+    setPostFeatured(true);
+    setShowMediaPicker(false);
+    setPostModalErr('');
+  };
+
+  const togglePostBilingual = (checked: boolean) => {
+    setPostBilingual(checked);
+    applyPostBilingual(checked, postSecondLang);
+  };
+
+  const changePostSecondLang = (lang: 'zh' | 'fr') => {
+    setPostSecondLang(lang);
+    if (postBilingual) {
+      applyPostBilingual(true, lang);
     }
   };
 
@@ -1410,15 +1430,28 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
               </div>
 
               <div className="space-y-2.5">
-                <label className="flex items-center gap-2 text-sm font-medium text-[#181715] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={postBilingual}
-                    onChange={(e) => togglePostBilingual(e.target.checked)}
-                    className="h-4 w-4 accent-[#C42026]"
-                  />
-                  Include bilingual (EN + 中文) title &amp; intro
-                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="flex items-center gap-2 text-sm font-medium text-[#181715] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={postBilingual}
+                      onChange={(e) => togglePostBilingual(e.target.checked)}
+                      className="h-4 w-4 accent-[#C42026]"
+                    />
+                    Include bilingual title &amp; intro
+                  </label>
+                  {postBilingual && (
+                    <select
+                      aria-label="Second language"
+                      value={postSecondLang}
+                      onChange={(e) => changePostSecondLang(e.target.value as 'zh' | 'fr')}
+                      className="rounded-lg border border-[#DDD7CE] bg-[#FAF8F5] px-2.5 py-1 text-xs font-medium text-[#181715]"
+                    >
+                      <option value="zh">CN · 中文</option>
+                      <option value="fr">FR · Français</option>
+                    </select>
+                  )}
+                </div>
 
                 <label className="flex items-center gap-2 text-sm font-medium text-[#181715] cursor-pointer">
                   <input
