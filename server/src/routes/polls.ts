@@ -835,9 +835,7 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
       rawImg.startsWith('/media/') || /^https?:\/\//i.test(rawImg) ? rawImg.slice(0, 500) : '';
     const isFeatured = body.is_featured ? 1 : 0;
 
-    const postTitle =
-      customTitle ||
-      (poll.title_zh && poll.title_zh !== poll.title ? `${poll.title} · ${poll.title_zh}` : poll.title);
+    const postTitle = customTitle || poll.title || poll.title_zh;
     const baseSlug = `poll-${poll.id}-${poll.title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -852,21 +850,17 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
       for (const line of customIntro.split(/\r?\n+/).map((s) => s.trim()).filter(Boolean)) {
         introParts.push(`<p>${escapeHtml(line)}</p>`);
       }
+    } else if (poll.description) {
+      introParts.push(`<p>${escapeHtml(poll.description)}</p>`);
     } else {
-      if (poll.description) introParts.push(`<p>${escapeHtml(poll.description)}</p>`);
-      if (poll.description_zh) introParts.push(`<p>${escapeHtml(poll.description_zh)}</p>`);
-      if (introParts.length === 0) {
-        introParts.push('<p>Cast your vote below and follow live community poll results in real time.</p>');
-        introParts.push('<p>欢迎在下方参与投票并查看实时统计结果。</p>');
-      }
+      introParts.push('<p>Cast your vote below and follow live community poll results in real time.</p>');
     }
     introParts.push(`<p>[[poll:${poll.id}]]</p>`);
     const contentHtml = introParts.join('\n');
-    const plainText = [postTitle, customIntro, poll.description, poll.description_zh].filter(Boolean).join('\n');
+    const plainText = [postTitle, customIntro, poll.description].filter(Boolean).join('\n');
     const excerpt = (
       customIntro ||
       poll.description ||
-      poll.description_zh ||
       'Live community poll — cast your vote and view real-time results.'
     ).slice(0, 200);
     const now = new Date().toISOString();

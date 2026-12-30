@@ -265,8 +265,8 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
 
   const openCreatePostModal = (p: PollItem) => {
     setPostModalPoll(p);
-    setPostTitle(p.title_zh && p.title_zh !== p.title ? `${p.title} · ${p.title_zh}` : p.title);
-    setPostIntro([p.description, p.description_zh].filter(Boolean).join('\n\n'));
+    setPostTitle(p.title || p.title_zh);
+    setPostIntro(p.description || '');
     setPostImage('');
     setPostFeatured(true);
     setShowMediaPicker(false);
