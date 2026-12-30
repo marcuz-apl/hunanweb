@@ -849,14 +849,15 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
 
     const introParts: string[] = [];
     if (customIntro) {
-      introParts.push(`<p>${escapeHtml(customIntro)}</p>`);
+      for (const line of customIntro.split(/\r?\n+/).map((s) => s.trim()).filter(Boolean)) {
+        introParts.push(`<p>${escapeHtml(line)}</p>`);
+      }
     } else {
       if (poll.description) introParts.push(`<p>${escapeHtml(poll.description)}</p>`);
       if (poll.description_zh) introParts.push(`<p>${escapeHtml(poll.description_zh)}</p>`);
       if (introParts.length === 0) {
-        introParts.push(
-          '<p>Cast your vote below and follow live community poll results in real time. 欢迎在下方参与投票并查看实时统计结果。</p>'
-        );
+        introParts.push('<p>Cast your vote below and follow live community poll results in real time.</p>');
+        introParts.push('<p>欢迎在下方参与投票并查看实时统计结果。</p>');
       }
     }
     introParts.push(`<p>[[poll:${poll.id}]]</p>`);
