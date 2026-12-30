@@ -181,12 +181,12 @@ function resolvePageMeta(db: DatabaseSync, req: Request): ResolvedMeta {
   const pageMatch = /^\/page\/([^/]+)\/?$/.exec(reqPath);
   if (pageMatch) {
     const slug = decodeURIComponent(pageMatch[1]);
-    if (slug === 'council') {
+    if (slug === 'internalarchive' || slug === 'council') {
       return {
         title: `Internal Archive — ${siteName}`,
         description: 'Authorized Council Committee internal document archive.',
         image: defaultImg,
-        url: `${origin}/page/council`,
+        url: `${origin}/page/internalarchive`,
         type: 'website',
         noindex: true,
       };
@@ -299,6 +299,7 @@ export function createSeoHandlers(db: DatabaseSync, clientDistDir?: string) {
         'Allow: /',
         'Disallow: /admin',
         'Disallow: /api/',
+        'Disallow: /page/internalarchive',
         'Disallow: /page/council',
         '',
         `Sitemap: ${origin}/sitemap.xml`,
@@ -319,7 +320,7 @@ export function createSeoHandlers(db: DatabaseSync, clientDistDir?: string) {
       .prepare(
         `SELECT slug, updated_at, published_at
          FROM posts
-         WHERE type = 'page' AND status = 'published' AND slug != 'council'
+         WHERE type = 'page' AND status = 'published' AND slug != 'internalarchive' AND slug != 'council'
          ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999 END ASC, id ASC`
       )
       .all() as Array<{ slug: string; updated_at: string; published_at: string }>;

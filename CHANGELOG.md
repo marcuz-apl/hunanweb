@@ -59,12 +59,24 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
         ├─► v0.7.2 (Feat: Cap Multi-Choice Poll Selections at Maximum 2 Options)
         ├─► v0.7.3 (Feat: Optional "Other" Write-In Poll Option with Aggregated Results & Admin Promote-to-Option)
         ├─► v0.7.4–v0.7.9 (Feat: Poll Post Photo Attachment, CN/FR Bilingual Selector, Poll-Post Lifecycle Sync & `Events, Notices & Polls` Label)
-        └─► v0.8.0–v0.8.5 (Feat: Permanent 1/3 PNG QR Panel, Combined `EN / 中文` Poll Display, Linked Title Sync & Registered Member Personal Ballots)
+        ├─► v0.8.0–v0.8.5 (Feat: Permanent 1/3 PNG QR Panel, Combined `EN / 中文` Poll Display, Linked Title Sync & Registered Member Personal Ballots)
+        └─► v0.8.6 (Feat: Member Self-Service 2-of-5 Update My Info, Admin 1-Click Update Links & `/page/councildir` · `/page/internalarchive` · `/page/partners` Slugs)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.8.6] — 2026-12-30
+**Feature Release: Member Self-Service Profile Updates (2-of-5 Verification), Admin 1-Click Update Links & Standardized Association Page Slugs**
+- **Type**: `feat` / `refactor` / `docs`
+- **Scope**: `server/src/db.ts`, `server/src/routes/association.ts`, `server/src/routes/adminPosts.ts`, `server/src/routes/public.ts`, `server/src/seed.ts`, `server/src/seo.ts`, `server/tests/association.test.ts`, `server/tests/seed.test.ts`, `client/src/lib/api.ts`, `client/src/lib/i18n.tsx`, `client/src/pages/StaticPage.tsx`, `client/src/pages/association/JoinUsView.tsx`, `client/src/components/Header.tsx`, `client/src/components/PollWidget.tsx`, `client/src/admin/RegistrationsAdminPage.tsx`, `client/src/admin/interactivePages.ts`, `client/src/admin/InteractivePageConfigEditor.tsx`, `client/src/admin/AdminDocsPage.tsx`, `client/src/admin/CouncilAccessAdminPage.tsx`, `client/src/admin/CouncilAdminPage.tsx`, `VERSION`, `CHANGELOG.md`, `docs/RELEASE_NOTES.md`, `README.md`
+- **Key Deliverables**:
+  - **Self-Service "Update My Info" (`JoinUsView.tsx`)**: Added a **New Registration | Update My Info** toggle allowing registered members to verify any **2 of 5** identity fields (`Name`, `Email`, `Phone#`, `WeChat ID`, `WhatsApp ID`) with digits-normalized phone matching (`POST /api/public/registrations/verify-self`), then edit & save their `Name`, `Email`, `Phone#`, `WeChat ID`, `WhatsApp ID`, and `Hometown` (`GET` / `PATCH /api/public/registrations/self-update`), or open `/page/members?update_token=...` directly.
+  - **Admin Registrations Completeness & 1-Click Update Links (`RegistrationsAdminPage.tsx`)**: Renamed the `Member` column header to `Name`, added an **Incomplete / Missing Info** filter (`Missing WeChat ID`, `Missing Email`, `Missing Phone#`), and added per-member **1-Click Profile Update Links** (`POST /api/admin/registrations/:id/update-link`) with **Copy URL**, **Copy for WeChat**, **WhatsApp ↗**, and **Send Email**.
+  - **Standardized Association Page Slugs & Legacy Redirects**: Migrated **Council Directory** to `/page/councildir` (from `orgchart`), **Internal Archive** to `/page/internalarchive` (from `council`), and **Partners** to `/page/partners` (from `partnership`) via automatic DB migration (`migrateAssociationPageSlugs`), updated `robots.txt` / `sitemap.xml` / RBAC guards, and added seamless `<Navigate>` redirects for legacy URLs.
+
+---
 
 ### [v0.7.4 – v0.8.5] — 2026-12-30
 **Feature & UX Release: Poll Post Photo Attachment, Permanent 1/3 PNG QR Panel, Bilingual Display & Registered Member Personal Ballots**

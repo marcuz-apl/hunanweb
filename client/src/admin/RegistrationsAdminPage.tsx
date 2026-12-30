@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  Copy,
   Download,
+  ExternalLink,
   Eye,
+  Link2,
+  Mail,
   Pencil,
   RotateCcw,
   Search,
@@ -10,7 +14,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { api, formatDate, type MemberRegistration } from '../lib/api';
+import { api, formatDate, type MemberRegistration, type MemberUpdateLinkResult } from '../lib/api';
 
 type MemberStatus = 'registered' | 'pending' | 'observer';
 type FeeStatus = 'pending' | 'paid' | 'volunteer';
@@ -58,10 +62,19 @@ const STATUS_BADGE: Record<MemberStatus, string> = {
 export function RegistrationsAdminPage() {
   const [items, setItems] = useState<MemberRegistration[]>([]);
   const [statusCounts, setStatusCounts] = useState({ all: 0, registered: 0, pending: 0, observer: 0 });
+  const [incompleteCount, setIncompleteCount] = useState(0);
   const [memberStatusFilter, setMemberStatusFilter] = useState('');
   const [feeFilter, setFeeFilter] = useState('');
+  const [missingFilter, setMissingFilter] = useState('');
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // 1-Click Update Link Modal
+  const [linkMember, setLinkMember] = useState<MemberRegistration | null>(null);
+  const [linkData, setLinkData] = useState<MemberUpdateLinkResult | null>(null);
+  const [linkLoading, setLinkLoading] = useState(false);
+  const [linkErr, setLinkErr] = useState('');
+  const [copiedKey, setCopiedKey] = useState('');
 
   // Add / Edit Member Modal
   const [modalMode, setModalMode] = useState<'add' | 'edit' | null>(null);
@@ -76,10 +89,12 @@ export function RegistrationsAdminPage() {
       const res = await api.getAdminRegistrations({
         member_status: memberStatusFilter || undefined,
         fee: feeFilter || undefined,
+        missing: missingFilter || undefined,
         q: q.trim() || undefined,
       });
       setItems(res.items);
       if (res.statusCounts) setStatusCounts(res.statusCounts);
+      if (typeof res.incompleteCount === 'number') setIncompleteCount(res.incompleteCount);
     } finally {
       setLoading(false);
     }
@@ -87,7 +102,33 @@ export function RegistrationsAdminPage() {
 
   useEffect(() => {
     load();
-  }, [memberStatusFilter, feeFilter, q]);
+  }, [memberStatusFilter, feeFilter, missingFilter, q]);
+
+  const openUpdateLinkModal = async (member: MemberRegistration, sendEmail = false) => {
+    setLinkMember(member);
+    setLinkErr('');
+    setCopiedKey('');
+    setLinkLoading(true);
+    try {
+      const res = await api.createRegistrationUpdateLink(member.id, { send_email: sendEmail });
+      setLinkData(res);
+      if (res.email_error) setLinkErr(res.email_error);
+    } catch (err) {
+      setLinkErr(err instanceof Error ? err.message : 'Failed to generate update link');
+    } finally {
+      setLinkLoading(false);
+    }
+  };
+
+  const copyLinkText = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey((cur) => (cur === key ? '' : cur)), 2000);
+    } catch {
+      setLinkErr('Clipboard copy failed; please copy manually.');
+    }
+  };
 
   const changeFeeStatus = async (id: number, payment_status: FeeStatus) => {
     const res = await api.updateRegistration(id, { payment_status });
@@ -218,6 +259,23 @@ export function RegistrationsAdminPage() {
             <option value="pending">Fee: Unpaid</option>
             <option value="volunteer">Fee: Volunteer</option>
           </select>
+
+          <select
+            aria-label="Filter by missing profile info"
+            value={missingFilter}
+            onChange={(e) => setMissingFilter(e.target.value)}
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-medium cursor-pointer focus:outline-none ${
+              missingFilter
+                ? 'border-[#C42026] bg-[#FDF2F2] text-[#C42026]'
+                : 'border-[#E2DCD2] bg-white text-[#3A3733] hover:border-[#181715]'
+            }`}
+          >
+            <option value="">All Info ({statusCounts.all})</option>
+            <option value="any">Incomplete ({incompleteCount})</option>
+            <option value="wechat">Missing WeChat ID</option>
+            <option value="email">Missing Email</option>
+            <option value="phone">Missing Phone#</option>
+          </select>
         </div>
 
         <div className="relative w-full max-w-xs">
@@ -239,7 +297,7 @@ export function RegistrationsAdminPage() {
             <thead className="border-b border-[#EFEBE4] bg-[#FAF8F5] text-[11px] uppercase tracking-tight text-[#6B655D]">
               <tr>
                 <th className="whitespace-nowrap px-2 py-2.5">ID</th>
-                <th className="px-2 py-2.5">Member</th>
+                <th className="px-2 py-2.5">Name</th>
                 <th className="px-2 py-2.5">Email</th>
                 <th className="whitespace-nowrap px-1.5 py-2.5">Phone#</th>
                 <th className="px-2 py-2.5">WeChat</th>
@@ -368,6 +426,14 @@ export function RegistrationsAdminPage() {
                               Observe
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => openUpdateLinkModal(item, false)}
+                            className="rounded-md p-1 text-[#6B655D] hover:bg-[#EFECE6] hover:text-[#C42026] cursor-pointer"
+                            title="1-Click Update Link (WeChat / WhatsApp / Email)"
+                          >
+                            <Link2 className="h-3.5 w-3.5" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
@@ -555,6 +621,120 @@ export function RegistrationsAdminPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* 1-Click Personal Profile Update Link Modal */}
+      {linkMember && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-[#E5E0D8] bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#EFEBE4] pb-3">
+              <div>
+                <h2 className="font-editorial text-xl font-semibold text-[#181715]">
+                  1-Click Profile Update Link
+                </h2>
+                <p className="mt-0.5 text-xs text-[#6B655D]">
+                  {linkMember.name} {linkMember.membership_id ? `(${linkMember.membership_id})` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setLinkMember(null);
+                  setLinkData(null);
+                  setLinkErr('');
+                }}
+                className="rounded-lg p-1.5 text-[#6B655D] hover:bg-[#F3EFEA] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              {(() => {
+                const missing: string[] = [];
+                if (!linkMember.wechat_id?.trim()) missing.push('WeChat ID');
+                if (!linkMember.email?.trim()) missing.push('Email');
+                if (!linkMember.phone?.trim()) missing.push('Phone#');
+                if (!linkMember.whatsapp_id?.trim()) missing.push('WhatsApp');
+                return missing.length > 0 ? (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                    Missing fields on file: <strong>{missing.join(', ')}</strong>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+                    Core contact fields are filled — member can still update any detail via this link.
+                  </div>
+                );
+              })()}
+
+              {linkErr && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  {linkErr}
+                </div>
+              )}
+
+              {linkLoading ? (
+                <div className="py-8 text-center text-sm text-[#7B746B]">Generating personal link...</div>
+              ) : linkData ? (
+                <>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6B655D]">
+                      Personal Update URL (valid 14 days)
+                    </label>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={linkData.url}
+                        className="w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 font-mono text-xs text-[#181715]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => copyLinkText('url', linkData.url)}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-white px-3 py-2 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        {copiedKey === 'url' ? 'Copied!' : 'Copy URL'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => copyLinkText('wechat', linkData.wechat_text)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      {copiedKey === 'wechat' ? 'Copied for WeChat!' : 'Copy for WeChat'}
+                    </button>
+
+                    <a
+                      href={linkData.whatsapp_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-white px-4 py-2 text-xs font-semibold text-[#181715] hover:border-emerald-600 hover:text-emerald-700"
+                    >
+                      WhatsApp
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+
+                    {linkMember.email && linkMember.email.includes('@') && (
+                      <button
+                        type="button"
+                        onClick={() => openUpdateLinkModal(linkMember, true)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#C42026] px-4 py-2 text-xs font-semibold text-white hover:bg-[#9E181D] cursor-pointer"
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                        {linkData.emailed ? 'Email Sent ✓' : 'Send Email'}
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : null}
+            </div>
           </div>
         </div>
       )}

@@ -564,7 +564,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
     );
   }
 
-  if (normalized === 'partnership') {
+  if (normalized === 'partners') {
     const cfg: PartnersPageConfig = resolvePartnersConfig(value);
     const set = (patch: Partial<PartnersPageConfig>) => onChange({ ...cfg, ...patch });
 
@@ -806,7 +806,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
     );
   }
 
-  if (normalized === 'orgchart') {
+  if (normalized === 'councildir') {
     return <CouncilAdminPage embedded />;
   }
 

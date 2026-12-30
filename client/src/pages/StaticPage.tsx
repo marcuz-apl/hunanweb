@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { Calendar, Lock } from 'lucide-react';
 import { api, type CouncilPortalStatus, type PostDetail, type SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -75,14 +75,18 @@ export function StaticPage({ site }: { site?: SiteData | null }) {
 
   const normalizedSlug = (slug || '').toLowerCase();
 
+  if (normalizedSlug === 'orgchart') return <Navigate to="/page/councildir" replace />;
+  if (normalizedSlug === 'council') return <Navigate to="/page/internalarchive" replace />;
+  if (normalizedSlug === 'partnership') return <Navigate to="/page/partners" replace />;
+
   const renderSpecialized = () => {
     const cfg = page?.page_config ?? null;
     if (normalizedSlug === 'about') return <WhoWeAreView config={cfg} />;
-    if (normalizedSlug === 'orgchart') return <CouncilView />;
+    if (normalizedSlug === 'councildir') return <CouncilView />;
     if (normalizedSlug === 'members') return <JoinUsView config={cfg} emails={emails} />;
-    if (normalizedSlug === 'partnership') return <PartnersView config={cfg} emails={emails} />;
+    if (normalizedSlug === 'partners') return <PartnersView config={cfg} emails={emails} />;
     if (normalizedSlug === 'support') return <SupportUsView config={cfg} emails={emails} />;
-    if (normalizedSlug === 'council') {
+    if (normalizedSlug === 'internalarchive') {
       return (
         <CouncilPortalView
           access={
@@ -116,7 +120,7 @@ export function StaticPage({ site }: { site?: SiteData | null }) {
             <nav className="space-y-1">
               {pages.map((pg) => {
                 const active = pg.slug.toLowerCase() === normalizedSlug;
-                const isRestricted = pg.slug.toLowerCase() === 'council';
+                const isRestricted = pg.slug.toLowerCase() === 'internalarchive';
                 return (
                   <Link
                     key={pg.id}

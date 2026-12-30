@@ -146,6 +146,27 @@ export interface MemberRegistration {
   registered_at: string;
 }
 
+export interface PublicMemberProfile {
+  id: number;
+  membership_id: string;
+  name: string;
+  email: string;
+  phone: string;
+  wechat_id: string;
+  whatsapp_id: string;
+  hometown: string;
+  member_status: string;
+}
+
+export interface MemberUpdateLinkResult {
+  url: string;
+  expires_at: string;
+  wechat_text: string;
+  whatsapp_url: string;
+  emailed: boolean;
+  email_error?: string;
+}
+
 export type AnnouncementCategory = string;
 export type AnnouncementCategoryColor = 'crimson' | 'indigo' | 'amber' | 'emerald' | 'sky' | 'violet' | 'stone';
 export type AnnouncementAudience = 'public' | 'council';
@@ -407,6 +428,38 @@ export const api = {
   submitRegistration: (payload: Record<string, string>) =>
     request<{ ok: boolean; id: number; registered_at: string }>('/api/public/registrations', {
       method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  verifySelfMember: (payload: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    wechat_id?: string;
+    whatsapp_id?: string;
+    website?: string;
+  }) =>
+    request<{ token: string; expires_at: string; member: PublicMemberProfile }>(
+      '/api/public/registrations/verify-self',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
+  getSelfUpdateProfile: (token: string) =>
+    request<{ expires_at: string; member: PublicMemberProfile }>(
+      `/api/public/registrations/self-update?token=${encodeURIComponent(token)}`
+    ),
+  saveSelfUpdateProfile: (payload: {
+    token: string;
+    name: string;
+    email: string;
+    phone: string;
+    wechat_id: string;
+    whatsapp_id: string;
+    hometown: string;
+  }) =>
+    request<{ ok: boolean; member: PublicMemberProfile }>('/api/public/registrations/self-update', {
+      method: 'PATCH',
       body: JSON.stringify(payload),
     }),
   submitContactMessage: (payload: {
@@ -674,16 +727,24 @@ export const api = {
     request<{ ok: boolean }>(`/api/admin/council-terms/${id}`, { method: 'DELETE' }),
 
   // Admin Association Member Registrations
-  getAdminRegistrations: (params?: { q?: string; member_status?: string; fee?: string; status?: string }) => {
+  getAdminRegistrations: (params?: {
+    q?: string;
+    member_status?: string;
+    fee?: string;
+    status?: string;
+    missing?: string;
+  }) => {
     const qs = new URLSearchParams();
     if (params?.q) qs.set('q', params.q);
     if (params?.member_status) qs.set('member_status', params.member_status);
     if (params?.fee) qs.set('fee', params.fee);
     if (params?.status) qs.set('status', params.status);
+    if (params?.missing) qs.set('missing', params.missing);
     return request<{
       items: MemberRegistration[];
       total: number;
       statusCounts?: { all: number; registered: number; pending: number; observer: number };
+      incompleteCount?: number;
     }>(`/api/admin/registrations?${qs.toString()}`);
   },
   createAdminRegistration: (payload: {
@@ -725,6 +786,11 @@ export const api = {
     }),
   deleteRegistration: (id: number) =>
     request<{ ok: boolean }>(`/api/admin/registrations/${id}`, { method: 'DELETE' }),
+  createRegistrationUpdateLink: (id: number, payload?: { send_email?: boolean }) =>
+    request<MemberUpdateLinkResult>(`/api/admin/registrations/${id}/update-link`, {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    }),
 
   // Admin Council Portal Access
   getAdminCouncilAccess: () =>

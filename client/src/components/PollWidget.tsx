@@ -247,7 +247,7 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
         </p>
         <div className="pt-1">
           <Link
-            to="/page/council"
+            to="/page/internalarchive"
             className="inline-flex items-center gap-1.5 rounded-full bg-[#181715] px-5 py-2 text-xs font-semibold text-white hover:bg-[#C42026] transition-colors"
           >
             <Lock className="h-3.5 w-3.5" />

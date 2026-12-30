@@ -403,7 +403,7 @@ export function createPublicRouter(db: DatabaseSync): Router {
       )
       .all();
 
-    if (slug === 'council') {
+    if (slug === 'internalarchive') {
       const access = hasCouncilAccess(db, req);
       const reqRow = db
         .prepare("SELECT value FROM site_settings WHERE key = 'council_require_passcode'")

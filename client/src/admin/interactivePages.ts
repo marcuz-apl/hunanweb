@@ -11,7 +11,7 @@ export const INTERACTIVE_PAGES: Record<string, InteractivePageMeta> = {
     description:
       'Rendered with the custom bilingual Who We Are page (history, mission, and community overview).',
   },
-  orgchart: {
+  councildir: {
     label: 'Council Directory',
     description:
       'Rendered with interactive Council Directory / Council term cards — add, edit, reorder, or delete Council Cards directly below.',
@@ -23,7 +23,7 @@ export const INTERACTIVE_PAGES: Record<string, InteractivePageMeta> = {
     manageTo: '/admin/registrations',
     manageLabel: 'View Member Registrations',
   },
-  partnership: {
+  partners: {
     label: 'Partners',
     description:
       'Rendered with the custom interactive Partners & Community Collaboration showcase.',
@@ -33,7 +33,7 @@ export const INTERACTIVE_PAGES: Record<string, InteractivePageMeta> = {
     description:
       'Rendered with the custom bilingual Support & E-Transfer guide (uses the Finance Email configured in Site Settings).',
   },
-  council: {
+  internalarchive: {
     label: 'Internal Archive',
     description:
       'Rendered with the restricted Internal Archive (Council Portal), inline document previewer, and Google Drive backup.',

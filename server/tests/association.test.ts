@@ -53,10 +53,10 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     coversBefore = new Set(fs.existsSync(coversDir) ? fs.readdirSync(coversDir) : []);
     seedDatabase({ dbPath, rawDir, mediaDir: realMediaDir, adminPassword: 'admin-test-password' });
     db = openDatabase(dbPath);
-    // Insert council page for testing gating
+    // Insert internalarchive page for testing gating
     db.prepare(`
       INSERT OR IGNORE INTO posts (id, type, slug, title, excerpt, content_html, plain_text, status, published_at, updated_at)
-      VALUES (1960, 'page', 'council', 'Council Portal', 'Internal', '<p>Secret Council Content</p>', 'Secret Council Content', 'published', '2021-01-13T00:00:00Z', '2021-01-13T00:00:00Z')
+      VALUES (1960, 'page', 'internalarchive', 'Internal Archive', 'Internal', '<p>Secret Council Content</p>', 'Secret Council Content', 'published', '2021-01-13T00:00:00Z', '2021-01-13T00:00:00Z')
     `).run();
 
     const app = createApp({ db, mediaDir: tmpMediaDir, envFilePath: tmpEnvPath });
@@ -201,7 +201,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
 
   it('gates Council Portal page and /media/docs/* behind Admin-managed email pool + optional passcode', async () => {
     // 1. Unauthenticated caller gets locked page (no content_html leaked) and 401 on protected docs
-    const lockedPage = await fetch(`${baseUrl}/api/public/pages/council`);
+    const lockedPage = await fetch(`${baseUrl}/api/public/pages/internalarchive`);
     assert.equal(lockedPage.status, 200);
     const lockedJson = (await lockedPage.json()) as { page: { locked: boolean; content_html: string } };
     assert.equal(lockedJson.page.locked, true);
@@ -240,7 +240,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal(unlockRes.status, 200);
     const councilCookie = (unlockRes.headers.get('set-cookie') || '').split(';')[0];
 
-    const unlockedPage = await fetch(`${baseUrl}/api/public/pages/council`, {
+    const unlockedPage = await fetch(`${baseUrl}/api/public/pages/internalarchive`, {
       headers: { Cookie: councilCookie },
     });
     const unlockedJson = (await unlockedPage.json()) as { page: { locked: boolean; content_html: string } };
@@ -626,7 +626,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     const edPages = (await (
       await fetch(`${baseUrl}/api/admin/posts?type=page`, { headers: { Cookie: editorCookie } })
     ).json()) as { items: Array<{ slug: string }> };
-    assert.ok(!edPages.items.some((p) => p.slug === 'council'));
+    assert.ok(!edPages.items.some((p) => p.slug === 'internalarchive'));
 
     // 5. Editor does NOT auto-unlock confidential Council Portal docs
     const edDoc = await fetch(`${baseUrl}/media/docs/drive/1_Reg-n-Annual-Return/secret.pdf`, {
@@ -815,21 +815,21 @@ describe('Association modules: Council cards, Member Registrations, and Council 
   });
 
   it('serves /robots.txt, /sitemap.xml, one-click SQLite DB backup, and Admin Audit Log with RBAC', async () => {
-    // 1. /robots.txt disallows /admin & /page/council and points to /sitemap.xml
+    // 1. /robots.txt disallows /admin & /page/internalarchive and points to /sitemap.xml
     const robotsRes = await fetch(`${baseUrl}/robots.txt`);
     assert.equal(robotsRes.status, 200);
     const robotsTxt = await robotsRes.text();
     assert.ok(robotsTxt.includes('Disallow: /admin'));
-    assert.ok(robotsTxt.includes('Disallow: /page/council'));
+    assert.ok(robotsTxt.includes('Disallow: /page/internalarchive'));
     assert.ok(robotsTxt.includes('Sitemap:'));
 
-    // 2. /sitemap.xml includes public stories & pages and excludes private council page
+    // 2. /sitemap.xml includes public stories & pages and excludes private internalarchive page
     const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
     assert.equal(sitemapRes.status, 200);
     const sitemapXml = await sitemapRes.text();
     assert.ok(sitemapXml.includes('<urlset'));
     assert.ok(sitemapXml.includes('/post/'));
-    assert.ok(!sitemapXml.includes('/page/council'));
+    assert.ok(!sitemapXml.includes('/page/internalarchive'));
 
     // 3. Editor role is blocked (403) from DB backup and Audit Log
     const edLogin = await fetch(`${baseUrl}/api/auth/login`, {
@@ -1482,5 +1482,89 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal(newOpt?.votes, 1);
 
     await fetch(`${baseUrl}/api/admin/polls/${otherPoll.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
+  });
+
+  it('supports member 2-of-5 self-verification, profile update, and admin 1-click update link', async () => {
+    // 1. Create a member with Name + Phone# (missing WeChat ID & Email)
+    const createRes = await fetch(`${baseUrl}/api/public/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Li Wei',
+        phone: '403-555-2468',
+        hometown: 'Changsha',
+      }),
+    });
+    assert.equal(createRes.status, 201);
+    const created = (await createRes.json()) as { id: number };
+
+    // 2. Less than 2 fields must be rejected
+    const badVerify = await fetch(`${baseUrl}/api/public/registrations/verify-self`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Li Wei' }),
+    });
+    assert.equal(badVerify.status, 400);
+
+    // 3. 2-of-5 verification (case-insensitive name + digits-normalized phone) succeeds
+    const okVerify = await fetch(`${baseUrl}/api/public/registrations/verify-self`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'li wei', phone: '4035552468' }),
+    });
+    assert.equal(okVerify.status, 200);
+    const verified = (await okVerify.json()) as {
+      token: string;
+      member: { id: number; name: string; wechat_id: string };
+    };
+    assert.equal(verified.member.id, created.id);
+    assert.equal(verified.member.wechat_id, '');
+
+    // 4. Member updates WeChat ID & Email via verified token
+    const patchRes = await fetch(`${baseUrl}/api/public/registrations/self-update`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: verified.token,
+        name: 'Li Wei',
+        email: 'liwei@example.com',
+        phone: '403-555-2468',
+        wechat_id: 'liwei_wx',
+        whatsapp_id: '',
+        hometown: 'Changsha, Hunan',
+      }),
+    });
+    assert.equal(patchRes.status, 200);
+    const patched = (await patchRes.json()) as {
+      ok: boolean;
+      member: { wechat_id: string; email: string; hometown: string };
+    };
+    assert.equal(patched.ok, true);
+    assert.equal(patched.member.wechat_id, 'liwei_wx');
+    assert.equal(patched.member.email, 'liwei@example.com');
+
+    // 5. Admin missing filter & 1-click update link work
+    const linkRes = await fetch(`${baseUrl}/api/admin/registrations/${created.id}/update-link`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ send_email: false }),
+    });
+    assert.equal(linkRes.status, 200);
+    const linkData = (await linkRes.json()) as { url: string; wechat_text: string };
+    assert.ok(linkData.url.includes('/page/members?update_token='));
+    assert.ok(linkData.wechat_text.includes('Li Wei'));
+
+    const tokenParam = new URL(linkData.url).searchParams.get('update_token') || '';
+    const fetchByLink = await fetch(
+      `${baseUrl}/api/public/registrations/self-update?token=${encodeURIComponent(tokenParam)}`
+    );
+    assert.equal(fetchByLink.status, 200);
+    const byLink = (await fetchByLink.json()) as { member: { wechat_id: string } };
+    assert.equal(byLink.member.wechat_id, 'liwei_wx');
+
+    await fetch(`${baseUrl}/api/admin/registrations/${created.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookie },
+    });
   });
 });

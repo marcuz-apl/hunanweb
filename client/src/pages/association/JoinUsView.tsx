@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, HeartHandshake, Mail, Send, UserCheck, Users } from 'lucide-react';
-import { api } from '../../lib/api';
+import { CheckCircle2, HeartHandshake, Mail, Save, Send, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react';
+import { api, type PublicMemberProfile } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { applySiteEmails, type SiteEmails } from '../../lib/emails';
 import { resolveJoinConfig } from '../../lib/pageConfigs';
@@ -54,6 +54,118 @@ export function JoinUsView({
   const [submitting, setSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState<number | null>(null);
   const [error, setError] = useState('');
+
+  // Self-service Update My Info state
+  const [mode, setMode] = useState<'register' | 'update'>('register');
+  const [verifyForm, setVerifyForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    wechat_id: '',
+    whatsapp_id: '',
+    website: '',
+  });
+  const [verifying, setVerifying] = useState(false);
+  const [verifyErr, setVerifyErr] = useState('');
+  const [updateToken, setUpdateToken] = useState('');
+  const [loadedProfile, setLoadedProfile] = useState<PublicMemberProfile | null>(null);
+  const [editProfile, setEditProfile] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    wechat_id: '',
+    whatsapp_id: '',
+    hometown: '',
+  });
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileErr, setProfileErr] = useState('');
+  const [profileSaved, setProfileSaved] = useState(false);
+
+  const filledVerifyCount = (['name', 'email', 'phone', 'wechat_id', 'whatsapp_id'] as const).filter(
+    (k) => verifyForm[k].trim() !== ''
+  ).length;
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tok = params.get('update_token')?.trim() || '';
+    if (!tok) return;
+    setMode('update');
+    setVerifying(true);
+    setVerifyErr('');
+    api
+      .getSelfUpdateProfile(tok)
+      .then((res) => {
+        setUpdateToken(tok);
+        setLoadedProfile(res.member);
+        setEditProfile({
+          name: res.member.name || '',
+          email: res.member.email || '',
+          phone: res.member.phone || '',
+          wechat_id: res.member.wechat_id || '',
+          whatsapp_id: res.member.whatsapp_id || '',
+          hometown: res.member.hometown || '',
+        });
+      })
+      .catch((err) => {
+        setVerifyErr(err instanceof Error ? err.message : 'Invalid or expired update link.');
+      })
+      .finally(() => setVerifying(false));
+  }, []);
+
+  const onVerifySelf = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setVerifyErr('');
+    setProfileSaved(false);
+    setVerifying(true);
+    try {
+      const res = await api.verifySelfMember(verifyForm);
+      setUpdateToken(res.token);
+      setLoadedProfile(res.member);
+      setEditProfile({
+        name: res.member.name || '',
+        email: res.member.email || '',
+        phone: res.member.phone || '',
+        wechat_id: res.member.wechat_id || '',
+        whatsapp_id: res.member.whatsapp_id || '',
+        hometown: res.member.hometown || '',
+      });
+    } catch (err) {
+      setVerifyErr(err instanceof Error ? err.message : 'Verification failed');
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const onSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!updateToken) return;
+    setProfileErr('');
+    setProfileSaved(false);
+    setSavingProfile(true);
+    try {
+      const res = await api.saveSelfUpdateProfile({
+        token: updateToken,
+        ...editProfile,
+      });
+      setLoadedProfile(res.member);
+      setProfileSaved(true);
+    } catch (err) {
+      setProfileErr(err instanceof Error ? err.message : 'Save failed');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const resetUpdateFlow = () => {
+    setUpdateToken('');
+    setLoadedProfile(null);
+    setProfileSaved(false);
+    setProfileErr('');
+    setVerifyErr('');
+    if (window.location.search.includes('update_token=')) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  };
 
   const update = (k: keyof typeof form, v: string) => setForm((prev) => ({ ...prev, [k]: v }));
 
@@ -123,24 +235,307 @@ export function JoinUsView({
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EFEBE4] pb-6">
           <div>
             <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
-              {zh ? cfg.formTitleZh : cfg.formTitleEn}
+              {mode === 'update'
+                ? zh
+                  ? '更新已登记会员资料'
+                  : 'Update Registered Member Info'
+                : zh
+                  ? cfg.formTitleZh
+                  : cfg.formTitleEn}
             </h2>
             <p className="mt-1.5 text-sm text-[#5E5952]">
-              {zh ? cfg.formSubtitleZh : cfg.formSubtitleEn}
+              {mode === 'update'
+                ? zh
+                  ? '已登记会员可验证任意两项信息（姓名、邮箱、电话、微信号、WhatsApp）后补充或更新个人资料。'
+                  : 'Already registered? Verify any 2 of your 5 details (Name, Email, Phone#, WeChat ID, WhatsApp ID) to update your profile.'
+                : zh
+                  ? cfg.formSubtitleZh
+                  : cfg.formSubtitleEn}
             </p>
           </div>
-          {cfg.contactEmail && (
-            <a
-              href={`mailto:${cfg.contactEmail}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD9D0] px-4 py-2 text-xs font-medium text-[#3A3733] hover:border-[#C42026] hover:text-[#C42026]"
-            >
-              <Mail className="h-3.5 w-3.5" />
-              {cfg.contactEmail}
-            </a>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-full border border-[#DFD9D0] bg-[#FAF8F5] p-1">
+              <button
+                type="button"
+                onClick={() => setMode('register')}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  mode === 'register' ? 'bg-[#C42026] text-white' : 'text-[#4A4640] hover:text-[#181715]'
+                }`}
+              >
+                {zh ? '新会员登记' : 'New Registration'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('update')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  mode === 'update' ? 'bg-[#C42026] text-white' : 'text-[#4A4640] hover:text-[#181715]'
+                }`}
+              >
+                <UserCog className="h-3.5 w-3.5" />
+                {zh ? '更新我的资料' : 'Update My Info'}
+              </button>
+            </div>
+            {cfg.contactEmail && (
+              <a
+                href={`mailto:${cfg.contactEmail}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD9D0] px-4 py-2 text-xs font-medium text-[#3A3733] hover:border-[#C42026] hover:text-[#C42026]"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                {cfg.contactEmail}
+              </a>
+            )}
+          </div>
         </div>
 
-        {submittedId ? (
+        {mode === 'update' ? (
+          loadedProfile ? (
+            <form onSubmit={onSaveProfile} className="mt-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6E1D9] bg-[#FAF8F5] px-4 py-3">
+                <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  <span className="font-semibold text-[#181715]">
+                    {zh ? '身份已验证' : 'Verified Member'}
+                  </span>
+                  {loadedProfile.membership_id && (
+                    <span className="rounded-full bg-white px-2.5 py-0.5 font-mono font-semibold text-[#5E5952] ring-1 ring-[#E2DCD2]">
+                      {loadedProfile.membership_id}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={resetUpdateFlow}
+                  className="text-xs font-medium text-[#6B655D] underline hover:text-[#181715] cursor-pointer"
+                >
+                  {zh ? '切换其他成员' : 'Verify Another Member'}
+                </button>
+              </div>
+
+              {profileErr && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {profileErr}
+                </div>
+              )}
+              {profileSaved && (
+                <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>
+                    {zh
+                      ? '您的会员资料已更新保存！感谢完善信息。'
+                      : 'Your member profile has been updated! Thank you for keeping your details current.'}
+                  </span>
+                </div>
+              )}
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold text-[#3A3733]">
+                    {zh ? '常用姓名 *' : 'Name *'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editProfile.name}
+                    onChange={(e) => setEditProfile((p) => ({ ...p, name: e.target.value }))}
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3A3733]">
+                    {zh ? '电子邮箱' : 'Email Address'}
+                  </label>
+                  <input
+                    type="email"
+                    value={editProfile.email}
+                    onChange={(e) => setEditProfile((p) => ({ ...p, email: e.target.value }))}
+                    placeholder="name@example.com"
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3A3733]">
+                    {zh ? '联系电话' : 'Phone Number'}
+                  </label>
+                  <input
+                    type="tel"
+                    value={editProfile.phone}
+                    onChange={(e) => setEditProfile((p) => ({ ...p, phone: e.target.value }))}
+                    placeholder="403-000-0000"
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3A3733]">
+                    {zh ? '微信号 (WeChat ID)' : 'WeChat ID'}
+                  </label>
+                  <input
+                    type="text"
+                    value={editProfile.wechat_id}
+                    onChange={(e) => setEditProfile((p) => ({ ...p, wechat_id: e.target.value }))}
+                    placeholder={zh ? '请填写微信号' : 'Enter your WeChat ID'}
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3A3733]">
+                    {zh ? 'WhatsApp 账号' : 'WhatsApp ID'}
+                  </label>
+                  <input
+                    type="text"
+                    value={editProfile.whatsapp_id}
+                    onChange={(e) => setEditProfile((p) => ({ ...p, whatsapp_id: e.target.value }))}
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3A3733]">
+                    {zh ? '籍贯 / 故乡' : 'Hometown (City, Province, Country)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={editProfile.hometown}
+                    onChange={(e) => setEditProfile((p) => ({ ...p, hometown: e.target.value }))}
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#EFEBE4] pt-5">
+                <p className="text-xs text-[#6B655D]">
+                  {zh
+                    ? '请至少保留一种联系方式（邮箱、电话、微信号或 WhatsApp）。'
+                    : 'Please keep at least one contact method (Email, Phone#, WeChat, or WhatsApp).'}
+                </p>
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-7 py-3 text-sm font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 transition-colors cursor-pointer"
+                >
+                  <Save className="h-4 w-4" />
+                  {savingProfile ? (zh ? '保存中...' : 'Saving...') : zh ? '保存更新' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={onVerifySelf} className="mt-7 space-y-5">
+              {verifyErr && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {verifyErr}
+                </div>
+              )}
+
+              <input
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={verifyForm.website}
+                onChange={(e) => setVerifyForm((p) => ({ ...p, website: e.target.value }))}
+                className="hidden"
+                aria-hidden="true"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ECE7DF] bg-[#FAF8F5] px-4 py-3 text-xs">
+                <span className="text-[#4A4640]">
+                  {zh
+                    ? '请在以下 5 项中填写至少 2 项已有登记信息进行身份核验：'
+                    : 'Fill in any 2 (or more) of these 5 fields matching your existing record:'}
+                </span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 font-semibold tabular-nums ${
+                    filledVerifyCount >= 2
+                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                      : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
+                  }`}
+                >
+                  {filledVerifyCount} / 2 {zh ? '项已填写' : 'entered'}
+                </span>
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold text-[#3A3733]">
+                    {zh ? '常用姓名' : 'Name'}
+                  </label>
+                  <input
+                    type="text"
+                    value={verifyForm.name}
+                    onChange={(e) => setVerifyForm((p) => ({ ...p, name: e.target.value }))}
+                    placeholder={zh ? '例如：张三 / Alex Zhang' : 'e.g., Alex Zhang'}
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3A3733]">
+                    {zh ? '电子邮箱' : 'Email Address'}
+                  </label>
+                  <input
+                    type="email"
+                    value={verifyForm.email}
+                    onChange={(e) => setVerifyForm((p) => ({ ...p, email: e.target.value }))}
+                    placeholder="name@example.com"
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3A3733]">
+                    {zh ? '联系电话' : 'Phone Number'}
+                  </label>
+                  <input
+                    type="tel"
+                    value={verifyForm.phone}
+                    onChange={(e) => setVerifyForm((p) => ({ ...p, phone: e.target.value }))}
+                    placeholder="403-000-0000"
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3A3733]">
+                    {zh ? '微信号 (WeChat ID)' : 'WeChat ID'}
+                  </label>
+                  <input
+                    type="text"
+                    value={verifyForm.wechat_id}
+                    onChange={(e) => setVerifyForm((p) => ({ ...p, wechat_id: e.target.value }))}
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3A3733]">
+                    {zh ? 'WhatsApp 账号' : 'WhatsApp ID'}
+                  </label>
+                  <input
+                    type="text"
+                    value={verifyForm.whatsapp_id}
+                    onChange={(e) => setVerifyForm((p) => ({ ...p, whatsapp_id: e.target.value }))}
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#EFEBE4] pt-5">
+                <p className="text-xs text-[#6B655D]">
+                  {zh
+                    ? '若登记记录不足两项信息，请联系同乡会微信管理员获取专属一键更新链接。'
+                    : 'If your record has fewer than 2 fields on file, ask an Association admin on WeChat for a 1-click update link.'}
+                </p>
+                <button
+                  type="submit"
+                  disabled={verifying || filledVerifyCount < 2}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#C42026] px-7 py-3 text-sm font-medium text-white hover:bg-[#9E181D] disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  {verifying
+                    ? zh
+                      ? '核验中...'
+                      : 'Verifying...'
+                    : zh
+                      ? '核验并读取资料'
+                      : 'Verify & Load My Info'}
+                </button>
+              </div>
+            </form>
+          )
+        ) : submittedId ? (
           <div className="py-10 text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
             <h3 className="mt-4 font-editorial text-2xl font-semibold text-[#181715]">
@@ -173,7 +568,8 @@ export function JoinUsView({
               {zh ? '登记另一位成员' : 'Register Another Member'}
             </button>
           </div>
-        ) : (
+        ) : null}
+        {mode === 'register' && !submittedId && (
           <form onSubmit={onSubmit} className="mt-7 space-y-5">
             {error && (
               <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

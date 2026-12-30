@@ -97,7 +97,7 @@ describe('SQLite3 archive seeder', () => {
         // Modern interactive Association pages have legacy WordPress HTML purged
         const legacyPages = db
           .prepare(
-            "SELECT slug FROM posts WHERE type = 'page' AND slug IN ('about','orgchart','members','partnership','support','council') AND content_html != ''"
+            "SELECT slug FROM posts WHERE type = 'page' AND slug IN ('about','councildir','members','partners','support','internalarchive') AND content_html != ''"
           )
           .all();
         assert.equal(legacyPages.length, 0, `Legacy HTML still present on pages: ${JSON.stringify(legacyPages)}`);

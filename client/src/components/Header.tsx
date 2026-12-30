@@ -118,7 +118,7 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
               {orgOpen && (
                 <div className="absolute right-0 mt-2 w-56 rounded-xl border border-[#E6E1D9] bg-white py-1.5 shadow-lg shadow-black/5">
                   {assocPages.map((pg) => {
-                    const isRestricted = pg.slug.toLowerCase() === 'council';
+                    const isRestricted = pg.slug.toLowerCase() === 'internalarchive';
                     return (
                       <Link
                         key={pg.id}
@@ -197,7 +197,7 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
                 to: `/page/${encodeURIComponent(pg.slug)}`,
                 label: pageLabel(pg.slug, pg.title),
                 isContact: false,
-                isRestricted: pg.slug.toLowerCase() === 'council',
+                isRestricted: pg.slug.toLowerCase() === 'internalarchive',
               })),
             ].map((item) =>
               'isContact' in item && item.isContact ? (

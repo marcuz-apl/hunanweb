@@ -91,11 +91,11 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
     const whereNoCategory: string[] = ['p.type = ?'];
     const paramsNoCategory: Array<string | number> = [type];
 
-    // Hide the restricted Internal Archive (council) page from editor-role accounts
+    // Hide the restricted Internal Archive (internalarchive) page from editor-role accounts
     if (type === 'page' && !isAdminRole) {
-      where.push("p.slug != 'council'");
-      whereNoStatus.push("p.slug != 'council'");
-      whereNoCategory.push("p.slug != 'council'");
+      where.push("p.slug != 'internalarchive'");
+      whereNoStatus.push("p.slug != 'internalarchive'");
+      whereNoCategory.push("p.slug != 'internalarchive'");
     }
 
     if (status && ['published', 'draft', 'archived'].includes(status)) {
@@ -248,7 +248,7 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
       return;
     }
     const postRecord = post as Record<string, unknown>;
-    if (postRecord.type === 'page' && postRecord.slug === 'council' && req.user?.role !== 'admin') {
+    if (postRecord.type === 'page' && postRecord.slug === 'internalarchive' && req.user?.role !== 'admin') {
       res.status(403).json({ error: 'Administrator privileges required to access the Internal Archive page.' });
       return;
     }
@@ -381,7 +381,7 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
       res.status(404).json({ error: 'Not found' });
       return;
     }
-    if (existing.type === 'page' && existing.slug === 'council' && req.user?.role !== 'admin') {
+    if (existing.type === 'page' && existing.slug === 'internalarchive' && req.user?.role !== 'admin') {
       res.status(403).json({ error: 'Administrator privileges required to modify the Internal Archive page.' });
       return;
     }
@@ -538,7 +538,7 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
       res.status(404).json({ error: 'Not found' });
       return;
     }
-    if (existing.type === 'page' && existing.slug === 'council' && req.user?.role !== 'admin') {
+    if (existing.type === 'page' && existing.slug === 'internalarchive' && req.user?.role !== 'admin') {
       res.status(403).json({ error: 'Administrator privileges required to delete the Internal Archive page.' });
       return;
     }

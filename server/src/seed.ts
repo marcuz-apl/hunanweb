@@ -499,8 +499,14 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
       }
     }
   }
+  const PAGE_SLUG_ALIASES: Record<string, string> = {
+    orgchart: 'councildir',
+    council: 'internalarchive',
+    partnership: 'partners',
+  };
   for (const pg of rawPages) {
-    const s = slugify(pg.slug || pg.title || '', `page-${pg.ID}`);
+    const rawS = slugify(pg.slug || pg.title || '', `page-${pg.ID}`);
+    const s = PAGE_SLUG_ALIASES[rawS] || rawS;
     slugByPostId.set(pg.ID, s);
     if (pg.URL) {
       try {
@@ -607,15 +613,15 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
     const MODERN_INTERACTIVE_PAGE_SUMMARIES: Record<string, string> = {
       about:
         'About the Western Canada Hunan Association (加西湖南同乡会) — founded in 2017 in Calgary, Alberta to connect Hunanese families, culture, learning, and community across Western Canada.',
-      orgchart:
+      councildir:
         'Council Committee leadership and historical council terms of the Western Canada Hunan Association (加西湖南同乡会理事会).',
       members:
         'Join the Western Canada Hunan Association (加入加西湖南同乡会) — family, individual, and volunteer membership options and online registration.',
-      partnership:
+      partners:
         'Community partners, partner associations, and collaboration opportunities with the Western Canada Hunan Association (合作伙伴).',
       support:
         'Support the Western Canada Hunan Association via e-transfer (finance@hunan.ca), community sponsorship, or volunteering (支持我们).',
-      council:
+      internalarchive:
         'Protected Council Committee Portal for internal society filings, annual returns, and local document archives (理事会内部专区).',
     };
 

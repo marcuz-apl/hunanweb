@@ -1,6 +1,7 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
@@ -119,6 +120,70 @@ function csvCell(val: unknown): string {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
+}
+
+const IDENTITY_FIELDS = ['name', 'email', 'phone', 'wechat_id', 'whatsapp_id'] as const;
+type IdentityField = (typeof IDENTITY_FIELDS)[number];
+
+function hashUpdateToken(raw: string): string {
+  return crypto.createHash('sha256').update(raw).digest('hex');
+}
+
+function resolveRequestOrigin(req: Request): string {
+  const protoHeader = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  const proto = protoHeader || req.protocol || 'http';
+  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '127.0.0.1:4060')
+    .split(',')[0]
+    .trim();
+  return `${proto}://${hostHeader}`;
+}
+
+function matchesMemberField(field: IdentityField, dbVal: unknown, inputVal: string): boolean {
+  const a = String(dbVal || '').trim();
+  const b = inputVal.trim();
+  if (!a || !b) return false;
+  if (field === 'phone' || field === 'whatsapp_id') {
+    const da = a.replace(/\D/g, '');
+    const dbDigits = b.replace(/\D/g, '');
+    if (da.length >= 7 && dbDigits.length >= 7) {
+      return da === dbDigits;
+    }
+  }
+  return a.toLowerCase() === b.toLowerCase();
+}
+
+function sanitizePublicMemberProfile(row: Record<string, unknown>) {
+  return {
+    id: Number(row.id),
+    membership_id: String(row.membership_id || ''),
+    name: String(row.name || ''),
+    email: String(row.email || ''),
+    phone: String(row.phone || ''),
+    wechat_id: String(row.wechat_id || ''),
+    whatsapp_id: String(row.whatsapp_id || ''),
+    hometown: String(row.hometown || ''),
+    member_status: String(row.member_status || 'pending'),
+  };
+}
+
+function mintMemberUpdateToken(
+  db: DatabaseSync,
+  memberId: number,
+  source: 'self_verify' | 'admin_link',
+  ttlMs: number
+): { rawToken: string; expiresAt: string } {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  // Clean up expired tokens opportunistically
+  db.prepare('DELETE FROM member_update_tokens WHERE expires_at <= ?').run(nowIso);
+  const rawToken = crypto.randomBytes(24).toString('hex');
+  const tokenHash = hashUpdateToken(rawToken);
+  const expiresAt = new Date(now + ttlMs).toISOString();
+  db.prepare(
+    `INSERT INTO member_update_tokens (token_hash, member_id, source, expires_at, created_at)
+     VALUES (?, ?, ?, ?, ?)`
+  ).run(tokenHash, memberId, source, expiresAt, nowIso);
+  return { rawToken, expiresAt };
 }
 
 export interface CouncilDriveNode {
@@ -555,6 +620,143 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
     });
   });
 
+  // Public self-service member lookup: requires matching at least 2 of the 5 identity fields
+  router.post('/registrations/verify-self', (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    if (String(body.website || '').trim() !== '') {
+      res.status(400).json({ error: 'Verification failed.' });
+      return;
+    }
+
+    const provided: Array<{ field: IdentityField; value: string }> = [];
+    for (const field of IDENTITY_FIELDS) {
+      const val = String(body[field] || '').trim();
+      if (val) provided.push({ field, value: val });
+    }
+
+    if (provided.length < 2) {
+      res.status(400).json({
+        error: 'Please enter at least 2 of the 5 fields (Name, Email, Phone#, WeChat ID, WhatsApp ID) to verify your identity.',
+      });
+      return;
+    }
+
+    const rows = db.prepare('SELECT * FROM member_registrations').all() as Array<Record<string, unknown>>;
+    const matches = rows.filter((row) =>
+      provided.every(({ field, value }) => matchesMemberField(field, row[field], value))
+    );
+
+    if (matches.length === 0) {
+      res.status(404).json({
+        error:
+          'No matching member record found. Please double-check at least 2 fields, or contact the Association on WeChat for a 1-click update link.',
+      });
+      return;
+    }
+
+    if (matches.length > 1) {
+      res.status(409).json({
+        error: 'Multiple member records matched those fields. Please provide one additional field to narrow down your record.',
+      });
+      return;
+    }
+
+    const member = matches[0];
+    const { rawToken, expiresAt } = mintMemberUpdateToken(db, Number(member.id), 'self_verify', 30 * 60 * 1000);
+    res.json({
+      token: rawToken,
+      expires_at: expiresAt,
+      member: sanitizePublicMemberProfile(member),
+    });
+  });
+
+  // Public self-service profile fetch via token (from 2-of-5 verify or admin 1-click link)
+  router.get('/registrations/self-update', (req, res) => {
+    const rawToken = String(req.query.token || '').trim();
+    if (!rawToken) {
+      res.status(400).json({ error: 'Missing update token.' });
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const row = db
+      .prepare(
+        `SELECT m.*, t.expires_at
+         FROM member_update_tokens t
+         JOIN member_registrations m ON m.id = t.member_id
+         WHERE t.token_hash = ? AND t.expires_at > ?`
+      )
+      .get(hashUpdateToken(rawToken), nowIso) as (Record<string, unknown> & { expires_at: string }) | undefined;
+
+    if (!row) {
+      res.status(404).json({ error: 'This update link has expired or is invalid. Please verify again or request a new link.' });
+      return;
+    }
+    res.json({
+      expires_at: row.expires_at,
+      member: sanitizePublicMemberProfile(row),
+    });
+  });
+
+  // Public self-service profile update via verified token
+  router.patch('/registrations/self-update', (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const rawToken = String(body.token || '').trim();
+    if (!rawToken) {
+      res.status(400).json({ error: 'Missing update token.' });
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const existing = db
+      .prepare(
+        `SELECT m.*
+         FROM member_update_tokens t
+         JOIN member_registrations m ON m.id = t.member_id
+         WHERE t.token_hash = ? AND t.expires_at > ?`
+      )
+      .get(hashUpdateToken(rawToken), nowIso) as Record<string, unknown> | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'This update link has expired or is invalid. Please verify again or request a new link.' });
+      return;
+    }
+
+    const name = body.name !== undefined ? String(body.name).trim() : String(existing.name || '');
+    const email = body.email !== undefined ? String(body.email).trim() : String(existing.email || '');
+    const phone = body.phone !== undefined ? String(body.phone).trim() : String(existing.phone || '');
+    const wechatId = body.wechat_id !== undefined ? String(body.wechat_id).trim() : String(existing.wechat_id || '');
+    const whatsappId =
+      body.whatsapp_id !== undefined ? String(body.whatsapp_id).trim() : String(existing.whatsapp_id || '');
+    const hometown = body.hometown !== undefined ? String(body.hometown).trim() : String(existing.hometown || '');
+
+    if (!name || name.length > 120) {
+      res.status(400).json({ error: 'Please provide your name.' });
+      return;
+    }
+    if (!email && !phone && !wechatId && !whatsappId) {
+      res.status(400).json({ error: 'Please keep at least one contact method (Email, Phone#, WeChat, or WhatsApp).' });
+      return;
+    }
+
+    const memberId = Number(existing.id);
+    db.prepare(
+      `UPDATE member_registrations
+       SET name = ?, email = ?, phone = ?, wechat_id = ?, whatsapp_id = ?, hometown = ?
+       WHERE id = ?`
+    ).run(name, email, phone, wechatId, whatsappId, hometown, memberId);
+
+    const updated = db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(memberId) as Record<
+      string,
+      unknown
+    >;
+    logAudit(db, req, {
+      action: 'registration.self_update',
+      targetType: 'member',
+      targetLabel: `${updated.membership_id ? `#${updated.membership_id} ` : ''}${name}`,
+    });
+
+    res.json({ ok: true, member: sanitizePublicMemberProfile(updated) });
+  });
+
   // Public Contact Us form submission
   router.post('/contact', (req, res) => {
     const body = (req.body || {}) as Record<string, unknown>;
@@ -968,6 +1170,7 @@ export function createAdminAssociationRouter(
     const fee = String(req.query.fee || '').trim();
     const memberStatus = String(req.query.member_status || '').trim();
     const legacyStatus = String(req.query.status || '').trim();
+    const missing = String(req.query.missing || '').trim();
     const where: string[] = [];
     const params: Array<string | number> = [];
 
@@ -979,6 +1182,15 @@ export function createAdminAssociationRouter(
     if (feeFilter && ['pending', 'paid', 'volunteer'].includes(feeFilter)) {
       where.push('payment_status = ?');
       params.push(feeFilter);
+    }
+    if (missing === 'any') {
+      where.push("(TRIM(wechat_id) = '' OR TRIM(email) = '' OR TRIM(phone) = '')");
+    } else if (missing === 'wechat') {
+      where.push("TRIM(wechat_id) = ''");
+    } else if (missing === 'email') {
+      where.push("TRIM(email) = ''");
+    } else if (missing === 'phone') {
+      where.push("TRIM(phone) = ''");
     }
     if (q) {
       const like = `%${q}%`;
@@ -1003,8 +1215,13 @@ export function createAdminAssociationRouter(
         statusCounts[r.member_status] = cnt;
       }
     }
+    const incompleteRow = db
+      .prepare(
+        "SELECT COUNT(*) AS c FROM member_registrations WHERE TRIM(wechat_id) = '' OR TRIM(email) = '' OR TRIM(phone) = ''"
+      )
+      .get() as { c: number };
 
-    res.json({ items, total: items.length, statusCounts });
+    res.json({ items, total: items.length, statusCounts, incompleteCount: Number(incompleteRow?.c || 0) });
   });
 
   router.post('/registrations', (req, res) => {
@@ -1124,6 +1341,75 @@ export function createAdminAssociationRouter(
       targetLabel: `ID #${id}`,
     });
     res.json({ ok: true });
+  });
+
+  // Admin 1-click personal profile update link (for WeChat, WhatsApp, or Email)
+  router.post('/registrations/:id/update-link', async (req, res) => {
+    const id = Number(req.params.id);
+    const member = db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    if (!member) {
+      res.status(404).json({ error: 'Registration not found' });
+      return;
+    }
+
+    const body = (req.body || {}) as Record<string, unknown>;
+    const sendEmail = Boolean(body.send_email);
+    const { rawToken, expiresAt } = mintMemberUpdateToken(db, id, 'admin_link', 14 * 24 * 60 * 60 * 1000);
+    const origin = (process.env.PUBLIC_BASE_URL || resolveRequestOrigin(req)).replace(/\/+$/, '');
+    const url = `${origin}/page/members?update_token=${encodeURIComponent(rawToken)}`;
+    const memberName = String(member.name || 'Member').trim();
+    const wechatText = [
+      `您好 ${memberName}，请点击以下专属链接补充或更新您在加西湖南同乡会（HAWC）的会员资料（如微信号、邮箱或电话）：`,
+      `Hi ${memberName}, please tap your personal link below to update your Western Canada Hunan Association profile (e.g., WeChat ID, Email, Phone):`,
+      url,
+    ].join('\n');
+
+    const waDigits = String(member.whatsapp_id || '').replace(/\D/g, '');
+    const whatsappUrl =
+      waDigits.length >= 7
+        ? `https://wa.me/${waDigits}?text=${encodeURIComponent(wechatText)}`
+        : `https://wa.me/?text=${encodeURIComponent(wechatText)}`;
+
+    let emailed = false;
+    let emailError = '';
+    const email = String(member.email || '').trim();
+    if (sendEmail) {
+      if (!email || !email.includes('@')) {
+        emailError = 'Member has no valid email address on file.';
+      } else {
+        try {
+          await sendMailViaConfiguredProvider(db, {
+            to: email,
+            subject: '[HAWC] Update Your Member Profile / 更新您的会员资料',
+            text: wechatText,
+            html: `<p>您好 ${memberName}，请点击下方按钮补充或更新您在加西湖南同乡会（HAWC）的会员资料：</p>
+<p>Hi ${memberName}, please click below to update your Western Canada Hunan Association member profile:</p>
+<p><a href="${url}" style="display:inline-block;padding:10px 18px;background:#C42026;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Update My Info / 更新资料</a></p>
+<p style="font-size:12px;color:#666;">Or copy this link: ${url}</p>`,
+          });
+          emailed = true;
+        } catch (err) {
+          emailError = err instanceof Error ? err.message : 'Failed to send email.';
+        }
+      }
+    }
+
+    logAudit(db, req, {
+      action: 'registration.update_link',
+      targetType: 'member',
+      targetLabel: `${member.membership_id ? `#${member.membership_id} ` : ''}${memberName}${emailed ? ' (emailed)' : ''}`,
+    });
+
+    res.json({
+      url,
+      expires_at: expiresAt,
+      wechat_text: wechatText,
+      whatsapp_url: whatsappUrl,
+      emailed,
+      ...(emailError ? { email_error: emailError } : {}),
+    });
   });
 
   // --- Council Portal Access Pool ---

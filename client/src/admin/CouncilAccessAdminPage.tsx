@@ -91,7 +91,7 @@ export function CouncilAccessAdminPage() {
       <div>
         <h1 className="font-editorial text-3xl font-semibold text-[#181715]">Council Portal Access</h1>
         <p className="mt-1 text-sm text-[#6B655D]">
-          Control which Council members can unlock <code>/page/council</code>, access protected internal files in <code>/media/docs/</code>, and switch between the Local Server Archive and Google Drive Backup. Logged-in site Admins always have access automatically.
+          Control which Council members can unlock <code>/page/internalarchive</code>, access protected internal files in <code>/media/docs/</code>, and switch between the Local Server Archive and Google Drive Backup. Logged-in site Admins always have access automatically.
         </p>
       </div>
 

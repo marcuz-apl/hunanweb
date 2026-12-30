@@ -104,7 +104,7 @@ export function CouncilAdminPage({ embedded = false }: { embedded?: boolean }) {
             <h1 className="font-editorial text-3xl font-semibold text-[#181715]">Council Cards</h1>
           )}
           <p className="mt-1 text-xs sm:text-sm text-[#6B655D]">
-            Add, edit, reorder, or delete the Council term cards displayed on <code>/page/orgchart</code>.
+            Add, edit, reorder, or delete the Council term cards displayed on <code>/page/councildir</code>.
           </p>
         </div>
         <button

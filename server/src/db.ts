@@ -170,6 +170,14 @@ export function initSchema(db: DatabaseSync): void {
       registered_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS member_update_tokens (
+      token_hash TEXT PRIMARY KEY,
+      member_id INTEGER NOT NULL REFERENCES member_registrations(id) ON DELETE CASCADE,
+      source TEXT NOT NULL DEFAULT 'self_verify',
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS council_access_emails (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT NOT NULL UNIQUE,
@@ -368,7 +376,24 @@ export function initSchema(db: DatabaseSync): void {
   seedDefaultAnnouncementCategories(db);
   ensureEventRsvpsWhatsappColumn(db);
   ensurePollsOtherColumn(db);
+  migrateAssociationPageSlugs(db);
   seedDefaultCouncilTerms(db);
+}
+
+function migrateAssociationPageSlugs(db: DatabaseSync): void {
+  const renames: Array<[string, string]> = [
+    ['orgchart', 'councildir'],
+    ['council', 'internalarchive'],
+    ['partnership', 'partners'],
+  ];
+  for (const [oldSlug, newSlug] of renames) {
+    const existsNew = db
+      .prepare("SELECT id FROM posts WHERE type = 'page' AND slug = ?")
+      .get(newSlug) as { id: number } | undefined;
+    if (!existsNew) {
+      db.prepare("UPDATE posts SET slug = ? WHERE type = 'page' AND slug = ?").run(newSlug, oldSlug);
+    }
+  }
 }
 
 function ensurePollsOtherColumn(db: DatabaseSync): void {
@@ -530,11 +555,11 @@ function ensurePostsSortOrderColumn(db: DatabaseSync): void {
         `SELECT id, slug FROM posts WHERE type = 'page'
          ORDER BY CASE slug
            WHEN 'about' THEN 1
-           WHEN 'orgchart' THEN 2
+           WHEN 'councildir' THEN 2
            WHEN 'members' THEN 3
-           WHEN 'partnership' THEN 4
+           WHEN 'partners' THEN 4
            WHEN 'support' THEN 5
-           WHEN 'council' THEN 6
+           WHEN 'internalarchive' THEN 6
            ELSE 99
          END, title ASC`
       )
