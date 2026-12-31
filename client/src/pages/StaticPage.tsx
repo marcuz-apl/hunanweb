@@ -4,6 +4,7 @@ import { Calendar, Lock } from 'lucide-react';
 import { api, type CouncilPortalStatus, type PostDetail, type SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { applySiteEmails, getSiteEmails } from '../lib/emails';
+import { getClientBrand } from '../lib/brand';
 import { Lightbox, type LightboxImage } from '../components/Lightbox';
 import { WhoWeAreView } from './association/WhoWeAreView';
 import { CouncilView } from './association/CouncilView';
@@ -83,7 +84,9 @@ export function StaticPage({ site }: { site?: SiteData | null }) {
     const cfg = page?.page_config ?? null;
     if (normalizedSlug === 'about') return <WhoWeAreView config={cfg} />;
     if (normalizedSlug === 'councildir') return <CouncilView />;
-    if (normalizedSlug === 'members') return <JoinUsView config={cfg} emails={emails} />;
+    if (normalizedSlug === 'members') {
+      return <JoinUsView config={cfg} emails={emails} joinBannerPath={getClientBrand(site?.settings).joinBannerPath} />;
+    }
     if (normalizedSlug === 'partners') return <PartnersView config={cfg} emails={emails} />;
     if (normalizedSlug === 'support') return <SupportUsView config={cfg} emails={emails} />;
     if (normalizedSlug === 'internalarchive') {

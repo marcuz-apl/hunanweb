@@ -8,9 +8,11 @@ import { resolveJoinConfig } from '../../lib/pageConfigs';
 export function JoinUsView({
   config,
   emails,
+  joinBannerPath,
 }: {
   config?: Record<string, unknown> | null;
   emails?: SiteEmails;
+  joinBannerPath?: string;
 }) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
@@ -188,9 +190,9 @@ export function JoinUsView({
       {/* Header Banner */}
       <section className="overflow-hidden rounded-2xl border border-[#E6E1D9] bg-[#181715]">
         <div className="relative h-52 sm:h-64 w-full bg-gradient-to-br from-[#2B2623] via-[#1E1B18] to-[#141312]">
-          {cfg.bannerImage && (
+          {(cfg.bannerImage || joinBannerPath) && (
             <img
-              src={cfg.bannerImage}
+              src={cfg.bannerImage || joinBannerPath}
               alt={zh ? cfg.heroTitleZh : cfg.heroTitleEn}
               className="h-full w-full object-cover"
             />
