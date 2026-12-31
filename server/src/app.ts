@@ -18,12 +18,13 @@ import { createSeoHandlers } from './seo.js';
 export interface AppOptions {
   db: DatabaseSync;
   mediaDir: string;
+  publicDir?: string;
   clientDistDir?: string;
   envFilePath?: string;
   backupsDir?: string;
 }
 
-export function createApp({ db, mediaDir, clientDistDir, envFilePath, backupsDir }: AppOptions): express.Express {
+export function createApp({ db, mediaDir, publicDir, clientDistDir, envFilePath, backupsDir }: AppOptions): express.Express {
   const app = express();
   app.set('trust proxy', true);
 
@@ -75,6 +76,11 @@ export function createApp({ db, mediaDir, clientDistDir, envFilePath, backupsDir
   const seo = createSeoHandlers(db, clientDistDir);
   app.get('/robots.txt', seo.robotsTxt);
   app.get('/sitemap.xml', seo.sitemapXml);
+
+  // Optional host-mapped public overrides (e.g. /app/public/portal_logo.png)
+  if (publicDir && fs.existsSync(publicDir)) {
+    app.use(express.static(path.resolve(publicDir), { index: false, maxAge: '1d' }));
+  }
 
   // Built React SPA static files + dynamic Open Graph fallback
   if (clientDistDir && fs.existsSync(clientDistDir)) {

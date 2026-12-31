@@ -35,9 +35,9 @@ COPY --from=builder /app/server/dist ./server/dist
 COPY --from=builder /app/client/dist ./client/dist
 COPY VERSION ./VERSION
 
-# Ensure mount points exist and declare volumes for SQLite database and mapped media folder
-RUN mkdir -p /app/data /app/media/images /app/media/video /app/media/docs/drive
-VOLUME ["/app/data", "/app/media"]
+# Ensure mount points exist and declare volumes for SQLite database, mapped media, and optional public overrides
+RUN mkdir -p /app/data /app/media/images /app/media/video /app/media/docs/drive /app/public
+VOLUME ["/app/data", "/app/media", "/app/public"]
 
 EXPOSE 6010
 

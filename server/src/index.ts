@@ -20,6 +20,7 @@ if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
 const dbPath = resolveDbPath(rootDir);
 const rawDir = path.join(rootDir, 'server', 'seed-data');
 const mediaDir = path.join(rootDir, 'media');
+const publicDir = path.join(rootDir, 'public');
 const clientDistDir = path.join(rootDir, 'client', 'dist');
 const port = Number(process.env.PORT || 6010);
 const host = process.env.HOST || '127.0.0.1';
@@ -33,7 +34,7 @@ const db = openDatabase(dbPath);
 ensureSiteMgrAccount(db);
 ensureEditorAccount(db);
 const backupsDir = path.join(path.dirname(path.resolve(dbPath)), 'backups');
-const app = createApp({ db, mediaDir, clientDistDir, envFilePath: envPath, backupsDir });
+const app = createApp({ db, mediaDir, publicDir, clientDistDir, envFilePath: envPath, backupsDir });
 
 try {
   runRollingDatabaseBackup(db, backupsDir);

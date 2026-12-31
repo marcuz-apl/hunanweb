@@ -21,5 +21,6 @@ services:
     volumes:
       - ./data:/app/data
       - ./media:/app/media
+      - ./public:/app/public
       # Uncomment below to allow Admin Panel -> Messages to write mail settings back to host .env:
       # - ./.env:/app/.env

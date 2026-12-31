@@ -30,4 +30,5 @@ services:
     volumes:
       - ./data:/app/data
       - ./media:/app/media
+      - ./public:/app/public
       - ./.env:/app/.env
