@@ -11,7 +11,7 @@ export function SettingsPage() {
   const [backingUp, setBackingUp] = useState(false);
   const [backupMsg, setBackupMsg] = useState('');
   const [backupErr, setBackupErr] = useState('');
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerField, setPickerField] = useState<'logo_path' | 'favicon_path' | 'join_banner_path' | null>(null);
   const [rollingBackups, setRollingBackups] = useState<RollingBackupFile[]>([]);
   const [backupFrequency, setBackupFrequency] = useState('daily');
   const [freqMsg, setFreqMsg] = useState('');
@@ -237,40 +237,68 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-[#4A4640]">Official Banner / Logo</label>
-            <div className="mt-2 flex flex-wrap items-center gap-4">
-              {settings.logo_path && (
-                <img
-                  src={settings.logo_path}
-                  alt="Site Banner"
-                  className="h-12 w-auto rounded-md object-contain ring-1 ring-black/10"
-                />
-              )}
-              <button
-                type="button"
-                onClick={() => setPickerOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] px-3.5 py-2 text-xs font-medium hover:border-[#181715] cursor-pointer"
-              >
-                <ImageIcon className="h-4 w-4" />
-                Choose Logo from Media Library
-              </button>
-              {settings.logo_path && (
-                <button
-                  type="button"
-                  onClick={() => updateField('logo_path', '')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-xs font-medium text-[#5E5952] hover:border-[#181715] hover:text-[#181715] cursor-pointer"
-                >
-                  Clear Banner
-                </button>
-              )}
-            </div>
-            <p className="mt-2 text-[11px] text-[#7B746B]">
-              Applies to both the public landing page header and the Admin Panel. Current source:{' '}
-              <code className="rounded bg-[#FAF8F5] px-1.5 py-0.5 text-[#181715]">
-                {settings.logo_path || '(text title)'}
-              </code>
-            </p>
+          <div className="grid gap-5 md:grid-cols-3 pt-1">
+            {(
+              [
+                {
+                  key: 'logo_path',
+                  label: 'Official Banner / Logo',
+                  desc: 'Header & Admin sidebar',
+                  emptyLabel: '(text title)',
+                },
+                {
+                  key: 'favicon_path',
+                  label: 'Organization Emblem / Icon',
+                  desc: 'Footer & About modal',
+                  emptyLabel: '(hidden)',
+                },
+                {
+                  key: 'join_banner_path',
+                  label: 'Join Us Default Banner',
+                  desc: 'Membership page hero',
+                  emptyLabel: '(gradient)',
+                },
+              ] as const
+            ).map((item) => {
+              const val = settings[item.key] || '';
+              return (
+                <div key={item.key} className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5]/60 p-4 space-y-2.5">
+                  <div>
+                    <div className="text-xs font-semibold text-[#181715]">{item.label}</div>
+                    <div className="text-[11px] text-[#7B746B]">{item.desc}</div>
+                  </div>
+                  {val && (
+                    <img
+                      src={val}
+                      alt={item.label}
+                      className="h-12 w-auto max-w-full rounded-md object-contain ring-1 ring-black/10 bg-white"
+                    />
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPickerField(item.key)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs font-medium hover:border-[#181715] cursor-pointer"
+                    >
+                      <ImageIcon className="h-3.5 w-3.5" />
+                      Choose / Upload
+                    </button>
+                    {val && (
+                      <button
+                        type="button"
+                        onClick={() => updateField(item.key, '')}
+                        className="inline-flex items-center rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs font-medium text-[#5E5952] hover:border-[#181715] hover:text-[#181715] cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <div className="truncate text-[11px] text-[#7B746B]">
+                    <code className="rounded bg-white px-1.5 py-0.5 text-[#181715]">{val || item.emptyLabel}</code>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
 
@@ -523,10 +551,13 @@ export function SettingsPage() {
       </section>
 
       <MediaPickerModal
-        open={pickerOpen}
+        open={Boolean(pickerField)}
         kind="image"
-        onClose={() => setPickerOpen(false)}
-        onSelect={(item) => updateField('logo_path', item.file_path)}
+        onClose={() => setPickerField(null)}
+        onSelect={(item) => {
+          if (pickerField) updateField(pickerField, item.file_path);
+          setPickerField(null);
+        }}
       />
     </div>
   );
