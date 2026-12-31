@@ -11,9 +11,9 @@ export const WCHA_SITE_SETTINGS: Record<string, string> = {
   hero_title: 'Western Canada Hunan Association',
   hero_subtitle: 'Connecting Hunanese families, culture, learning, and community across Western Canada since 2017.',
   hero_subtitle_zh: '凝聚加西湖南乡亲情谊，记录社区活动、专业讲座、文化传承与美好回忆。',
-  logo_path: '/hawc_banner.png',
-  favicon_path: '/hawc_icon.png',
-  join_banner_path: '/hawc_join_banner.jpg',
+  logo_path: '/portal_logo.png',
+  favicon_path: '/portal_icon.png',
+  join_banner_path: '/portal_join_banner.jpg',
   footer_text: 'Western Canada Hunan Association (加西湖南同乡会) · Digital Community Archive & Portal',
   footer_text_zh: '加西湖南同乡会 (Western Canada Hunan Association) · 数字社区门户与档案',
   default_author: 'Western Canada Hunan Association',
@@ -166,7 +166,7 @@ export const WCHA_PAGE_CONFIGS: Record<string, Record<string, unknown>> = {
     patrons: ['Tom Luo', 'Martin Luo', 'Macy Qin', '老许地产', 'Marcus Zou', 'Frank Zhang'],
   },
   members: {
-    bannerImage: '/hawc_join_banner.jpg',
+    bannerImage: '/portal_join_banner.jpg',
     heroTitleEn: 'Join Our Community Family',
     heroTitleZh: '加入加西湖南同乡会',
     heroSubtitleEn:

@@ -90,9 +90,9 @@ describe('SQLite3 archive seeder', () => {
           .all();
         assert.equal(missingCovers.length, 0, `Posts missing cover_image: ${JSON.stringify(missingCovers)}`);
 
-        // Logo setting points to ./public banner (/hawc_banner.png)
+        // Logo setting points to ./public banner (/portal_logo.png)
         const logo = db.prepare("SELECT value FROM site_settings WHERE key = 'logo_path'").get() as { value: string };
-        assert.equal(logo.value, '/hawc_banner.png');
+        assert.equal(logo.value, '/portal_logo.png');
 
         // Modern interactive Association pages have legacy WordPress HTML purged
         const legacyPages = db

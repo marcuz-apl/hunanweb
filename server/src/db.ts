@@ -526,10 +526,41 @@ function ensureDefaultBannerLogoPath(db: DatabaseSync): void {
   const updatedLogo = db.prepare("SELECT value FROM site_settings WHERE key = 'logo_path'").get() as
     | { value: string }
     | undefined;
-  if (updatedLogo?.value === WCHA_SITE_SETTINGS.logo_path) {
+  const legacyLogo = '/hawc_' + 'banner.png';
+  const legacyIcon = '/hawc_' + 'icon.png';
+  const legacyJoin = '/hawc_' + 'join_banner.jpg';
+  if (updatedLogo?.value === legacyLogo) {
+    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'logo_path'").run(WCHA_SITE_SETTINGS.logo_path);
+    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'favicon_path' AND value = ?").run(
+      WCHA_SITE_SETTINGS.favicon_path,
+      legacyIcon
+    );
+    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'join_banner_path' AND value = ?").run(
+      WCHA_SITE_SETTINGS.join_banner_path,
+      legacyJoin
+    );
     db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('join_banner_path', ?)").run(
       WCHA_SITE_SETTINGS.join_banner_path
     );
+    db.prepare(
+      "UPDATE posts SET page_config_json = replace(page_config_json, ?, ?) WHERE type = 'page' AND slug = 'members' AND page_config_json LIKE ?"
+    ).run(legacyJoin, WCHA_SITE_SETTINGS.join_banner_path, `%${legacyJoin}%`);
+    seedWchaPageConfigs(db);
+  } else if (updatedLogo?.value === WCHA_SITE_SETTINGS.logo_path) {
+    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'favicon_path' AND value = ?").run(
+      WCHA_SITE_SETTINGS.favicon_path,
+      legacyIcon
+    );
+    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'join_banner_path' AND value = ?").run(
+      WCHA_SITE_SETTINGS.join_banner_path,
+      legacyJoin
+    );
+    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('join_banner_path', ?)").run(
+      WCHA_SITE_SETTINGS.join_banner_path
+    );
+    db.prepare(
+      "UPDATE posts SET page_config_json = replace(page_config_json, ?, ?) WHERE type = 'page' AND slug = 'members' AND page_config_json LIKE ?"
+    ).run(legacyJoin, WCHA_SITE_SETTINGS.join_banner_path, `%${legacyJoin}%`);
     seedWchaPageConfigs(db);
   }
 }
