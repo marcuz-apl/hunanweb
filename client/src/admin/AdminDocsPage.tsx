@@ -585,6 +585,51 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             />
           </div>
         </div>
+
+        <div className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-4 sm:p-5 space-y-3">
+          <div className="text-sm font-semibold text-[#181715]">
+            Database Backup &amp; Emergency Restore (When Portal / Admin Panel Is Unreachable)
+          </div>
+          <p className="text-xs leading-relaxed text-[#5E5952]">
+            Automatic rolling snapshots (<code>hunanweb-auto-*.db</code>, last 7 kept) are saved in{' '}
+            <code>./data/backups/</code> according to your <strong>Auto-Backup Frequency</strong> in{' '}
+            <strong>Site Settings</strong> (<code>off</code>, <code>6h</code>, <code>12h</code>, <code>daily</code>,{' '}
+            <code>weekly</code>), and manual snapshots can be downloaded anytime as <code>hunanweb-backup-*.db</code>.
+            If <code>data/hunanweb.db</code> ever becomes corrupted, restore offline while the server is stopped:
+          </p>
+          <div className="grid gap-4 lg:grid-cols-2 text-xs text-[#4A4640]">
+            <div className="space-y-1.5">
+              <div className="font-semibold text-[#181715]">Docker / Synology NAS Restore</div>
+              <ol className="list-decimal pl-4 space-y-1">
+                <li>
+                  Stop the container: <code>docker compose down</code> (or stop in Container Manager).
+                </li>
+                <li>
+                  Rename/back up the broken file, copy your chosen <code>.db</code> snapshot from{' '}
+                  <code>./data/backups/</code> (or your downloaded backup) to <code>./data/hunanweb.db</code>, and
+                  delete any stale <code>./data/hunanweb.db-wal</code> and <code>./data/hunanweb.db-shm</code> files.
+                </li>
+                <li>
+                  Start the container: <code>docker compose up -d</code>.
+                </li>
+              </ol>
+            </div>
+            <div className="space-y-1.5">
+              <div className="font-semibold text-[#181715]">Local Node.js Restore</div>
+              <ol className="list-decimal pl-4 space-y-1">
+                <li>Stop the running Node.js server (<code>npm start</code> / <code>npm run dev</code>).</li>
+                <li>
+                  Replace <code>data/hunanweb.db</code> with your chosen <code>.db</code> backup and delete any{' '}
+                  <code>data/hunanweb.db-wal</code> / <code>data/hunanweb.db-shm</code> files.
+                </li>
+                <li>Start the server again (<code>npm start</code>).</li>
+              </ol>
+            </div>
+          </div>
+          <p className="text-[11px] text-[#6B655D]">
+            Offline copy of these instructions: <code>docs/ADMIN_GUIDE.md</code> (readable even if the web server is down).
+          </p>
+        </div>
       </section>
     </div>
   );

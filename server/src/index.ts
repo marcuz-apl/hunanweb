@@ -45,7 +45,7 @@ const backupTimer = setInterval(() => {
   } catch (err) {
     console.warn('Scheduled rolling DB backup failed:', err instanceof Error ? err.message : err);
   }
-}, 24 * 60 * 60 * 1000);
+}, 60 * 60 * 1000);
 backupTimer.unref();
 
 const server = app.listen(port, host, () => {

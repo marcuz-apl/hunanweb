@@ -1667,6 +1667,116 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.ok(csvText.includes('Checked In'));
     assert.ok(csvText.includes('Door Guest'));
 
+    // Venue Door Check-In QR PNG & self check-in by WeChat / Phone
+    const doorQrRes = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/checkin-qr.png`);
+    assert.equal(doorQrRes.status, 200);
+    assert.equal(doorQrRes.headers.get('content-type'), 'image/png');
+    assert.ok(Buffer.from(await doorQrRes.arrayBuffer()).length > 200);
+
+    const rsvp2Res = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/rsvp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Self Guest', guests: 2, phone: '403-555-8899', wechat_id: 'self_wx' }),
+    });
+    assert.equal(rsvp2Res.status, 201);
+
+    const selfCheckRes = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/checkin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: '4035558899' }),
+    });
+    assert.equal(selfCheckRes.status, 200);
+    const selfChecked = (await selfCheckRes.json()) as {
+      ok: boolean;
+      alreadyCheckedIn: boolean;
+      item: { name: string; guests: number; checked_in: boolean };
+    };
+    assert.equal(selfChecked.ok, true);
+    assert.equal(selfChecked.alreadyCheckedIn, false);
+    assert.equal(selfChecked.item.name, 'Self Guest');
+    assert.equal(selfChecked.item.guests, 2);
+
+    const repeatCheckRes = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/checkin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: 'self_wx' }),
+    });
+    assert.equal(repeatCheckRes.status, 200);
+    assert.equal(((await repeatCheckRes.json()) as { alreadyCheckedIn: boolean }).alreadyCheckedIn, true);
+
+    // Guest checks in with actual arriving count (4 instead of original 2) -> system auto-adjusts
+    const adjustCheckRes = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/checkin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: 'self_wx', guests: 4 }),
+    });
+    assert.equal(adjustCheckRes.status, 200);
+    const adjustedData = (await adjustCheckRes.json()) as {
+      adjusted: boolean;
+      previousGuests: number;
+      item: { guests: number };
+    };
+    assert.equal(adjustedData.adjusted, true);
+    assert.equal(adjustedData.previousGuests, 2);
+    assert.equal(adjustedData.item.guests, 4);
+
+    // Non-member Self Guest is recorded in /api/admin/guests (no Membership ID) and can be promoted
+    const guestsList = (await (
+      await fetch(`${baseUrl}/api/admin/guests?q=self_wx`, { headers: { Cookie: adminCookie } })
+    ).json()) as { items: Array<{ id: number; name: string; events_attended: number; wechat_id: string }> };
+    assert.equal(guestsList.items.length, 1);
+    assert.equal(guestsList.items[0].name, 'Self Guest');
+    assert.equal(guestsList.items[0].events_attended, 1);
+
+    const promoteRes = await fetch(`${baseUrl}/api/admin/guests/${guestsList.items[0].id}/promote`, {
+      method: 'POST',
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(promoteRes.status, 201);
+    const promoted = ((await promoteRes.json()) as { member: { id: number; membership_id: string; name: string } }).member;
+    assert.ok(promoted.membership_id.length >= 7);
+    assert.equal(promoted.name, 'Self Guest');
+    await fetch(`${baseUrl}/api/admin/registrations/${promoted.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookie },
+    });
+
+    const missingCheckRes = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/checkin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: 'nobody_here' }),
+    });
+    assert.equal(missingCheckRes.status, 404);
+
+    // Member-bridged check-in: RSVP with Phone (ID #1), check in with WeChat ID (ID #2) from member_registrations
+    const bridgeRegRes = await fetch(`${baseUrl}/api/public/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Bridge User', phone: '403-555-3344', wechat_id: 'bridge_wx' }),
+    });
+    assert.equal(bridgeRegRes.status, 201);
+    const bridgeMemberId = ((await bridgeRegRes.json()) as { id: number }).id;
+
+    const bridgeRsvpRes = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/rsvp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Other Name', phone: '403-555-3344', guests: 1 }),
+    });
+    assert.equal(bridgeRsvpRes.status, 201);
+
+    const bridgeCheckRes = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/checkin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: 'bridge_wx' }),
+    });
+    assert.equal(bridgeCheckRes.status, 200);
+    assert.equal(((await bridgeCheckRes.json()) as { item: { name: string } }).item.name, 'Other Name');
+
+    await fetch(`${baseUrl}/api/admin/registrations/${bridgeMemberId}`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookie },
+    });
+
     await fetch(`${baseUrl}/api/admin/events-notices/${ev.id}`, {
       method: 'DELETE',
       headers: { Cookie: adminCookie },
@@ -1687,11 +1797,46 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.ok(runBackupData.filename.startsWith('hunanweb-auto-'));
     assert.ok(runBackupData.backups.length >= 1);
 
+    const setFreqRes = await fetch(`${baseUrl}/api/admin/backup/frequency`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ frequency: '12h' }),
+    });
+    assert.equal(setFreqRes.status, 200);
+    assert.equal(((await setFreqRes.json()) as { frequency: string }).frequency, '12h');
+
     const listBackupRes = await fetch(`${baseUrl}/api/admin/backup/list`, {
       headers: { Cookie: adminCookie },
     });
     assert.equal(listBackupRes.status, 200);
-    const listBackupData = (await listBackupRes.json()) as { backups: Array<{ filename: string }> };
+    const listBackupData = (await listBackupRes.json()) as {
+      frequency: string;
+      backups: Array<{ filename: string }>;
+    };
+    assert.equal(listBackupData.frequency, '12h');
     assert.ok(listBackupData.backups.some((b) => b.filename === runBackupData.filename));
+
+    const dlSnapRes = await fetch(
+      `${baseUrl}/api/admin/backup/download/${encodeURIComponent(runBackupData.filename)}`,
+      { headers: { Cookie: adminCookie } }
+    );
+    assert.equal(dlSnapRes.status, 200);
+    assert.equal(dlSnapRes.headers.get('content-type'), 'application/x-sqlite3');
+    const dlBuf = Buffer.from(await dlSnapRes.arrayBuffer());
+    assert.ok(dlBuf.length > 1000);
+
+    const badSnapRes = await fetch(`${baseUrl}/api/admin/backup/download/evil.db`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(badSnapRes.status, 400);
+
+    const delSnapRes = await fetch(
+      `${baseUrl}/api/admin/backup/${encodeURIComponent(runBackupData.filename)}`,
+      { method: 'DELETE', headers: { Cookie: adminCookie } }
+    );
+    assert.equal(delSnapRes.status, 200);
+    const delSnapData = (await delSnapRes.json()) as { ok: boolean; backups: Array<{ filename: string }> };
+    assert.equal(delSnapData.ok, true);
+    assert.ok(!delSnapData.backups.some((b) => b.filename === runBackupData.filename));
   });
 });

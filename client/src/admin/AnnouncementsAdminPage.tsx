@@ -15,6 +15,7 @@ import {
   Pin,
   PlayCircle,
   Plus,
+  QrCode,
   Search,
   Tag,
   Trash2,
@@ -161,6 +162,29 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
     checkedInGuests: 0,
   });
   const [rsvpLoading, setRsvpLoading] = useState(false);
+  const [rsvpSearch, setRsvpSearch] = useState('');
+  const [showDoorQr, setShowDoorQr] = useState(false);
+  const [copiedCheckIn, setCopiedCheckIn] = useState(false);
+
+  // Auto-refresh RSVP & Check-In status every 4s while the RSVP / Door QR modal is open
+  useEffect(() => {
+    if (!rsvpTarget) return;
+    const targetId = rsvpTarget.id;
+    const timer = window.setInterval(() => {
+      api
+        .getAdminEventRsvps(targetId)
+        .then((res) => {
+          setRsvpItems(res.items);
+          setRsvpSummary({
+            ...res.summary,
+            checkedInResponses: res.summary.checkedInResponses ?? 0,
+            checkedInGuests: res.summary.checkedInGuests ?? 0,
+          });
+        })
+        .catch(() => {});
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [rsvpTarget?.id]);
 
   const load = async () => {
     setLoading(true);
@@ -290,8 +314,9 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
     }
   };
 
-  const openRsvpModal = async (item: Announcement) => {
+  const openRsvpModal = async (item: Announcement, withDoorQr = false) => {
     setRsvpTarget(item);
+    setShowDoorQr(withDoorQr);
     setRsvpLoading(true);
     try {
       const res = await api.getAdminEventRsvps(item.id);
@@ -649,15 +674,37 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                             </>
                           )}
                         </button>
-                        {isAdmin && (
-                          <button
-                            type="button"
-                            onClick={() => openRsvpModal(item)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer tabular-nums"
+                        {isAdmin ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openRsvpModal(item, false)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer tabular-nums"
+                            >
+                              <Users className="h-3.5 w-3.5" />
+                              RSVPs ({item.rsvp_guests ?? 0})
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openRsvpModal(item, true)}
+                              title="Open Venue Door Check-In QR Poster"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#C42026] bg-[#FDF2F2] px-2.5 py-1.5 text-xs font-semibold text-[#C42026] hover:bg-[#C42026] hover:text-white transition-colors cursor-pointer"
+                            >
+                              <QrCode className="h-3.5 w-3.5" />
+                              Door Check-In QR
+                            </button>
+                          </>
+                        ) : (
+                          <a
+                            href={`/api/public/events-notices/${item.id}/checkin-qr.png`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Open Venue Door Check-In QR Poster"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#C42026] bg-[#FDF2F2] px-2.5 py-1.5 text-xs font-semibold text-[#C42026] hover:bg-[#C42026] hover:text-white transition-colors"
                           >
-                            <Users className="h-3.5 w-3.5" />
-                            RSVPs ({item.rsvp_guests ?? 0})
-                          </button>
+                            <QrCode className="h-3.5 w-3.5" />
+                            Door Check-In QR
+                          </a>
                         )}
                       </>
                     )}
@@ -1236,103 +1283,203 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
         </div>
       )}
 
-      {/* Admin Event RSVP Attendee List Modal */}
+      {/* Admin Event RSVP Attendee List Modal (only closes via X button) */}
       {rsvpTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setRsvpTarget(null)}
-        >
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div
             className="max-h-[88vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-[#E5E0D8] bg-white shadow-2xl flex flex-col"
-            onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEBE4] bg-[#FAF8F5] px-6 py-4">
-              <div>
-                <h2 className="font-editorial text-xl font-semibold text-[#181715]">
-                  Event RSVPs — {rsvpTarget.title || rsvpTarget.title_zh}
-                </h2>
-                <p className="mt-0.5 text-xs text-[#6B655D] tabular-nums">
-                  {rsvpSummary.attendingGuests} attending guest{rsvpSummary.attendingGuests === 1 ? '' : 's'} (
-                  {rsvpSummary.attendingResponses} response{rsvpSummary.attendingResponses === 1 ? '' : 's'})
-                  {' · '}
-                  <span className="font-semibold text-emerald-700">
-                    {rsvpSummary.checkedInGuests} checked in
-                  </span>
-                  {rsvpSummary.cancelledCount > 0 ? ` · ${rsvpSummary.cancelledCount} cancelled` : ''}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <a
-                  href={`/api/admin/events-notices/${rsvpTarget.id}/rsvps/export.csv`}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-white px-3.5 py-1.5 text-xs font-medium text-[#181715] hover:border-[#181715]"
+            <div className="border-b border-[#EFEBE4] bg-[#FAF8F5] px-4 sm:px-6 py-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h2
+                  className="min-w-0 flex-1 truncate font-editorial text-lg sm:text-xl font-semibold text-[#181715]"
+                  title={`Event Check-In — ${rsvpTarget.title || rsvpTarget.title_zh}`}
                 >
-                  <Download className="h-3.5 w-3.5 text-[#C42026]" />
-                  Export CSV
-                </a>
+                  Event Check-In — {rsvpTarget.title || rsvpTarget.title_zh}
+                </h2>
                 <button
                   type="button"
-                  onClick={() => setRsvpTarget(null)}
-                  className="rounded-lg p-1.5 text-[#7B746B] hover:bg-[#EFECE6] cursor-pointer"
+                  onClick={() => {
+                    setRsvpTarget(null);
+                    setShowDoorQr(false);
+                    setRsvpSearch('');
+                  }}
+                  className="shrink-0 rounded-lg p-1.5 text-[#7B746B] hover:bg-[#EFECE6] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Live
+                  </span>
+                  <p className="text-xs text-[#6B655D] tabular-nums">
+                    {rsvpSummary.attendingGuests} attending guest{rsvpSummary.attendingGuests === 1 ? '' : 's'} (
+                    {rsvpSummary.attendingResponses} response{rsvpSummary.attendingResponses === 1 ? '' : 's'})
+                    {' · '}
+                    <span className="font-semibold text-emerald-700">
+                      {rsvpSummary.checkedInGuests} checked in
+                    </span>
+                    {rsvpSummary.cancelledCount > 0 ? ` · ${rsvpSummary.cancelledCount} cancelled` : ''}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowDoorQr((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors ${
+                      showDoorQr
+                        ? 'border-[#C42026] bg-[#C42026] text-white'
+                        : 'border-[#C42026] bg-[#FDF2F2] text-[#C42026] hover:bg-[#C42026] hover:text-white'
+                    }`}
+                  >
+                    <QrCode className="h-3.5 w-3.5" />
+                    Door Check-In QR
+                  </button>
+                  <a
+                    href={`/api/admin/events-notices/${rsvpTarget.id}/rsvps/export.csv`}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs font-medium text-[#181715] hover:border-[#181715]"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[#C42026]" />
+                    Export CSV
+                  </a>
+                </div>
+              </div>
             </div>
 
-            <div className="overflow-y-auto flex-1">
-              <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 border-b border-[#EFEBE4] bg-[#FAF8F5] text-[11px] font-semibold uppercase tracking-wide text-[#6B655D]">
+            {showDoorQr && (
+              <div className="flex flex-wrap items-center gap-4 border-b border-[#EFEBE4] bg-[#FDFBF9] px-6 py-4">
+                <img
+                  src={`/api/public/events-notices/${rsvpTarget.id}/checkin-qr.png`}
+                  alt="Venue Door Check-In QR"
+                  className="mx-auto sm:mx-0 h-52 w-52 sm:h-56 sm:w-56 shrink-0 rounded-2xl border border-[#E5E0D8] bg-white p-2.5 object-contain shadow-sm"
+                />
+                <div className="min-w-0 flex-1 space-y-2 text-xs">
+                  <div className="font-semibold text-[#181715]">
+                    Venue Door Self Check-In QR Poster
+                  </div>
+                  <p className="text-[#5E5952]">
+                    Print or display this QR code at the venue entrance. Guests scan it with WeChat or their phone camera to check in automatically by Name, WeChat ID, Phone#, or Email.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={`/api/public/events-notices/${rsvpTarget.id}/checkin-qr.png`}
+                      download={`hawc-event-${rsvpTarget.id}-checkin-qr.png`}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#C42026] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#9E181D]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Save QR Poster PNG
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = `${window.location.origin}/checkin/${rsvpTarget.id}`;
+                        navigator.clipboard?.writeText(url).catch(() => {});
+                        setCopiedCheckIn(true);
+                        setTimeout(() => setCopiedCheckIn(false), 1800);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      {copiedCheckIn ? 'Copied!' : 'Copy Check-In Link'}
+                    </button>
+                    <a
+                      href={`/checkin/${rsvpTarget.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs font-medium text-[#181715] hover:border-[#181715]"
+                    >
+                      Open Page
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="border-b border-[#EFEBE4] bg-white px-6 py-2.5">
+              <div className="relative max-w-xs">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8A8379]" />
+                <input
+                  type="text"
+                  value={rsvpSearch}
+                  onChange={(e) => setRsvpSearch(e.target.value)}
+                  placeholder="Search attendee name, WeChat, phone..."
+                  className="w-full rounded-lg border border-[#DDD7CE] bg-[#FAF8F5] py-1.5 pr-3 pl-8 text-xs focus:border-[#C42026] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="overflow-y-auto overflow-x-auto flex-1">
+              <table className="w-full text-left text-[11px]">
+                <thead className="sticky top-0 border-b border-[#EFEBE4] bg-[#FAF8F5] text-[10px] font-semibold uppercase tracking-tight text-[#6B655D]">
                   <tr>
-                    <th className="px-4 py-2.5">Name</th>
-                    <th className="px-4 py-2.5 text-center">Guests</th>
-                    <th className="px-4 py-2.5">WeChat / WhatsApp / Contact</th>
-                    <th className="px-4 py-2.5">Note</th>
-                    <th className="px-4 py-2.5">Status</th>
-                    <th className="px-4 py-2.5 text-right">Actions</th>
+                    <th className="whitespace-nowrap px-2 py-2">Name</th>
+                    <th className="whitespace-nowrap px-1.5 py-2 text-center">Qty</th>
+                    <th className="whitespace-nowrap px-2 py-2">Contact</th>
+                    <th className="hidden sm:table-cell whitespace-nowrap px-2 py-2">Note</th>
+                    <th className="whitespace-nowrap px-1.5 py-2">Status</th>
+                    <th className="whitespace-nowrap px-2 py-2 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F0ECE5]">
                   {rsvpLoading ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-[#7B746B]">
+                      <td colSpan={6} className="px-3 py-8 text-center text-[#7B746B]">
                         Loading RSVPs...
                       </td>
                     </tr>
                   ) : rsvpItems.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-[#7B746B]">
+                      <td colSpan={6} className="px-3 py-8 text-center text-[#7B746B]">
                         No RSVPs submitted yet. Copy the RSVP Link and share it in WeChat!
                       </td>
                     </tr>
                   ) : (
-                    rsvpItems.map((r) => (
+                    rsvpItems
+                      .filter((r) => {
+                        const q = rsvpSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          r.name.toLowerCase().includes(q) ||
+                          (r.wechat_id || '').toLowerCase().includes(q) ||
+                          (r.whatsapp_id || '').toLowerCase().includes(q) ||
+                          (r.phone || '').toLowerCase().includes(q) ||
+                          (r.email || '').toLowerCase().includes(q)
+                        );
+                      })
+                      .map((r) => (
                       <tr key={r.id} className={r.status === 'cancelled' ? 'bg-stone-50 opacity-70' : 'bg-white'}>
-                        <td className="whitespace-nowrap px-4 py-2.5 font-medium text-[#181715]">
-                          <div>{r.name}</div>
-                          <div className="text-[10px] text-[#8A8379] tabular-nums">{formatDate(r.created_at)}</div>
+                        <td className="max-w-[88px] whitespace-nowrap px-1.5 py-1.5 font-medium text-[#181715]">
+                          <div className="max-w-[84px] truncate" title={r.name}>{r.name}</div>
+                          <div className="text-[10px] text-[#8A8379] tabular-nums">{r.created_at.slice(0, 10)}</div>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-center font-semibold tabular-nums">
+                        <td className="whitespace-nowrap px-1 py-1.5 text-center font-semibold tabular-nums">
                           {r.guests}
                         </td>
-                        <td className="px-4 py-2.5 text-[#4A4640] space-y-0.5">
+                        <td className="max-w-[92px] whitespace-nowrap px-1.5 py-1.5 text-[#4A4640]">
                           {r.wechat_id && (
-                            <div>
-                              WeChat: <span className="font-mono">{r.wechat_id}</span>
+                            <div className="max-w-[88px] truncate font-mono" title={`WeChat: ${r.wechat_id}`}>
+                              WX:{r.wechat_id}
                             </div>
                           )}
                           {r.whatsapp_id && (
-                            <div>
-                              WhatsApp: <span className="font-mono">{r.whatsapp_id}</span>
+                            <div className="max-w-[88px] truncate font-mono" title={`WhatsApp: ${r.whatsapp_id}`}>
+                              WA:{r.whatsapp_id}
                             </div>
                           )}
-                          {r.email && <div>{r.email}</div>}
-                          {r.phone && <div className="font-mono">{r.phone}</div>}
+                          {r.phone && <div className="max-w-[88px] truncate font-mono" title={r.phone}>{r.phone}</div>}
+                          {r.email && <div className="max-w-[88px] truncate" title={r.email}>{r.email}</div>}
                           {!r.wechat_id && !r.whatsapp_id && !r.email && !r.phone && (
                             <span className="text-[#9E978D]">—</span>
                           )}
                         </td>
-                        <td className="max-w-xs px-4 py-2.5 text-[#5E5952]">{r.note || '—'}</td>
-                        <td className="whitespace-nowrap px-4 py-2.5">
+                        <td className="hidden sm:table-cell max-w-[68px] truncate whitespace-nowrap px-1.5 py-1.5 text-[#5E5952]" title={r.note || undefined}>
+                          {r.note || '—'}
+                        </td>
+                        <td className="whitespace-nowrap px-1.5 py-1.5">
                           <span
                             className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${
                               r.status === 'attending'
@@ -1343,13 +1490,13 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                             {r.status}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-right">
-                          <div className="inline-flex items-center gap-1.5">
+                        <td className="whitespace-nowrap px-2 py-1.5 text-right">
+                          <div className="inline-flex items-center gap-1">
                             {r.status === 'attending' && (
                               <button
                                 type="button"
                                 onClick={() => toggleRsvpCheckIn(r)}
-                                className={`rounded-lg border px-2 py-1 text-[11px] font-semibold cursor-pointer transition-colors ${
+                                className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold cursor-pointer transition-colors ${
                                   r.checked_in
                                     ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                                     : 'border-[#DDD7CE] bg-white text-[#3A3733] hover:border-emerald-600 hover:text-emerald-700'
@@ -1361,7 +1508,7 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                             <button
                               type="button"
                               onClick={() => toggleRsvpStatus(r)}
-                              className="rounded-lg border border-[#DDD7CE] bg-white px-2 py-1 text-[11px] font-medium text-[#3A3733] hover:border-[#181715] cursor-pointer"
+                              className="rounded-md border border-[#DDD7CE] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#3A3733] hover:border-[#181715] cursor-pointer"
                             >
                               {r.status === 'attending' ? 'Cancel' : 'Restore'}
                             </button>

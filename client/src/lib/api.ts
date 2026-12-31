@@ -175,6 +175,19 @@ export interface MemberUpdateLinkResult {
   email_error?: string;
 }
 
+export interface GuestRecord {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  wechat_id: string;
+  whatsapp_id: string;
+  events_attended: number;
+  last_event_title: string;
+  last_seen_at: string;
+  created_at: string;
+}
+
 export type AnnouncementCategory = string;
 export type AnnouncementCategoryColor = 'crimson' | 'indigo' | 'amber' | 'emerald' | 'sky' | 'violet' | 'stone';
 export type AnnouncementAudience = 'public' | 'council';
@@ -704,10 +717,19 @@ export const api = {
       body: JSON.stringify({ settings }),
     }),
   getAdminRollingBackups: () =>
-    request<{ backups: RollingBackupFile[] }>('/api/admin/backup/list'),
+    request<{ frequency: string; backups: RollingBackupFile[] }>('/api/admin/backup/list'),
+  setAdminBackupFrequency: (frequency: string) =>
+    request<{ frequency: string; backups: RollingBackupFile[] }>('/api/admin/backup/frequency', {
+      method: 'PUT',
+      body: JSON.stringify({ frequency }),
+    }),
   runAdminRollingBackup: () =>
     request<{ created: boolean; filename: string; backups: RollingBackupFile[] }>('/api/admin/backup/run', {
       method: 'POST',
+    }),
+  deleteAdminRollingBackup: (filename: string) =>
+    request<{ ok: boolean; backups: RollingBackupFile[] }>(`/api/admin/backup/${encodeURIComponent(filename)}`, {
+      method: 'DELETE',
     }),
 
   // Admin Council Terms
@@ -823,6 +845,16 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  getAdminGuests: (q?: string) => {
+    const suffix = q ? `?q=${encodeURIComponent(q)}` : '';
+    return request<{ items: GuestRecord[]; total: number }>(`/api/admin/guests${suffix}`);
+  },
+  promoteGuestToMember: (id: number) =>
+    request<{ member: MemberRegistration }>(`/api/admin/guests/${id}/promote`, {
+      method: 'POST',
+    }),
+  deleteAdminGuest: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/guests/${id}`, { method: 'DELETE' }),
 
   // Admin Council Portal Access
   getAdminCouncilAccess: () =>
@@ -1014,6 +1046,17 @@ export const api = {
         body: JSON.stringify(payload),
       }
     ),
+  submitEventDoorCheckIn: (announcementId: number, payload: { query: string; guests?: number; website?: string }) =>
+    request<{
+      ok: boolean;
+      alreadyCheckedIn: boolean;
+      adjusted: boolean;
+      previousGuests: number;
+      item: { id: number; name: string; guests: number; checked_in: boolean; checked_in_at: string };
+    }>(`/api/public/events-notices/${announcementId}/checkin`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   getAdminEventRsvps: (announcementId: number) =>
     request<{
       items: EventRsvpItem[];

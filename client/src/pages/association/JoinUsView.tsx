@@ -246,46 +246,52 @@ export function JoinUsView({
             <p className="mt-1.5 text-sm text-[#5E5952]">
               {mode === 'update'
                 ? zh
-                  ? '已登记会员可验证任意两项信息（姓名、邮箱、电话、微信号、WhatsApp）后补充或更新个人资料。'
-                  : 'Already registered? Verify any 2 of your 5 details (Name, Email, Phone#, WeChat ID, WhatsApp ID) to update your profile.'
+                  ? '已登记会员可验证任意两项信息（姓名、邮箱、电话、微信号、WhatsApp）后查看电子会员卡并更新个人资料。'
+                  : 'Already registered? Verify any 2 of your 5 details (Name, Email, Phone#, WeChat ID, WhatsApp ID) to view your Digital Membership Card & update your profile.'
                 : zh
                   ? cfg.formSubtitleZh
                   : cfg.formSubtitleEn}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-full border border-[#DFD9D0] bg-[#FAF8F5] p-1">
-              <button
-                type="button"
-                onClick={() => setMode('register')}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  mode === 'register' ? 'bg-[#C42026] text-white' : 'text-[#4A4640] hover:text-[#181715]'
-                }`}
-              >
-                {zh ? '新会员登记' : 'New Registration'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('update')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  mode === 'update' ? 'bg-[#C42026] text-white' : 'text-[#4A4640] hover:text-[#181715]'
-                }`}
-              >
-                <UserCog className="h-3.5 w-3.5" />
-                {zh ? '更新我的资料' : 'Update My Info'}
-              </button>
-            </div>
-            {cfg.contactEmail && (
-              <a
-                href={`mailto:${cfg.contactEmail}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD9D0] px-4 py-2 text-xs font-medium text-[#3A3733] hover:border-[#C42026] hover:text-[#C42026]"
-              >
-                <Mail className="h-3.5 w-3.5" />
-                {cfg.contactEmail}
-              </a>
-            )}
+          <div className="inline-flex shrink-0 rounded-full border border-[#DFD9D0] bg-[#FAF8F5] p-1">
+            <button
+              type="button"
+              onClick={() => setMode('register')}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                mode === 'register' ? 'bg-[#C42026] text-white' : 'text-[#4A4640] hover:text-[#181715]'
+              }`}
+            >
+              {zh ? '新会员登记' : 'New Registration'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('update')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                mode === 'update' ? 'bg-[#C42026] text-white' : 'text-[#4A4640] hover:text-[#181715]'
+              }`}
+            >
+              <UserCog className="h-3.5 w-3.5" />
+              {zh ? '更新我的资料' : 'Update My Info'}
+            </button>
           </div>
         </div>
+
+        {mode === 'register' && !submittedId && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EFEBE4] bg-[#FAF8F5] px-4 py-3 text-xs">
+            <span className="text-[#4A4640]">
+              {zh
+                ? '已是会员？点击「更新我的资料 / 电子会员卡」并验证任意 2 项信息（姓名、邮箱、电话、微信号、WhatsApp）即可获取您的电子会员卡。'
+                : 'Already a member? Switch to Update My Info and verify any 2 of your 5 details (Name, Email, Phone#, WeChat, WhatsApp) to view your Digital Membership Card.'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setMode('update')}
+              className="shrink-0 rounded-full border border-[#C42026] px-3.5 py-1 text-xs font-semibold text-[#C42026] hover:bg-[#C42026] hover:text-white transition-colors cursor-pointer"
+            >
+              {zh ? '获取电子会员卡 →' : 'View Digital Card →'}
+            </button>
+          </div>
+        )}
 
         {mode === 'update' ? (
           loadedProfile ? (
@@ -788,6 +794,20 @@ export function JoinUsView({
               </button>
             </div>
           </form>
+        )}
+        {cfg.contactEmail && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#EFEBE4] pt-4 text-xs text-[#6B655D]">
+            <span>
+              {zh ? '需要帮助或会籍咨询？请联系：' : 'Need help with membership or your Digital Card? Contact:'}
+            </span>
+            <a
+              href={`mailto:${cfg.contactEmail}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD9D0] px-3.5 py-1.5 text-xs font-medium text-[#3A3733] hover:border-[#C42026] hover:text-[#C42026]"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              {cfg.contactEmail}
+            </a>
+          </div>
         )}
       </section>
     </div>

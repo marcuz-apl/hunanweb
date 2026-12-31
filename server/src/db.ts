@@ -297,6 +297,19 @@ export function initSchema(db: DatabaseSync): void {
 
     CREATE INDEX IF NOT EXISTS idx_event_rsvps_announcement ON event_rsvps(announcement_id, created_at DESC);
 
+    CREATE TABLE IF NOT EXISTS guests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL DEFAULT '',
+      phone TEXT NOT NULL DEFAULT '',
+      wechat_id TEXT NOT NULL DEFAULT '',
+      whatsapp_id TEXT NOT NULL DEFAULT '',
+      events_attended INTEGER NOT NULL DEFAULT 0,
+      last_event_title TEXT NOT NULL DEFAULT '',
+      last_seen_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS polls (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       audience TEXT NOT NULL CHECK(audience IN ('public', 'council')) DEFAULT 'public',
@@ -378,7 +391,106 @@ export function initSchema(db: DatabaseSync): void {
   ensurePollsOtherColumn(db);
   migrateAssociationPageSlugs(db);
   ensureDefaultBannerLogoPath(db);
+  backfillGuestsFromEventRsvps(db);
   seedDefaultCouncilTerms(db);
+}
+
+function backfillGuestsFromEventRsvps(db: DatabaseSync): void {
+  const done = db.prepare("SELECT value FROM site_settings WHERE key = 'guests_backfilled_v1'").get() as
+    | { value: string }
+    | undefined;
+  if (done?.value === '1') return;
+
+  const rsvps = db
+    .prepare(
+      `SELECT r.*, COALESCE(NULLIF(a.title, ''), a.title_zh, '') AS event_title
+       FROM event_rsvps r
+       LEFT JOIN announcements a ON a.id = r.announcement_id
+       ORDER BY r.created_at ASC, r.id ASC`
+    )
+    .all() as Array<Record<string, unknown>>;
+
+  const members = db
+    .prepare('SELECT name, email, phone, wechat_id, whatsapp_id FROM member_registrations')
+    .all() as Array<Record<string, unknown>>;
+
+  const normDigits = (s: string) => s.replace(/\D/g, '');
+  const fieldMatches = (a: unknown, b: string, isPhone: boolean) => {
+    const sa = String(a || '').trim();
+    const sb = b.trim();
+    if (!sa || !sb) return false;
+    if (isPhone) {
+      const da = normDigits(sa);
+      const dbDigits = normDigits(sb);
+      if (da.length >= 7 && dbDigits.length >= 7) return da === dbDigits;
+    }
+    return sa.toLowerCase() === sb.toLowerCase();
+  };
+  const samePerson = (row: Record<string, unknown>, rsvp: Record<string, unknown>) => {
+    const email = String(rsvp.email || '').trim();
+    const wechat = String(rsvp.wechat_id || '').trim();
+    const phone = String(rsvp.phone || '').trim();
+    const wa = String(rsvp.whatsapp_id || '').trim();
+    const name = String(rsvp.name || '').trim();
+    if (email && fieldMatches(row.email, email, false)) return true;
+    if (wechat && fieldMatches(row.wechat_id, wechat, false)) return true;
+    if (phone && fieldMatches(row.phone, phone, true)) return true;
+    if (wa && fieldMatches(row.whatsapp_id, wa, true)) return true;
+    if (!email && !wechat && !phone && !wa && name && fieldMatches(row.name, name, false)) return true;
+    return false;
+  };
+
+  for (const r of rsvps) {
+    if (members.some((m) => samePerson(m, r))) continue;
+    const guests = db.prepare('SELECT * FROM guests').all() as Array<Record<string, unknown>>;
+    const existing = guests.find((g) => samePerson(g, r));
+    const ts = String(r.checked_in_at || r.created_at || new Date().toISOString());
+    const attendedInc = r.checked_in ? 1 : 0;
+    const evTitle = String(r.event_title || '');
+    if (existing) {
+      db.prepare(
+        `UPDATE guests
+         SET email = COALESCE(NULLIF(email, ''), ?),
+             phone = COALESCE(NULLIF(phone, ''), ?),
+             wechat_id = COALESCE(NULLIF(wechat_id, ''), ?),
+             whatsapp_id = COALESCE(NULLIF(whatsapp_id, ''), ?),
+             events_attended = events_attended + ?,
+             last_event_title = COALESCE(NULLIF(?, ''), last_event_title),
+             last_seen_at = ?
+         WHERE id = ?`
+      ).run(
+        String(r.email || ''),
+        String(r.phone || ''),
+        String(r.wechat_id || ''),
+        String(r.whatsapp_id || ''),
+        attendedInc,
+        evTitle,
+        ts,
+        Number(existing.id)
+      );
+    } else {
+      db.prepare(
+        `INSERT INTO guests
+         (name, email, phone, wechat_id, whatsapp_id, events_attended, last_event_title, last_seen_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(
+        String(r.name || ''),
+        String(r.email || ''),
+        String(r.phone || ''),
+        String(r.wechat_id || ''),
+        String(r.whatsapp_id || ''),
+        attendedInc,
+        evTitle,
+        ts,
+        String(r.created_at || ts)
+      );
+    }
+  }
+
+  db.prepare(
+    `INSERT INTO site_settings (key, value) VALUES ('guests_backfilled_v1', '1')
+     ON CONFLICT(key) DO UPDATE SET value = '1'`
+  ).run();
 }
 
 function ensureDefaultBannerLogoPath(db: DatabaseSync): void {

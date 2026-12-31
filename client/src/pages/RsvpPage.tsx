@@ -20,7 +20,7 @@ export function RsvpPage() {
 
   const [form, setForm] = useState({
     name: '',
-    guests: 1,
+    guests: '1',
     email: '',
     wechat_id: '',
     whatsapp_id: '',
@@ -62,9 +62,11 @@ export function RsvpPage() {
     setSubmitErr('');
     setSubmitting(true);
     try {
+      const maxGuests = spotsRemaining !== null ? Math.min(20, Math.max(1, spotsRemaining)) : 20;
+      const guestCount = Math.min(maxGuests, Math.max(1, Number(form.guests) || 1));
       const res = await api.submitPublicEventRsvp(event.id, {
         name: form.name.trim(),
-        guests: Number(form.guests) || 1,
+        guests: guestCount,
         email: form.email.trim(),
         wechat_id: form.wechat_id.trim(),
         whatsapp_id: form.whatsapp_id.trim(),
@@ -196,15 +198,15 @@ export function RsvpPage() {
               </h2>
               <p className="text-sm text-[#5E5952]">
                 {zh
-                  ? `您的活动报名已登记（编号 #${submittedId}，共 ${form.guests} 位）。`
-                  : `Your attendance for ${form.guests} guest${form.guests === 1 ? '' : 's'} has been recorded (Ref #${submittedId}).`}
+                  ? `您的活动报名已登记（编号 #${submittedId}，共 ${Number(form.guests) || 1} 位）。`
+                  : `Your attendance for ${Number(form.guests) || 1} guest${(Number(form.guests) || 1) === 1 ? '' : 's'} has been recorded (Ref #${submittedId}).`}
               </p>
               <div className="pt-3 flex justify-center gap-3">
                 <button
                   type="button"
                   onClick={() => {
                     setSubmittedId(null);
-                    setForm({ name: '', guests: 1, email: '', wechat_id: '', whatsapp_id: '', phone: '', note: '', website: '' });
+                    setForm({ name: '', guests: '1', email: '', wechat_id: '', whatsapp_id: '', phone: '', note: '', website: '' });
                   }}
                   className="rounded-full border border-[#DDD7CE] px-4 py-2 text-xs font-medium text-[#181715] hover:border-[#181715] cursor-pointer"
                 >
@@ -265,15 +267,51 @@ export function RsvpPage() {
                   <label className="block text-xs font-medium text-[#4A4640]">
                     {zh ? '参加人数 *' : 'Guests *'}
                   </label>
-                  <input
-                    type="number"
-                    required
-                    min={1}
-                    max={spotsRemaining !== null ? Math.min(20, spotsRemaining) : 20}
-                    value={form.guests}
-                    onChange={(e) => setForm({ ...form, guests: Math.max(1, Number(e.target.value) || 1) })}
-                    className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm tabular-nums focus:bg-white focus:border-[#C42026] focus:outline-none"
-                  />
+                  {(() => {
+                    const maxGuests = spotsRemaining !== null ? Math.min(20, Math.max(1, spotsRemaining)) : 20;
+                    const currentNum = Math.min(maxGuests, Math.max(1, Number(form.guests) || 1));
+                    return (
+                      <div className="mt-1 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label="Decrease guests"
+                          onClick={() => setForm({ ...form, guests: String(Math.max(1, currentNum - 1)) })}
+                          className="h-10 w-10 shrink-0 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] text-sm font-semibold text-[#181715] hover:border-[#181715] cursor-pointer"
+                        >
+                          −
+                        </button>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          required
+                          value={form.guests}
+                          onChange={(e) => {
+                            const digits = e.target.value.replace(/\D/g, '');
+                            if (digits === '') {
+                              setForm({ ...form, guests: '' });
+                              return;
+                            }
+                            const clamped = Math.min(maxGuests, Number(digits));
+                            setForm({ ...form, guests: String(clamped) });
+                          }}
+                          onBlur={() => {
+                            if (!form.guests || Number(form.guests) < 1) {
+                              setForm({ ...form, guests: '1' });
+                            }
+                          }}
+                          className="w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-2 py-2.5 text-center text-sm font-semibold tabular-nums focus:bg-white focus:border-[#C42026] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          aria-label="Increase guests"
+                          onClick={() => setForm({ ...form, guests: String(Math.min(maxGuests, currentNum + 1)) })}
+                          className="h-10 w-10 shrink-0 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] text-sm font-semibold text-[#181715] hover:border-[#181715] cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 

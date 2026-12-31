@@ -6,7 +6,12 @@ import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import { requireAdminRole } from '../auth.js';
 import { logAudit } from '../audit.js';
-import { listRollingBackups, runRollingDatabaseBackup } from '../backup.js';
+import {
+  getAutoBackupFrequency,
+  listRollingBackups,
+  normalizeBackupFrequency,
+  runRollingDatabaseBackup,
+} from '../backup.js';
 
 const ALLOWED_SETTING_KEYS = new Set([
   'site_name',
@@ -22,6 +27,7 @@ const ALLOWED_SETTING_KEYS = new Set([
   'footer_text_zh',
   'contact_email',
   'finance_email',
+  'auto_backup_frequency',
 ]);
 
 export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string): Router {
@@ -154,10 +160,41 @@ export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string)
     stream.pipe(res);
   });
 
-  // List automatic rolling backups in ./data/backups/
+  // List automatic rolling backups in ./data/backups/ + current frequency
   router.get('/backup/list', requireAdminRole, (_req, res) => {
     const dir = backupsDir || path.join(process.cwd(), 'data', 'backups');
-    res.json({ backups: listRollingBackups(dir) });
+    res.json({
+      frequency: getAutoBackupFrequency(db),
+      backups: listRollingBackups(dir),
+    });
+  });
+
+  // Update auto-backup frequency (and take an immediate timestamped snapshot when enabled)
+  router.put('/backup/frequency', requireAdminRole, (req, res) => {
+    const dir = backupsDir || path.join(process.cwd(), 'data', 'backups');
+    const freq = normalizeBackupFrequency(req.body?.frequency);
+    db.prepare(
+      `INSERT INTO site_settings (key, value) VALUES ('auto_backup_frequency', ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+    ).run(freq);
+    let backups = listRollingBackups(dir);
+    if (freq !== 'off') {
+      const latest = backups[0];
+      const hasRecentTimestamped =
+        latest &&
+        /-\d{6}\.db$/.test(latest.filename) &&
+        Date.now() - new Date(latest.created_at).getTime() < 10 * 60 * 1000;
+      if (!hasRecentTimestamped) {
+        const result = runRollingDatabaseBackup(db, dir, { force: true, keepCount: 7, frequency: freq });
+        backups = result.backups;
+      }
+    }
+    logAudit(db, req, {
+      action: 'backup.frequency',
+      targetType: 'database',
+      targetLabel: `auto_backup_frequency=${freq}`,
+    });
+    res.json({ frequency: freq, backups });
   });
 
   // Trigger an immediate rolling snapshot (keeps last 7)
@@ -174,6 +211,58 @@ export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string)
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to create rolling backup' });
     }
+  });
+
+  const resolveSafeBackupFile = (rawName: string): { filename: string; fullPath: string } | null => {
+    const base = path.basename(String(rawName || '').trim());
+    if (!/^hunanweb-auto-\d{4}-\d{2}-\d{2}(?:-\d{6})?\.db$/.test(base)) {
+      return null;
+    }
+    const dir = backupsDir || path.join(process.cwd(), 'data', 'backups');
+    return { filename: base, fullPath: path.join(dir, base) };
+  };
+
+  // Download a specific rolling snapshot
+  router.get('/backup/download/:filename', requireAdminRole, (req, res) => {
+    const resolved = resolveSafeBackupFile(String(req.params.filename || ''));
+    if (!resolved) {
+      res.status(400).json({ error: 'Invalid backup filename' });
+      return;
+    }
+    if (!fs.existsSync(resolved.fullPath)) {
+      res.status(404).json({ error: 'Snapshot not found' });
+      return;
+    }
+    logAudit(db, req, {
+      action: 'backup.download_snapshot',
+      targetType: 'database',
+      targetLabel: resolved.filename,
+    });
+    res.setHeader('Content-Type', 'application/x-sqlite3');
+    res.setHeader('Content-Disposition', `attachment; filename="${resolved.filename}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    fs.createReadStream(resolved.fullPath).pipe(res);
+  });
+
+  // Delete a specific rolling snapshot
+  router.delete('/backup/:filename', requireAdminRole, (req, res) => {
+    const resolved = resolveSafeBackupFile(String(req.params.filename || ''));
+    if (!resolved) {
+      res.status(400).json({ error: 'Invalid backup filename' });
+      return;
+    }
+    if (!fs.existsSync(resolved.fullPath)) {
+      res.status(404).json({ error: 'Snapshot not found' });
+      return;
+    }
+    fs.unlinkSync(resolved.fullPath);
+    logAudit(db, req, {
+      action: 'backup.delete_snapshot',
+      targetType: 'database',
+      targetLabel: resolved.filename,
+    });
+    const dir = backupsDir || path.join(process.cwd(), 'data', 'backups');
+    res.json({ ok: true, backups: listRollingBackups(dir) });
   });
 
   // Admin activity audit log (admin role only)

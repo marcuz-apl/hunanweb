@@ -189,6 +189,102 @@ function mintMemberUpdateToken(
   return { rawToken, expiresAt };
 }
 
+function rowMatchesAnyIdentity(
+  row: Record<string, unknown>,
+  input: { name?: string; email?: string; phone?: string; wechat_id?: string; whatsapp_id?: string }
+): boolean {
+  const checks: Array<[IdentityField, string]> = [
+    ['email', String(input.email || '').trim()],
+    ['wechat_id', String(input.wechat_id || '').trim()],
+    ['phone', String(input.phone || '').trim()],
+    ['whatsapp_id', String(input.whatsapp_id || '').trim()],
+  ];
+  const hasContact = checks.some(([, v]) => v !== '');
+  for (const [field, val] of checks) {
+    if (val && matchesMemberField(field, row[field], val)) return true;
+  }
+  if (!hasContact && input.name) {
+    return matchesMemberField('name', row.name, input.name);
+  }
+  return false;
+}
+
+function recordNonMemberGuest(
+  db: DatabaseSync,
+  input: {
+    name: string;
+    email?: string;
+    phone?: string;
+    wechat_id?: string;
+    whatsapp_id?: string;
+    eventTitle?: string;
+    timestamp: string;
+    incrementAttended: boolean;
+  }
+): void {
+  const name = input.name.trim();
+  if (!name) return;
+  const email = String(input.email || '').trim();
+  const phone = String(input.phone || '').trim();
+  const wechatId = String(input.wechat_id || '').trim();
+  const whatsappId = String(input.whatsapp_id || '').trim();
+  const eventTitle = String(input.eventTitle || '').trim();
+
+  // Never add someone who is already a registered member in member_registrations
+  const members = db
+    .prepare('SELECT id, name, email, phone, wechat_id, whatsapp_id FROM member_registrations')
+    .all() as Array<Record<string, unknown>>;
+  if (members.some((m) => rowMatchesAnyIdentity(m, { name, email, phone, wechat_id: wechatId, whatsapp_id: whatsappId }))) {
+    return;
+  }
+
+  const guests = db.prepare('SELECT * FROM guests').all() as Array<Record<string, unknown>>;
+  const existing = guests.find((g) =>
+    rowMatchesAnyIdentity(g, { name, email, phone, wechat_id: wechatId, whatsapp_id: whatsappId })
+  );
+
+  if (existing) {
+    const nextEmail = String(existing.email || '').trim() || email;
+    const nextPhone = String(existing.phone || '').trim() || phone;
+    const nextWechat = String(existing.wechat_id || '').trim() || wechatId;
+    const nextWhatsapp = String(existing.whatsapp_id || '').trim() || whatsappId;
+    const nextAttended = Number(existing.events_attended || 0) + (input.incrementAttended ? 1 : 0);
+    const nextEventTitle = eventTitle || String(existing.last_event_title || '');
+    db.prepare(
+      `UPDATE guests
+       SET name = ?, email = ?, phone = ?, wechat_id = ?, whatsapp_id = ?,
+           events_attended = ?, last_event_title = ?, last_seen_at = ?
+       WHERE id = ?`
+    ).run(
+      name || String(existing.name),
+      nextEmail,
+      nextPhone,
+      nextWechat,
+      nextWhatsapp,
+      nextAttended,
+      nextEventTitle,
+      input.timestamp,
+      Number(existing.id)
+    );
+  } else {
+    db.prepare(
+      `INSERT INTO guests
+       (name, email, phone, wechat_id, whatsapp_id, events_attended, last_event_title, last_seen_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      name,
+      email,
+      phone,
+      wechatId,
+      whatsappId,
+      input.incrementAttended ? 1 : 0,
+      eventTitle,
+      input.timestamp,
+      input.timestamp
+    );
+  }
+}
+
 export interface CouncilDriveNode {
   name: string;
   relPath: string;
@@ -563,12 +659,192 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
       )
       .run(id, name, guests, email, wechatId, whatsappId, phone, note, nowIso);
 
+    recordNonMemberGuest(db, {
+      name,
+      email,
+      phone,
+      wechat_id: wechatId,
+      whatsapp_id: whatsappId,
+      eventTitle: row.title || row.title_zh || '',
+      timestamp: nowIso,
+      incrementAttended: false,
+    });
+
     const newTotalGuests = currentGuests + guests;
     res.status(201).json({
       ok: true,
       id: Number(info.lastInsertRowid),
       attendingGuests: newTotalGuests,
       spotsRemaining: capacity > 0 ? Math.max(0, capacity - newTotalGuests) : null,
+    });
+  });
+
+  // Public Venue Door Check-In QR PNG (points to /checkin/:id)
+  router.get('/events-notices/:id/checkin-qr.png', async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid event ID' });
+      return;
+    }
+    const row = db
+      .prepare('SELECT id, is_active, rsvp_enabled FROM announcements WHERE id = ?')
+      .get(id) as { id: number; is_active: number; rsvp_enabled: number } | undefined;
+    if (!row || !row.is_active || !row.rsvp_enabled) {
+      res.status(404).json({ error: 'Event RSVP not found or closed.' });
+      return;
+    }
+    const origin = (process.env.PUBLIC_BASE_URL || resolveRequestOrigin(req)).replace(/\/+$/, '');
+    const checkInUrl = `${origin}/checkin/${id}`;
+    try {
+      const png = await QRCode.toBuffer(checkInUrl, {
+        type: 'png',
+        width: 600,
+        margin: 2,
+        color: { dark: '#181715', light: '#FFFFFF' },
+      });
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.send(png);
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to generate QR code' });
+    }
+  });
+
+  // Public Guest Self Check-In via Venue Door QR (matches Name, WeChat, Email, Phone, or WhatsApp)
+  router.post('/events-notices/:id/checkin', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid event ID' });
+      return;
+    }
+    const body = (req.body || {}) as Record<string, unknown>;
+    if (String(body.website || '').trim() !== '') {
+      res.status(400).json({ error: 'Check-in rejected.' });
+      return;
+    }
+    const query = String(body.query || '').trim();
+    if (!query || query.length > 120) {
+      res.status(400).json({ error: 'Please enter your Name, WeChat ID, Phone#, or Email.' });
+      return;
+    }
+
+    const ev = db
+      .prepare('SELECT id, title, is_active, rsvp_enabled FROM announcements WHERE id = ?')
+      .get(id) as { id: number; title: string; is_active: number; rsvp_enabled: number } | undefined;
+    if (!ev || !ev.is_active || !ev.rsvp_enabled) {
+      res.status(404).json({ error: 'Event check-in is not available.' });
+      return;
+    }
+
+    const rows = db
+      .prepare("SELECT * FROM event_rsvps WHERE announcement_id = ? AND status = 'attending'")
+      .all(id) as Array<Record<string, unknown>>;
+
+    const matchesFieldValue = (r: Record<string, unknown>, candidate: string): boolean => {
+      const cLow = candidate.trim().toLowerCase();
+      if (!cLow) return false;
+      const cDigits = candidate.replace(/\D/g, '');
+      const nameMatch = String(r.name || '').trim().toLowerCase() === cLow;
+      const wechatMatch = String(r.wechat_id || '').trim().toLowerCase() === cLow;
+      const emailMatch = String(r.email || '').trim().toLowerCase() === cLow;
+      const phoneStr = String(r.phone || '').trim();
+      const waStr = String(r.whatsapp_id || '').trim();
+      const phoneDigits = phoneStr.replace(/\D/g, '');
+      const waDigits = waStr.replace(/\D/g, '');
+      const phoneMatch =
+        phoneStr.toLowerCase() === cLow || (cDigits.length >= 7 && phoneDigits.length >= 7 && phoneDigits === cDigits);
+      const waMatch =
+        waStr.toLowerCase() === cLow || (cDigits.length >= 7 && waDigits.length >= 7 && waDigits === cDigits);
+      return nameMatch || wechatMatch || emailMatch || phoneMatch || waMatch;
+    };
+
+    let matches = rows.filter((r) => matchesFieldValue(r, query));
+
+    // Cross-reference member_registrations so a registered member who RSVP'd with ID #1 (e.g. Phone/Name)
+    // can check in using ID #2 (e.g. WeChat ID) from their member profile
+    if (matches.length === 0) {
+      const members = db.prepare('SELECT name, email, phone, wechat_id, whatsapp_id FROM member_registrations').all() as Array<
+        Record<string, unknown>
+      >;
+      const matchedMembers = members.filter((m) => matchesFieldValue(m, query));
+      if (matchedMembers.length > 0) {
+        const candidateValues = new Set<string>();
+        for (const m of matchedMembers) {
+          for (const k of ['name', 'email', 'phone', 'wechat_id', 'whatsapp_id'] as const) {
+            const v = String(m[k] || '').trim();
+            if (v) candidateValues.add(v);
+          }
+        }
+        matches = rows.filter((r) => {
+          for (const cand of candidateValues) {
+            if (matchesFieldValue(r, cand)) return true;
+          }
+          return false;
+        });
+      }
+    }
+
+    if (matches.length === 0) {
+      res.status(404).json({
+        error: 'No matching attending RSVP found. Please check your Name, WeChat ID, Phone#, or Email, or ask a volunteer at the desk.',
+      });
+      return;
+    }
+    if (matches.length > 1) {
+      res.status(409).json({
+        error: 'Multiple RSVPs matched that name. Please enter your WeChat ID, Phone#, or Email instead.',
+      });
+      return;
+    }
+
+    const rsvp = matches[0];
+    const rsvpId = Number(rsvp.id);
+    const previousGuests = Number(rsvp.guests || 1);
+    const hasCustomGuests =
+      body.guests !== undefined && body.guests !== null && String(body.guests).trim() !== '';
+    const finalGuests = hasCustomGuests
+      ? Math.min(20, Math.max(1, Math.round(Number(body.guests) || previousGuests)))
+      : previousGuests;
+    const adjusted = finalGuests !== previousGuests;
+    const alreadyCheckedIn = Boolean(rsvp.checked_in);
+    const nowIso = alreadyCheckedIn ? String(rsvp.checked_in_at || new Date().toISOString()) : new Date().toISOString();
+
+    if (!alreadyCheckedIn || adjusted) {
+      db.prepare('UPDATE event_rsvps SET checked_in = 1, checked_in_at = ?, guests = ? WHERE id = ?').run(
+        nowIso,
+        finalGuests,
+        rsvpId
+      );
+      recordNonMemberGuest(db, {
+        name: String(rsvp.name || ''),
+        email: String(rsvp.email || ''),
+        phone: String(rsvp.phone || ''),
+        wechat_id: String(rsvp.wechat_id || ''),
+        whatsapp_id: String(rsvp.whatsapp_id || ''),
+        eventTitle: ev.title || '',
+        timestamp: nowIso,
+        incrementAttended: !alreadyCheckedIn,
+      });
+      logAudit(db, req, {
+        action: 'rsvp.self_checkin',
+        targetType: 'rsvp',
+        targetLabel: `Event #${id}: ${rsvp.name} (${adjusted ? `${previousGuests}->${finalGuests}` : finalGuests} guests)`,
+        actorUsername: 'guest-qr',
+      });
+    }
+
+    res.json({
+      ok: true,
+      alreadyCheckedIn: alreadyCheckedIn && !adjusted,
+      adjusted,
+      previousGuests,
+      item: {
+        id: rsvpId,
+        name: String(rsvp.name || ''),
+        guests: finalGuests,
+        checked_in: true,
+        checked_in_at: nowIso,
+      },
     });
   });
 
@@ -1205,10 +1481,75 @@ export function createAdminAssociationRouter(
     res.json({ ok: true });
   });
 
-  // --- Association Member Registrations (admin role only) ---
+  // --- Association Member Registrations & Non-Member Guests (admin role only) ---
   router.use('/registrations', requireAdminRole);
+  router.use('/guests', requireAdminRole);
   router.use('/council-access', requireAdminRole);
   router.use('/messages', requireAdminRole);
+
+  router.get('/guests', (req, res) => {
+    const q = String(req.query.q || '').trim();
+    const whereSql = q
+      ? 'WHERE (name LIKE ? OR email LIKE ? OR phone LIKE ? OR wechat_id LIKE ? OR whatsapp_id LIKE ? OR last_event_title LIKE ?)'
+      : '';
+    const params = q ? Array(6).fill(`%${q}%`) : [];
+    const items = db
+      .prepare(`SELECT * FROM guests ${whereSql} ORDER BY last_seen_at DESC, id DESC`)
+      .all(...params);
+    res.json({ items, total: items.length });
+  });
+
+  router.post('/guests/:id/promote', (req, res) => {
+    const id = Number(req.params.id);
+    const guest = db.prepare('SELECT * FROM guests WHERE id = ?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    if (!guest) {
+      res.status(404).json({ error: 'Guest not found' });
+      return;
+    }
+    const now = new Date().toISOString();
+    const membershipId = generateNextMembershipId(db);
+    const info = db
+      .prepare(
+        `INSERT INTO member_registrations
+         (membership_id, name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, member_status, notes, registered_at)
+         VALUES (?, ?, ?, ?, ?, ?, '', '', '', 'pending', 'registered', ?, ?)`
+      )
+      .run(
+        membershipId,
+        String(guest.name || ''),
+        String(guest.email || ''),
+        String(guest.phone || ''),
+        String(guest.wechat_id || ''),
+        String(guest.whatsapp_id || ''),
+        guest.last_event_title ? `Promoted from Guest (${guest.last_event_title})` : 'Promoted from Guest',
+        now
+      );
+    db.prepare('DELETE FROM guests WHERE id = ?').run(id);
+    const member = db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(Number(info.lastInsertRowid));
+    logAudit(db, req, {
+      action: 'guest.promote',
+      targetType: 'member',
+      targetLabel: `#${membershipId} ${guest.name}`,
+    });
+    res.status(201).json({ member });
+  });
+
+  router.delete('/guests/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const info = db.prepare('DELETE FROM guests WHERE id = ?').run(id);
+    if (info.changes === 0) {
+      res.status(404).json({ error: 'Guest not found' });
+      return;
+    }
+    logAudit(db, req, {
+      action: 'guest.delete',
+      targetType: 'guest',
+      targetLabel: `ID #${id}`,
+    });
+    res.json({ ok: true });
+  });
 
   router.get('/registrations', (req, res) => {
     const q = String(req.query.q || '').trim();
@@ -2146,7 +2487,9 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
       return;
     }
     const rawItems = db
-      .prepare('SELECT * FROM event_rsvps WHERE announcement_id = ? ORDER BY created_at DESC, id DESC')
+      .prepare(
+        'SELECT * FROM event_rsvps WHERE announcement_id = ? ORDER BY checked_in DESC, checked_in_at DESC, created_at DESC, id DESC'
+      )
       .all(id) as Array<{
       id: number;
       announcement_id: number;
@@ -2268,6 +2611,17 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
     db.prepare(
       'UPDATE event_rsvps SET status = ?, guests = ?, note = ?, checked_in = ?, checked_in_at = ? WHERE id = ?'
     ).run(status, guests, note, checkedIn, checkedInAt, id);
+    if (checkedIn === 1 && !existing.checked_in) {
+      recordNonMemberGuest(db, {
+        name: String(existing.name || ''),
+        email: String((existing as Record<string, unknown>).email || ''),
+        phone: String((existing as Record<string, unknown>).phone || ''),
+        wechat_id: String((existing as Record<string, unknown>).wechat_id || ''),
+        whatsapp_id: String((existing as Record<string, unknown>).whatsapp_id || ''),
+        timestamp: checkedInAt || new Date().toISOString(),
+        incrementAttended: true,
+      });
+    }
     logAudit(db, req, {
       action: 'rsvp.update',
       targetType: 'rsvp',

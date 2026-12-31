@@ -9,7 +9,31 @@ export interface RollingBackupFile {
   created_at: string;
 }
 
+export const AUTO_BACKUP_FREQUENCIES = ['off', '6h', '12h', 'daily', 'weekly'] as const;
+export type AutoBackupFrequency = (typeof AUTO_BACKUP_FREQUENCIES)[number];
+
+const FREQUENCY_MS: Record<Exclude<AutoBackupFrequency, 'off'>, number> = {
+  '6h': 6 * 60 * 60 * 1000,
+  '12h': 12 * 60 * 60 * 1000,
+  daily: 24 * 60 * 60 * 1000,
+  weekly: 7 * 24 * 60 * 60 * 1000,
+};
+
 const BACKUP_PREFIX = 'hunanweb-auto-';
+
+export function normalizeBackupFrequency(val: unknown): AutoBackupFrequency {
+  const s = String(val || '').trim().toLowerCase();
+  return (AUTO_BACKUP_FREQUENCIES as readonly string[]).includes(s)
+    ? (s as AutoBackupFrequency)
+    : 'daily';
+}
+
+export function getAutoBackupFrequency(db: DatabaseSync): AutoBackupFrequency {
+  const row = db
+    .prepare("SELECT value FROM site_settings WHERE key = 'auto_backup_frequency'")
+    .get() as { value: string } | undefined;
+  return row ? normalizeBackupFrequency(row.value) : 'daily';
+}
 
 export function listRollingBackups(backupsDir: string): RollingBackupFile[] {
   if (!fs.existsSync(backupsDir)) return [];
@@ -31,23 +55,30 @@ export function listRollingBackups(backupsDir: string): RollingBackupFile[] {
 export function runRollingDatabaseBackup(
   db: DatabaseSync,
   backupsDir: string,
-  options?: { force?: boolean; keepCount?: number }
+  options?: { force?: boolean; keepCount?: number; frequency?: AutoBackupFrequency }
 ): { created: boolean; filename: string; backups: RollingBackupFile[] } {
   const keepCount = Math.max(1, options?.keepCount ?? 7);
+  const frequency = options?.frequency ?? getAutoBackupFrequency(db);
   fs.mkdirSync(backupsDir, { recursive: true });
+
+  const existing = listRollingBackups(backupsDir);
+  if (!options?.force) {
+    if (frequency === 'off') {
+      return { created: false, filename: '', backups: existing };
+    }
+    const latest = existing[0];
+    if (latest) {
+      const elapsed = Date.now() - new Date(latest.created_at).getTime();
+      if (elapsed < FREQUENCY_MS[frequency]) {
+        return { created: false, filename: latest.filename, backups: existing };
+      }
+    }
+  }
 
   const now = new Date();
   const dateStamp = now.toISOString().slice(0, 10);
-  const dailyName = `${BACKUP_PREFIX}${dateStamp}.db`;
-  const dailyPath = path.join(backupsDir, dailyName);
-
-  if (!options?.force && fs.existsSync(dailyPath)) {
-    return { created: false, filename: dailyName, backups: listRollingBackups(backupsDir) };
-  }
-
-  const targetName = options?.force
-    ? `${BACKUP_PREFIX}${dateStamp}-${now.toISOString().slice(11, 19).replace(/:/g, '')}.db`
-    : dailyName;
+  const timeStamp = now.toISOString().slice(11, 19).replace(/:/g, '');
+  const targetName = `${BACKUP_PREFIX}${dateStamp}-${timeStamp}.db`;
   const targetPath = path.join(backupsDir, targetName);
   const tmpPath = path.join(backupsDir, `.tmp-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.db`);
 

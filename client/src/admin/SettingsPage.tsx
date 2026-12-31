@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Database, Download, Globe, Image as ImageIcon, Mail, RotateCcw, Save } from 'lucide-react';
+import { Database, Download, Globe, Image as ImageIcon, Mail, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { api, type RollingBackupFile } from '../lib/api';
 import { MediaPickerModal } from './MediaPickerModal';
 
@@ -12,13 +12,18 @@ export function SettingsPage() {
   const [backupErr, setBackupErr] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [rollingBackups, setRollingBackups] = useState<RollingBackupFile[]>([]);
+  const [backupFrequency, setBackupFrequency] = useState('daily');
+  const [freqMsg, setFreqMsg] = useState('');
   const [runningRolling, setRunningRolling] = useState(false);
 
   useEffect(() => {
     api.getAdminSettings().then((res) => setSettings(res.settings)).catch(() => {});
     api
       .getAdminRollingBackups()
-      .then((res) => setRollingBackups(res.backups || []))
+      .then((res) => {
+        setRollingBackups(res.backups || []);
+        if (res.frequency) setBackupFrequency(res.frequency);
+      })
       .catch(() => {});
   }, []);
 
@@ -365,31 +370,110 @@ export function SettingsPage() {
         </div>
 
         <div className="mt-4 border-t border-[#EFEBE4] pt-4">
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
             <span className="font-semibold text-[#3A3733]">
               Automatic Rolling Backups (<code>./data/backups/</code> · last 7 kept)
             </span>
-            <span className="text-[#7B746B] tabular-nums">{rollingBackups.length} stored</span>
-          </div>
-          {rollingBackups.length === 0 ? (
-            <p className="mt-2 text-xs text-[#8A8379]">
-              No rolling snapshots yet — one is created automatically each day on server startup or when you click Run Snapshot Now.
-            </p>
-          ) : (
-            <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-              {rollingBackups.map((b) => (
-                <div
-                  key={b.filename}
-                  className="flex items-center justify-between rounded-lg border border-[#ECE7DF] bg-[#FAF8F5] px-3 py-1.5 text-xs"
+            <div className="flex items-center gap-2.5">
+              <label className="flex items-center gap-1.5 text-[#5E5952]">
+                <span>Frequency:</span>
+                <select
+                  aria-label="Auto-backup frequency"
+                  value={backupFrequency}
+                  onChange={async (e) => {
+                    const next = e.target.value;
+                    setBackupFrequency(next);
+                    setBackupErr('');
+                    setFreqMsg('');
+                    try {
+                      const res = await api.setAdminBackupFrequency(next);
+                      setBackupFrequency(res.frequency);
+                      if (res.backups) setRollingBackups(res.backups);
+                      setFreqMsg(
+                        res.frequency === 'off'
+                          ? 'Auto-backup disabled'
+                          : `Auto-backup frequency updated to ${res.frequency}`
+                      );
+                    } catch (err) {
+                      setBackupErr(err instanceof Error ? err.message : 'Failed to update backup frequency');
+                    }
+                  }}
+                  className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1 text-xs font-medium text-[#181715] focus:border-[#C42026] focus:outline-none cursor-pointer"
                 >
-                  <span className="font-mono text-[#181715] truncate">{b.filename}</span>
-                  <span className="shrink-0 pl-2 font-mono text-[11px] text-[#6B655D] tabular-nums">
-                    {(b.size_bytes / 1024 / 1024).toFixed(2)} MB
-                  </span>
-                </div>
-              ))}
+                  <option value="off">Off (Manual Only)</option>
+                  <option value="6h">Every 6 Hours</option>
+                  <option value="12h">Every 12 Hours</option>
+                  <option value="daily">Daily (Recommended)</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+              </label>
+              <span className="text-[#7B746B] tabular-nums">{rollingBackups.length} stored</span>
             </div>
-          )}
+          </div>
+          <div className="mt-2.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1 sm:max-w-lg">
+              {rollingBackups.length === 0 ? (
+                <p className="text-xs text-[#8A8379]">
+                  No rolling snapshots yet — one is created automatically on schedule or when you click Run Snapshot Now.
+                </p>
+              ) : (
+                (() => {
+                  const b = rollingBackups[0];
+                  return (
+                    <div
+                      key={b.filename}
+                      className="group flex items-center justify-between gap-2 rounded-lg border border-[#ECE7DF] bg-[#FAF8F5] px-3 py-2 text-xs hover:border-[#C42026]/50 hover:bg-white transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <a
+                          href={`/api/admin/backup/download/${encodeURIComponent(b.filename)}`}
+                          download={b.filename}
+                          title="Click to download latest snapshot"
+                          className="inline-flex max-w-full items-center gap-1.5 font-mono font-medium text-[#181715] hover:text-[#C42026] hover:underline"
+                        >
+                          <Download className="h-3.5 w-3.5 shrink-0 text-[#C42026]" />
+                          <span className="truncate">{b.filename}</span>
+                        </a>
+                        <div className="pl-5 text-[11px] text-[#7B746B]">
+                          Latest snapshot · {new Date(b.created_at).toLocaleString()}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="font-mono text-[11px] text-[#6B655D] tabular-nums">
+                          {(b.size_bytes / 1024 / 1024).toFixed(2)} MB
+                        </span>
+                        <button
+                          type="button"
+                          title={`Delete ${b.filename}`}
+                          onClick={async () => {
+                            if (!confirm(`Delete snapshot "${b.filename}"?`)) return;
+                            setBackupErr('');
+                            try {
+                              const res = await api.deleteAdminRollingBackup(b.filename);
+                              setRollingBackups(res.backups || []);
+                              setBackupMsg(`Deleted snapshot ${b.filename}.`);
+                            } catch (err) {
+                              setBackupErr(err instanceof Error ? err.message : 'Failed to delete snapshot');
+                            }
+                          }}
+                          className="rounded-md p-1 text-[#8A8379] hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()
+              )}
+            </div>
+            {freqMsg && (
+              <div className="shrink-0">
+                <span className="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200/70">
+                  {freqMsg}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       </section>
 

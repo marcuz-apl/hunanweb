@@ -233,5 +233,28 @@ docker compose exec hunanweb node server/dist/resetPassword.js YourNewPassword12
 docker compose exec hunanweb node server/dist/resetMfa.js
 ```
 
+### Database Backup & Emergency Restore (If `hunanweb.db` Corrupts / Portal Unreachable)
+Both **Download SQLite Backup** (`hunanweb-backup-YYYY-MM-DD.db`) and **Automatic Rolling Backups** (`./data/backups/hunanweb-auto-*.db`, configurable frequency `off` / `6h` / `12h` / `daily` / `weekly`, last 7 kept) produce single, self-contained SQLite `.db` files via `VACUUM INTO`.
+
+If `data/hunanweb.db` ever becomes corrupted and the Portal / Admin Panel cannot be accessed:
+
+1. **Docker / Synology NAS:**
+   ```bash
+   # 1. Stop the container (or stop it in Synology Container Manager)
+   docker compose down
+
+   # 2. Move the corrupt DB aside and remove stale WAL/SHM files
+   mv data/hunanweb.db data/hunanweb.db.corrupt
+   rm -f data/hunanweb.db-wal data/hunanweb.db-shm
+
+   # 3. Copy your chosen snapshot into place (example using latest rolling backup)
+   cp data/backups/hunanweb-auto-YYYY-MM-DD.db data/hunanweb.db
+
+   # 4. Start the container again
+   docker compose up -d
+   ```
+2. **Local Node.js (`npm start` / `npm run dev`):**
+   - Stop the Node.js process, delete any `data/hunanweb.db-wal` / `data/hunanweb.db-shm` files, copy your backup `.db` over `data/hunanweb.db`, and start the server again.
+
 ### Repository Versioning Convention
 - Root `VERSION` file and every commit prefix use plain `v<m.n.p>` (no build number), single-digit `0–9` rollover for `n` and `p`, incrementing `p` on `feat` and `fix` commits only.

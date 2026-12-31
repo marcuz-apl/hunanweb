@@ -14,7 +14,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { api, formatDate, type MemberRegistration, type MemberUpdateLinkResult } from '../lib/api';
+import { api, formatDate, type GuestRecord, type MemberRegistration, type MemberUpdateLinkResult } from '../lib/api';
 
 type MemberStatus = 'registered' | 'pending' | 'observer';
 type FeeStatus = 'pending' | 'paid' | 'volunteer';
@@ -68,6 +68,10 @@ export function RegistrationsAdminPage() {
   const [missingFilter, setMissingFilter] = useState('');
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'members' | 'guests'>('members');
+  const [guests, setGuests] = useState<GuestRecord[]>([]);
+  const [guestTotal, setGuestTotal] = useState(0);
+  const [guestsLoading, setGuestsLoading] = useState(false);
 
   // 1-Click Update Link Modal
   const [linkMember, setLinkMember] = useState<MemberRegistration | null>(null);
@@ -116,6 +120,33 @@ export function RegistrationsAdminPage() {
   useEffect(() => {
     load();
   }, [memberStatusFilter, feeFilter, missingFilter, q]);
+
+  const loadGuests = async () => {
+    setGuestsLoading(true);
+    try {
+      const res = await api.getAdminGuests(q.trim() || undefined);
+      setGuests(res.items);
+      setGuestTotal(res.total);
+    } finally {
+      setGuestsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadGuests();
+  }, [q]);
+
+  const handlePromoteGuest = async (g: GuestRecord) => {
+    if (!confirm(`Promote "${g.name}" from Guest to Association Member (assigning a Membership ID)?`)) return;
+    await api.promoteGuestToMember(g.id);
+    await Promise.all([load(), loadGuests()]);
+  };
+
+  const handleDeleteGuest = async (g: GuestRecord) => {
+    if (!confirm(`Remove guest "${g.name}" from the Guests list?`)) return;
+    await api.deleteAdminGuest(g.id);
+    loadGuests();
+  };
 
   const openUpdateLinkModal = async (member: MemberRegistration, sendEmail = false) => {
     setLinkMember(member);
@@ -208,14 +239,39 @@ export function RegistrationsAdminPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-editorial text-3xl font-semibold text-[#181715]">
-            Association Member Registrations
-          </h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-editorial text-3xl font-semibold text-[#181715]">
+              {activeTab === 'guests' ? 'Event Guests Directory' : 'Association Member Registrations'}
+            </h1>
+            <div className="inline-flex rounded-xl border border-[#E2DCD2] bg-[#FAF8F5] p-1">
+              <button
+                type="button"
+                onClick={() => setActiveTab('members')}
+                className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
+                  activeTab === 'members' ? 'bg-[#C42026] text-white' : 'text-[#4A4640] hover:text-[#181715]'
+                }`}
+              >
+                Members ({statusCounts.all})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('guests')}
+                className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
+                  activeTab === 'guests' ? 'bg-[#C42026] text-white' : 'text-[#4A4640] hover:text-[#181715]'
+                }`}
+              >
+                Guests ({guestTotal})
+              </button>
+            </div>
+          </div>
           <p className="mt-1 text-sm text-[#6B655D] tabular-nums">
-            {items.length} shown · {statusCounts.all} total records from <code>/page/members</code> &amp; manual entries.
+            {activeTab === 'guests'
+              ? `${guests.length} non-member event guests recorded from RSVPs & Door Check-In (no Membership ID).`
+              : `${items.length} shown · ${statusCounts.all} total records from /page/members & manual entries.`}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        {activeTab === 'members' && (
+          <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => {
@@ -244,11 +300,13 @@ export function RegistrationsAdminPage() {
             Export CSV
           </a>
         </div>
+        )}
       </div>
 
       {/* Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        {activeTab === 'members' ? (
+          <div className="flex flex-wrap items-center gap-2">
           {[
             { val: '', label: 'All', count: statusCounts.all },
             { val: 'registered', label: 'Registered', count: statusCounts.registered },
@@ -302,6 +360,11 @@ export function RegistrationsAdminPage() {
             <option value="phone">Missing Phone#</option>
           </select>
         </div>
+        ) : (
+          <div className="text-xs text-[#6B655D]">
+            Promote any guest to assign a <code>YYYYNNN</code> Membership ID and move them to the Members list.
+          </div>
+        )}
 
         <div className="relative w-full max-w-xs">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8A8379]" />
@@ -316,6 +379,92 @@ export function RegistrationsAdminPage() {
       </div>
 
       {/* Table */}
+      {activeTab === 'guests' ? (
+        <div className="overflow-hidden rounded-2xl border border-[#E5E0D8] bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#EFEBE4] bg-[#FAF8F5] text-[11px] uppercase tracking-tight text-[#6B655D]">
+                <tr>
+                  <th className="px-3 py-2.5">Name</th>
+                  <th className="px-3 py-2.5">Email</th>
+                  <th className="whitespace-nowrap px-2 py-2.5">Phone#</th>
+                  <th className="px-3 py-2.5">WeChat</th>
+                  <th className="px-2 py-2.5">WhatsApp</th>
+                  <th className="px-3 py-2.5">Last Event</th>
+                  <th className="whitespace-nowrap px-2 py-2.5 text-center">Check-Ins</th>
+                  <th className="whitespace-nowrap px-2 py-2.5">Last Seen</th>
+                  <th className="whitespace-nowrap px-3 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F0ECE5]">
+                {guestsLoading ? (
+                  <tr>
+                    <td colSpan={9} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                      Loading...
+                    </td>
+                  </tr>
+                ) : guests.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                      No non-member guests recorded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  guests.map((g) => (
+                    <tr key={g.id} className="hover:bg-[#FAF8F5]">
+                      <td className="max-w-[140px] truncate px-3 py-2.5 font-medium text-[#181715]" title={g.name}>
+                        {g.name}
+                      </td>
+                      <td className="max-w-[160px] truncate px-3 py-2.5 text-[11px] text-[#3A3733]" title={g.email || undefined}>
+                        {g.email || '—'}
+                      </td>
+                      <td className="whitespace-nowrap px-2 py-2.5 font-mono text-[11px] text-[#3A3733] tabular-nums">
+                        {g.phone || '—'}
+                      </td>
+                      <td className="max-w-[100px] truncate px-3 py-2.5 text-[11px] text-[#3A3733]" title={g.wechat_id || undefined}>
+                        {g.wechat_id || '—'}
+                      </td>
+                      <td className="max-w-[100px] truncate px-2 py-2.5 text-[11px] text-[#3A3733]" title={g.whatsapp_id || undefined}>
+                        {g.whatsapp_id || '—'}
+                      </td>
+                      <td className="max-w-[180px] truncate px-3 py-2.5 text-[11px] text-[#5E5952]" title={g.last_event_title || undefined}>
+                        {g.last_event_title || '—'}
+                      </td>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-center font-semibold tabular-nums">
+                        {g.events_attended}
+                      </td>
+                      <td className="whitespace-nowrap px-2 py-2.5 font-mono text-[11px] text-[#5E5952] tabular-nums" title={formatDate(g.last_seen_at)}>
+                        {g.last_seen_at ? g.last_seen_at.slice(0, 10) : '—'}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handlePromoteGuest(g)}
+                            className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                            title="Promote to Member"
+                          >
+                            <UserPlus className="h-3 w-3" />
+                            Promote to Member
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteGuest(g)}
+                            className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-1.5 py-1 text-[11px] font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                            title="Remove guest"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
       <div className="overflow-hidden rounded-2xl border border-[#E5E0D8] bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -486,6 +635,7 @@ export function RegistrationsAdminPage() {
           </table>
         </div>
       </div>
+      )}
 
       {/* Add / Edit Member Modal */}
       {modalMode && (
@@ -657,7 +807,7 @@ export function RegistrationsAdminPage() {
             <div className="flex items-center justify-between border-b border-[#EFEBE4] pb-3">
               <div>
                 <h2 className="font-editorial text-xl font-semibold text-[#181715]">
-                  1-Click Profile Update Link
+                  1-Click Digital Card &amp; Profile Update Link
                 </h2>
                 <p className="mt-0.5 text-xs text-[#6B655D]">
                   {linkMember.name} {linkMember.membership_id ? `(${linkMember.membership_id})` : ''}
@@ -723,6 +873,16 @@ export function RegistrationsAdminPage() {
                         <Copy className="h-3.5 w-3.5" />
                         {copiedKey === 'url' ? 'Copied!' : 'Copy URL'}
                       </button>
+                      <a
+                        href={linkData.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Open Digital Membership Card & Update Form"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#C42026] bg-[#FDF2F2] px-3 py-2 text-xs font-semibold text-[#C42026] hover:bg-[#C42026] hover:text-white transition-colors"
+                      >
+                        Open
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
                     </div>
                   </div>
 
