@@ -60,12 +60,26 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
         ├─► v0.7.3 (Feat: Optional "Other" Write-In Poll Option with Aggregated Results & Admin Promote-to-Option)
         ├─► v0.7.4–v0.7.9 (Feat: Poll Post Photo Attachment, CN/FR Bilingual Selector, Poll-Post Lifecycle Sync & `Events, Notices & Polls` Label)
         ├─► v0.8.0–v0.8.5 (Feat: Permanent 1/3 PNG QR Panel, Combined `EN / 中文` Poll Display, Linked Title Sync & Registered Member Personal Ballots)
-        └─► v0.8.6 (Feat: Member Self-Service 2-of-5 Update My Info, Admin 1-Click Update Links & `/page/councildir` · `/page/internalarchive` · `/page/partners` Slugs)
+        ├─► v0.8.6 (Feat: Member Self-Service 2-of-5 Update My Info, Admin 1-Click Update Links & `/page/councildir` · `/page/internalarchive` · `/page/partners` Slugs)
+        └─► v0.8.7–v0.9.0 (Feat: Port `6010`, Digital Member Card QR, Event Door Check-In QR + Live Monitor, Guests Directory, Auto Tier `1`/`2`, Rolling Backups & `eventmgr` RBAC)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.8.7 – v0.9.0] — 2026-12-31
+**Feature Milestone: Event Door Check-In QR, Non-Member Guests Directory, Digital Member Card, Auto Tier `1`/`2`, Rolling DB Backups & `eventmgr` RBAC**
+- **Type**: `feat` / `refactor` / `docs`
+- **Scope**: `server/src/auth.ts`, `server/src/backup.ts`, `server/src/db.ts`, `server/src/index.ts`, `server/src/app.ts`, `server/src/routes/auth.ts`, `server/src/routes/adminMedia.ts`, `server/src/routes/adminPosts.ts`, `server/src/routes/adminTaxonomies.ts`, `server/src/routes/adminSettings.ts`, `server/src/routes/association.ts`, `server/tests/association.test.ts`, `client/src/App.tsx`, `client/src/lib/api.ts`, `client/src/pages/CheckInPage.tsx`, `client/src/pages/RsvpPage.tsx`, `client/src/pages/association/JoinUsView.tsx`, `client/src/admin/AdminLayout.tsx`, `client/src/admin/AdminRoutes.tsx`, `client/src/admin/AnnouncementsAdminPage.tsx`, `client/src/admin/EventsNoticesWorkspace.tsx`, `client/src/admin/MediaLibraryPage.tsx`, `client/src/admin/RegistrationsAdminPage.tsx`, `client/src/admin/SecurityPage.tsx`, `client/src/admin/SettingsPage.tsx`, `client/src/admin/AdminDocsPage.tsx`, `VERSION`, `CHANGELOG.md`, `docs/RELEASE_NOTES.md`, `README.md`, `docs/ADMIN_GUIDE.md`
+- **Key Deliverables**:
+  - **`eventmgr` Role & Media File Ownership (`v0.9.0`)**: Added `eventmgr` (**Event Manager**) RBAC role (create multiple accounts in **Admin → Security**), granting access to **Dashboard**, **Events, Notices & Polls** (Public events, RSVPs, `Door Check-In QR`, Door Check-In, RSVP CSV), **Media Library** (view all, upload, rename/delete **own** uploads only via `uploaded_by` / `uploaded_by_username`, while `editor` & `admin` can rename/delete all), and own **Security**; strictly blocks `403` on Posts, Pages, Categories/Tags, Registrations, Guests, Settings, Messages, Activity Logs, and `Council Only` content.
+  - **Automatic Member Tier `1` / `2` (`v0.9.0`)**: Added `tier` column to `member_registrations` (`paid` or `volunteer` → `1`, unpaid `pending` → `2`), auto-updated on creation/fee change, displayed as compact `1` / `2` badges with `?tier=1|2` filter and CSV export.
+  - **Venue Door Check-In QR & Live Monitor (`v0.8.9`)**: Added printable `600×600` PNG **Door Check-In QR** (`/checkin/:id`), guest self check-in with automatic guest-count adjustment (`previousGuests -> finalGuests`) and `member_registrations` cross-ID bridging, persistent `X`-only modal with 4s `Live` auto-refresh, newest-check-ins-first sorting, and compact single-row table.
+  - **Non-Member Guests Directory (`v0.8.9`)**: Added `guests` table with one-time `event_rsvps` backfill (`backfillGuestsFromEventRsvps`), **Admin → Registrations → Guests** tab, and 1-click **Promote to Member** (`YYYYNNN` ID assignment).
+  - **Digital Member Card QR, Batch Email Reminders & Rolling Backups (`v0.8.7`–`v0.8.8`)**: Added **HAWC Digital Member Card** + PNG QR on `/page/members`, **Send Batch Email** in Registrations, configurable **Rolling SQLite Backups** (`off` / `6h` / `12h` / `daily` / `weekly`, last 7 kept in `./data/backups/`, clickable download & delete), emergency restore docs, and default port **`6010`** + unified `public/hawc_banner.png?v=2`.
+
+---
 
 ### [v0.8.6] — 2026-12-30
 **Feature Release: Member Self-Service Profile Updates (2-of-5 Verification), Admin 1-Click Update Links & Standardized Association Page Slugs**

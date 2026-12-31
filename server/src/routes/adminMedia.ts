@@ -6,6 +6,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { inferMediaKind, inferMimeType, syncMediaFromDisk } from '../seed.js';
 import { generateVideoPosterAsync } from '../coverGenerator.js';
 import { logAudit } from '../audit.js';
+import type { AuthedRequest } from '../auth.js';
 
 const ALLOWED_EXTS = new Set([
   '.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg',
@@ -103,12 +104,15 @@ export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Rout
     }
 
     const insertStmt = db.prepare(`
-      INSERT INTO media (file_path, filename, mime_type, media_kind, size_bytes, poster_path, title, alt_text, uploaded_at)
-      VALUES (?, ?, ?, ?, ?, '', ?, ?, ?)
+      INSERT INTO media (file_path, filename, mime_type, media_kind, size_bytes, poster_path, title, alt_text, uploaded_by, uploaded_by_username, uploaded_at)
+      VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)
     `);
 
     const created = [];
     const now = new Date().toISOString();
+    const authedUser = (req as AuthedRequest).user;
+    const uploadedBy = authedUser?.id ?? null;
+    const uploadedByUsername = authedUser?.username ?? '';
 
     for (const f of files) {
       const relFromMedia = path.relative(resolvedMediaRoot, path.resolve(f.path)).replace(/\\/g, '/');
@@ -122,7 +126,18 @@ export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Rout
       const fileUrl = '/media/' + relFromMedia.split('/').map((s) => encodeURIComponent(s)).join('/');
       const title = path.basename(f.originalname, path.extname(f.originalname));
 
-      const info = insertStmt.run(fileUrl, f.filename, mime, kind, f.size, title, title, now);
+      const info = insertStmt.run(
+        fileUrl,
+        f.filename,
+        mime,
+        kind,
+        f.size,
+        title,
+        title,
+        uploadedBy,
+        uploadedByUsername,
+        now
+      );
       const mediaId = Number(info.lastInsertRowid);
 
       if (kind === 'video') {
@@ -146,7 +161,7 @@ export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Rout
     res.status(201).json({ items: created });
   });
 
-  router.patch('/:id', (req, res) => {
+  router.patch('/:id', (req: AuthedRequest, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid ID' });
@@ -157,6 +172,10 @@ export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Rout
       res.status(404).json({ error: 'Media item not found' });
       return;
     }
+    if (req.user?.role === 'eventmgr' && Number(existing.uploaded_by) !== Number(req.user.id)) {
+      res.status(403).json({ error: 'Event Manager accounts can only rename media files they uploaded.' });
+      return;
+    }
 
     const title = req.body?.title !== undefined ? String(req.body.title).trim() : String(existing.title);
     const altText = req.body?.alt_text !== undefined ? String(req.body.alt_text).trim() : String(existing.alt_text);
@@ -165,17 +184,21 @@ export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Rout
     res.json({ item: db.prepare('SELECT * FROM media WHERE id = ?').get(id) });
   });
 
-  router.delete('/:id', (req, res) => {
+  router.delete('/:id', (req: AuthedRequest, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid ID' });
       return;
     }
-    const existing = db.prepare('SELECT file_path FROM media WHERE id = ?').get(id) as
-      | { file_path: string }
+    const existing = db.prepare('SELECT file_path, uploaded_by FROM media WHERE id = ?').get(id) as
+      | { file_path: string; uploaded_by: number | null }
       | undefined;
     if (!existing || existing.file_path.startsWith('/media/docs/')) {
       res.status(404).json({ error: 'Media item not found' });
+      return;
+    }
+    if (req.user?.role === 'eventmgr' && Number(existing.uploaded_by) !== Number(req.user.id)) {
+      res.status(403).json({ error: 'Event Manager accounts can only delete media files they uploaded.' });
       return;
     }
 

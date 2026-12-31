@@ -61,6 +61,7 @@ export default function AdminRoutes() {
 
   const mustEnrollMfa = Boolean(user.mfa_required && !user.mfa_enabled);
   const isAdminRole = user.role === 'admin';
+  const isEventMgr = user.role === 'eventmgr';
 
   return (
     <Routes>
@@ -74,17 +75,24 @@ export default function AdminRoutes() {
         ) : (
           <>
             <Route index element={<DashboardPage />} />
-            <Route path="posts" element={<PostsListPage type="post" />} />
-            <Route path="posts/new" element={<PostEditorPage type="post" />} />
-            <Route path="posts/:id/edit" element={<PostEditorPage type="post" />} />
-            <Route path="pages" element={<PostsListPage type="page" />} />
-            <Route path="pages/new" element={<PostEditorPage type="page" />} />
-            <Route path="pages/:id/edit" element={<PostEditorPage type="page" />} />
-            <Route path="events-notices" element={<EventsNoticesWorkspace isAdmin={isAdminRole} />} />
+            {!isEventMgr && (
+              <>
+                <Route path="posts" element={<PostsListPage type="post" />} />
+                <Route path="posts/new" element={<PostEditorPage type="post" />} />
+                <Route path="posts/:id/edit" element={<PostEditorPage type="post" />} />
+                <Route path="pages" element={<PostsListPage type="page" />} />
+                <Route path="pages/new" element={<PostEditorPage type="page" />} />
+                <Route path="pages/:id/edit" element={<PostEditorPage type="page" />} />
+                <Route path="taxonomies" element={<TaxonomiesPage />} />
+              </>
+            )}
+            <Route
+              path="events-notices"
+              element={<EventsNoticesWorkspace isAdmin={isAdminRole} canManageRsvps={isAdminRole || isEventMgr} />}
+            />
             <Route path="polls" element={<Navigate to="/admin/events-notices?tab=polls" replace />} />
             <Route path="announcements" element={<Navigate to="/admin/events-notices" replace />} />
-            <Route path="media" element={<MediaLibraryPage />} />
-            <Route path="taxonomies" element={<TaxonomiesPage />} />
+            <Route path="media" element={<MediaLibraryPage user={user} />} />
             <Route path="security" element={<SecurityPage user={user} onUserRefresh={refreshUser} />} />
             {isAdminRole && (
               <>

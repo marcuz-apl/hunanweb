@@ -74,7 +74,7 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [newUsername, setNewUsername] = useState('');
   const [newDisplayName, setNewDisplayName] = useState('');
-  const [newRole, setNewRole] = useState<'admin' | 'editor'>('editor');
+  const [newRole, setNewRole] = useState<'admin' | 'editor' | 'eventmgr'>('eventmgr');
   const [newAccPassword, setNewAccPassword] = useState('');
   const [newAccMfaRequired, setNewAccMfaRequired] = useState(true);
   const [createActorPassword, setCreateActorPassword] = useState('');
@@ -1144,9 +1144,10 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                 <label className="block text-xs font-medium text-[#4A4640]">Access Role *</label>
                 <select
                   value={newRole}
-                  onChange={(e) => setNewRole(e.target.value as 'admin' | 'editor')}
+                  onChange={(e) => setNewRole(e.target.value as 'admin' | 'editor' | 'eventmgr')}
                   className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
                 >
+                  <option value="eventmgr">Event Manager (eventmgr) — Events, RSVPs, Door Check-In &amp; Own Media only</option>
                   <option value="editor">Content Editor (editor) — Posts, Pages, Media &amp; Public Notices only</option>
                   <option value="admin">Site Manager (admin) — Full CMS incl. Registrations, Messages &amp; Settings</option>
                 </select>

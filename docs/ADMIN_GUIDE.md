@@ -8,30 +8,31 @@
 ## 1. Security, Portal Accounts & Emergency Recovery
 
 ### Account Hierarchy
-- **`admin` (Primary Administrator):** Full CMS access **plus** exclusive control to **create/delete** additional portal accounts (`admin` or `editor` role) and manage them (**Force MFA**, **Revoke 2FA**, **Reset Password**).
+- **`admin` (Primary Administrator):** Full CMS access **plus** exclusive control to **create/delete** additional portal accounts (`admin`, `editor`, or `eventmgr` role) and manage them (**Force MFA**, **Revoke 2FA**, **Reset Password**).
 - **`sitemgr` (Site Manager · `admin` role):** Full CMS & operations access (including Site Settings, Member Registrations, Contact Messages, Council Access, Internal Archive, and Admin Docs); manages its own password, own MFA, and own sessions. Cannot modify `admin` or other accounts (`403 Forbidden`).
 - **`editor` (Content Editor · `editor` role):** Scoped strictly to day-to-day content operations (Dashboard, Posts, Pages, Categories & Tags, Media Library, and Public Announcements) plus own password/MFA/sessions. Blocked (`403 Forbidden`) from Site Settings, Member Registrations, Contact Messages, Council Access, `Council Only` announcements, Internal Archive documents, and Admin Docs.
+- **`eventmgr` (Event Manager · `eventmgr` role):** Scoped to **Dashboard**, **Events, Notices & Polls** (Public events, RSVPs, `Door Check-In QR`, Door Check-In, RSVP CSV export), **Media Library** (view all, upload, rename/delete **own** uploads only; `editor` & `admin` can rename/delete all), and own password/MFA/sessions. Blocked (`403 Forbidden`) from Posts, Pages, Categories & Tags, Registrations, Guests, Site Settings, Messages, Activity Logs, Council Access, and `Council Only` items.
 
-### Role Permissions Comparison (`admin` vs `sitemgr` vs `editor`)
+### Role Permissions Comparison (`admin` vs `sitemgr` vs `editor` vs `eventmgr`)
 
-| Capability / Section | `admin` (Primary Admin) | `sitemgr` (`admin` role) | `editor` (`editor` role) |
-| :--- | :--- | :--- | :--- |
-| **Dashboard (content & media stats)** | Full | Full | Full |
-| **Posts, Pages & Council Directory** | Full CRUD + Pin / Reorder | Full CRUD + Pin / Reorder | Full CRUD + Pin / Reorder |
-| **Categories & Tags** | Full CRUD | Full CRUD | Full CRUD |
-| **Media Library (images & videos)** | Upload / Sync / Edit / Delete | Upload / Sync / Edit / Delete | Upload / Sync / Edit / Delete |
-| **Events, Notices & Polls (Public)** | Full CRUD | Full CRUD | Full CRUD |
-| **Events, Notices & Polls (Council Only & Categories)** | Full CRUD | Full CRUD | **Blocked (`403`)** |
-| **Site Settings & Email Allocation** | Full | Full | **Blocked (`403`)** |
-| **Member Registrations (private PII)** | Full + CSV Export | Full + CSV Export | **Blocked (`403`)** |
-| **Contact Messages & Email Backup** | Full + SMTP / Resend | Full + SMTP / Resend | **Blocked (`403`)** |
-| **Visitor Log (IP, Country & Stay)** | Full + 0s Cleanup | Full + 0s Cleanup | **Blocked (`403`)** |
-| **Audit Log & SQLite DB Backup** | Full + Download `.db` | Full + Download `.db` | **Blocked (`403`)** |
-| **Council Access & Internal Archive🔒** | Full + Auto-Unlock | Full + Auto-Unlock | **Blocked (`403` / `401`)** |
-| **Admin Docs Handbook** | Full | Full | **Hidden** |
-| **Own Password, 2FA & Sessions** | Full | Full (unless Force MFA) | Full (unless Force MFA) |
-| **Create / Delete Accounts, Force MFA, Reset Others** | **Yes (Exclusive)** | No (`403`) | No (`403`) |
-| **Lockout Recovery Method** | Host CLI scripts | By `admin` in Security tab | By `admin` in Security tab |
+| Capability / Section | `admin` (Primary Admin) | `sitemgr` (`admin` role) | `editor` (`editor` role) | `eventmgr` (`eventmgr` role) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Dashboard (content & media stats)** | Full | Full | Full | Full |
+| **Posts, Pages & Council Directory** | Full CRUD + Pin / Reorder | Full CRUD + Pin / Reorder | Full CRUD + Pin / Reorder | **Blocked (`403`)** |
+| **Categories & Tags** | Full CRUD | Full CRUD | Full CRUD | **Blocked (`403`)** |
+| **Media Library (images & videos)** | Full (all files) | Full (all files) | Full (all files) | View all + Upload + Own files only |
+| **Events, Notices & Polls (Public)** | Full CRUD | Full CRUD | Full CRUD (no RSVP roster) | Full CRUD + **RSVPs & Door Check-In** |
+| **Events, Notices & Polls (Council Only & Categories)** | Full CRUD | Full CRUD | **Blocked (`403`)** | **Blocked (`403`)** |
+| **Site Settings & Email Allocation** | Full | Full | **Blocked (`403`)** | **Blocked (`403`)** |
+| **Member Registrations & Guests (private PII)** | Full + Tier `1`/`2` + CSV | Full + Tier `1`/`2` + CSV | **Blocked (`403`)** | **Blocked (`403`)** |
+| **Contact Messages & Email Backup** | Full + SMTP / Resend | Full + SMTP / Resend | **Blocked (`403`)** | **Blocked (`403`)** |
+| **Visitor Log (IP, Country & Stay)** | Full + 0s Cleanup | Full + 0s Cleanup | **Blocked (`403`)** | **Blocked (`403`)** |
+| **Audit Log & SQLite DB Backup** | Full + Rolling Snapshots | Full + Rolling Snapshots | **Blocked (`403`)** | **Blocked (`403`)** |
+| **Council Access & Internal Archive🔒** | Full + Auto-Unlock | Full + Auto-Unlock | **Blocked (`403` / `401`)** | **Blocked (`403` / `401`)** |
+| **Admin Docs Handbook** | Full | Full | **Hidden** | **Hidden** |
+| **Own Password, 2FA & Sessions** | Full | Full (unless Force MFA) | Full (unless Force MFA) | Full (unless Force MFA) |
+| **Create / Delete Accounts, Force MFA, Reset Others** | **Yes (Exclusive)** | No (`403`) | No (`403`) | No (`403`) |
+| **Lockout Recovery Method** | Host CLI scripts | By `admin` in Security tab | By `admin` in Security tab | By `admin` in Security tab |
 
 ### TOTP Multi-Factor Authentication (MFA)
 - Compatible with **Google Authenticator**, **Microsoft Authenticator**, **Apple Passwords**, and **1Password**.

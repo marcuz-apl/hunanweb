@@ -3,7 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { AnnouncementsAdminPage } from './AnnouncementsAdminPage';
 import { PollsAdminPage } from './PollsAdminPage';
 
-export function EventsNoticesWorkspace({ isAdmin = true }: { isAdmin?: boolean }) {
+export function EventsNoticesWorkspace({
+  isAdmin = true,
+  canManageRsvps = true,
+}: {
+  isAdmin?: boolean;
+  canManageRsvps?: boolean;
+}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') === 'polls' ? 'polls' : 'events';
 
@@ -40,7 +46,11 @@ export function EventsNoticesWorkspace({ isAdmin = true }: { isAdmin?: boolean }
         </button>
       </div>
 
-      {activeTab === 'polls' ? <PollsAdminPage isAdmin={isAdmin} /> : <AnnouncementsAdminPage isAdmin={isAdmin} />}
+      {activeTab === 'polls' ? (
+        <PollsAdminPage isAdmin={isAdmin} />
+      ) : (
+        <AnnouncementsAdminPage isAdmin={isAdmin} canManageRsvps={canManageRsvps} />
+      )}
     </div>
   );
 }

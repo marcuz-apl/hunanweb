@@ -12,6 +12,7 @@ import {
   deleteCouncilSession,
   hasCouncilAccess,
   requireAdminRole,
+  requireEventOrAdminRole,
   type AuthedRequest,
 } from '../auth.js';
 import type { CouncilRoleEntry } from '../db.js';
@@ -121,6 +122,10 @@ function csvCell(val: unknown): string {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
+}
+
+function computeMemberTier(paymentStatus: string): 1 | 2 {
+  return paymentStatus === 'paid' || paymentStatus === 'volunteer' ? 1 : 2;
 }
 
 const IDENTITY_FIELDS = ['name', 'email', 'phone', 'wechat_id', 'whatsapp_id'] as const;
@@ -883,13 +888,14 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
 
     const now = new Date().toISOString();
     const membershipId = generateNextMembershipId(db);
+    const tier = computeMemberTier(paymentStatus);
     const info = db
       .prepare(
         `INSERT INTO member_registrations
-         (membership_id, name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, member_status, notes, registered_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`
+         (membership_id, name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, member_status, tier, notes, registered_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`
       )
-      .run(membershipId, name, email, phone, wechatId, whatsappId, hometown, address, paymentMethod, paymentStatus, notes, now);
+      .run(membershipId, name, email, phone, wechatId, whatsappId, hometown, address, paymentMethod, paymentStatus, tier, notes, now);
 
     res.status(201).json({
       ok: true,
@@ -1513,8 +1519,8 @@ export function createAdminAssociationRouter(
     const info = db
       .prepare(
         `INSERT INTO member_registrations
-         (membership_id, name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, member_status, notes, registered_at)
-         VALUES (?, ?, ?, ?, ?, ?, '', '', '', 'pending', 'registered', ?, ?)`
+         (membership_id, name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, member_status, tier, notes, registered_at)
+         VALUES (?, ?, ?, ?, ?, ?, '', '', '', 'pending', 'registered', 2, ?, ?)`
       )
       .run(
         membershipId,
@@ -1557,6 +1563,7 @@ export function createAdminAssociationRouter(
     const memberStatus = String(req.query.member_status || '').trim();
     const legacyStatus = String(req.query.status || '').trim();
     const missing = String(req.query.missing || '').trim();
+    const tierParam = String(req.query.tier || '').trim();
     const where: string[] = [];
     const params: Array<string | number> = [];
 
@@ -1568,6 +1575,10 @@ export function createAdminAssociationRouter(
     if (feeFilter && ['pending', 'paid', 'volunteer'].includes(feeFilter)) {
       where.push('payment_status = ?');
       params.push(feeFilter);
+    }
+    if (tierParam === '1' || tierParam === '2') {
+      where.push('tier = ?');
+      params.push(Number(tierParam));
     }
     if (missing === 'any') {
       where.push("(TRIM(wechat_id) = '' OR TRIM(email) = '' OR TRIM(phone) = '')");
@@ -1631,15 +1642,16 @@ export function createAdminAssociationRouter(
       ? String(body.member_status)
       : 'registered';
     const notes = String(body.notes || '').trim();
+    const tier = computeMemberTier(paymentStatus);
     const now = new Date().toISOString();
 
     const info = db
       .prepare(
         `INSERT INTO member_registrations
-         (membership_id, name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, member_status, notes, registered_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)`
+         (membership_id, name, email, phone, wechat_id, whatsapp_id, hometown, address, payment_method, payment_status, member_status, tier, notes, registered_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?)`
       )
-      .run(membershipId, name, email, phone, wechatId, whatsappId, hometown, paymentMethod, paymentStatus, memberStatus, notes, now);
+      .run(membershipId, name, email, phone, wechatId, whatsappId, hometown, paymentMethod, paymentStatus, memberStatus, tier, notes, now);
 
     const item = db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(Number(info.lastInsertRowid));
     res.status(201).json({ item });
@@ -1651,7 +1663,7 @@ export function createAdminAssociationRouter(
       .all() as Array<Record<string, unknown>>;
     const headers = [
       'Membership ID', 'Name', 'Email', 'Phone#', 'WeChat', 'WhatsApp',
-      'Hometown', 'Fee Method', 'Fee Status', 'Member Status', 'Notes', 'Registered At',
+      'Hometown', 'Fee Method', 'Fee Status', 'Tier', 'Member Status', 'Notes', 'Registered At',
     ];
     const lines = [
       headers.join(','),
@@ -1659,6 +1671,7 @@ export function createAdminAssociationRouter(
         [
           r.membership_id || r.id, r.name, r.email, r.phone, r.wechat_id, r.whatsapp_id,
           r.hometown, r.payment_method, r.payment_status === 'pending' ? 'unpaid' : r.payment_status,
+          `Tier ${r.tier ?? computeMemberTier(String(r.payment_status || 'pending'))}`,
           r.member_status || 'pending', r.notes, r.registered_at,
         ]
           .map(csvCell)
@@ -1699,13 +1712,14 @@ export function createAdminAssociationRouter(
         ? String(body.member_status)
         : String(existing.member_status || 'pending');
     const notes = body.notes !== undefined ? String(body.notes).trim() : String(existing.notes);
+    const tier = computeMemberTier(paymentStatus);
 
     db.prepare(
       `UPDATE member_registrations
        SET membership_id = ?, name = ?, email = ?, phone = ?, wechat_id = ?, whatsapp_id = ?, hometown = ?,
-           payment_method = ?, payment_status = ?, member_status = ?, notes = ?
+           payment_method = ?, payment_status = ?, member_status = ?, tier = ?, notes = ?
        WHERE id = ?`
-    ).run(membershipId, name, email, phone, wechatId, whatsappId, hometown, paymentMethod, paymentStatus, memberStatus, notes, id);
+    ).run(membershipId, name, email, phone, wechatId, whatsappId, hometown, paymentMethod, paymentStatus, memberStatus, tier, notes, id);
     logAudit(db, req, {
       action: 'registration.update',
       targetType: 'member',
@@ -2479,8 +2493,8 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
     });
   });
 
-  // --- Admin Event RSVPs Management (admin role only: private attendee contact details) ---
-  router.get('/events-notices/:id/rsvps', requireAdminRole, (req, res) => {
+  // --- Admin Event RSVPs Management (admin + eventmgr roles: attendee check-in & roster) ---
+  router.get('/events-notices/:id/rsvps', requireEventOrAdminRole, (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid announcement ID' });
@@ -2543,7 +2557,7 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
     });
   });
 
-  router.get('/events-notices/:id/rsvps/export.csv', requireAdminRole, (req, res) => {
+  router.get('/events-notices/:id/rsvps/export.csv', requireEventOrAdminRole, (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid announcement ID' });
@@ -2578,7 +2592,7 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
     res.send('\uFEFF' + lines.join('\r\n'));
   });
 
-  router.patch('/rsvps/:id', requireAdminRole, (req, res) => {
+  router.patch('/rsvps/:id', requireEventOrAdminRole, (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid RSVP ID' });
@@ -2631,7 +2645,7 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
     res.json({ item: { ...updated, checked_in: Boolean(updated.checked_in) } });
   });
 
-  router.delete('/rsvps/:id', requireAdminRole, (req, res) => {
+  router.delete('/rsvps/:id', requireEventOrAdminRole, (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       res.status(400).json({ error: 'Invalid RSVP ID' });

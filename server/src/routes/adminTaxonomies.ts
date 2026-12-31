@@ -1,9 +1,12 @@
 import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
+import { requireNonEventMgrRole } from '../auth.js';
 import { slugify } from '../db.js';
 
 export function createAdminTaxonomiesRouter(db: DatabaseSync): Router {
   const router = Router();
+  router.use('/categories', requireNonEventMgrRole);
+  router.use('/tags', requireNonEventMgrRole);
 
   // --- Categories ---
   router.get('/categories', (_req, res) => {

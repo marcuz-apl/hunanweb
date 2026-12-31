@@ -1733,9 +1733,23 @@ describe('Association modules: Council cards, Member Registrations, and Council 
       headers: { Cookie: adminCookie },
     });
     assert.equal(promoteRes.status, 201);
-    const promoted = ((await promoteRes.json()) as { member: { id: number; membership_id: string; name: string } }).member;
+    const promoted = ((await promoteRes.json()) as {
+      member: { id: number; membership_id: string; name: string; tier: number; payment_status: string };
+    }).member;
     assert.ok(promoted.membership_id.length >= 7);
     assert.equal(promoted.name, 'Self Guest');
+    assert.equal(promoted.payment_status, 'pending');
+    assert.equal(promoted.tier, 2);
+
+    // Paying fee automatically flips member from Tier 2 to Tier 1
+    const paidRes = await fetch(`${baseUrl}/api/admin/registrations/${promoted.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ payment_status: 'paid' }),
+    });
+    assert.equal(paidRes.status, 200);
+    assert.equal(((await paidRes.json()) as { item: { tier: number } }).item.tier, 1);
+
     await fetch(`${baseUrl}/api/admin/registrations/${promoted.id}`, {
       method: 'DELETE',
       headers: { Cookie: adminCookie },
@@ -1838,5 +1852,112 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     const delSnapData = (await delSnapRes.json()) as { ok: boolean; backups: Array<{ filename: string }> };
     assert.equal(delSnapData.ok, true);
     assert.ok(!delSnapData.backups.some((b) => b.filename === runBackupData.filename));
+  });
+
+  it('enforces eventmgr RBAC (Events/RSVPs allowed, Posts/Registrations blocked 403, Media Library own-files only)', async () => {
+    // 1. Primary admin creates an eventmgr account
+    const createUserRes = await fetch(`${baseUrl}/api/auth/security/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        username: 'eventmgr1',
+        display_name: 'Event Organizer 1',
+        password: 'event-pass-123',
+        role: 'eventmgr',
+        mfa_required: false,
+        currentPassword: 'admin-test-password',
+      }),
+    });
+    assert.equal(createUserRes.status, 201);
+    const createdUserId = ((await createUserRes.json()) as { account: { id: number } }).account.id;
+
+    // 2. eventmgr logs in
+    const emLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'eventmgr1', password: 'event-pass-123' }),
+    });
+    assert.equal(emLogin.status, 200);
+    const emCookie = emLogin.headers.get('set-cookie')?.split(';')[0] || '';
+
+    // 3. eventmgr is BLOCKED (403) from Posts, Categories, Registrations, Guests, Settings, Council
+    assert.equal((await fetch(`${baseUrl}/api/admin/posts`, { headers: { Cookie: emCookie } })).status, 403);
+    assert.equal((await fetch(`${baseUrl}/api/admin/categories`, { headers: { Cookie: emCookie } })).status, 403);
+    assert.equal((await fetch(`${baseUrl}/api/admin/registrations`, { headers: { Cookie: emCookie } })).status, 403);
+    assert.equal((await fetch(`${baseUrl}/api/admin/guests`, { headers: { Cookie: emCookie } })).status, 403);
+    assert.equal((await fetch(`${baseUrl}/api/admin/settings`, { headers: { Cookie: emCookie } })).status, 403);
+
+    // 4. eventmgr CAN create a public event and view/check-in RSVPs
+    const evRes = await fetch(`${baseUrl}/api/admin/events-notices`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: emCookie },
+      body: JSON.stringify({ category: 'event', audience: 'public', title: 'EventMgr Gala', rsvp_enabled: true }),
+    });
+    assert.equal(evRes.status, 201);
+    const evId = ((await evRes.json()) as { item: { id: number } }).item.id;
+    assert.equal((await fetch(`${baseUrl}/api/admin/events-notices/${evId}/rsvps`, { headers: { Cookie: emCookie } })).status, 200);
+    await fetch(`${baseUrl}/api/admin/events-notices/${evId}`, { method: 'DELETE', headers: { Cookie: emCookie } });
+
+    // 5. Media ownership: admin uploads file A, eventmgr uploads file B
+    const fdA = new FormData();
+    fdA.append('files', new Blob([Buffer.from('png-a')], { type: 'image/png' }), 'admin_photo.png');
+    const upA = await fetch(`${baseUrl}/api/admin/media/upload`, {
+      method: 'POST',
+      headers: { Cookie: adminCookie },
+      body: fdA,
+    });
+    assert.equal(upA.status, 201);
+    const mediaA = ((await upA.json()) as { items: Array<{ id: number; uploaded_by_username: string }> }).items[0];
+    assert.equal(mediaA.uploaded_by_username, 'admin');
+
+    const fdB = new FormData();
+    fdB.append('files', new Blob([Buffer.from('png-b')], { type: 'image/png' }), 'em_photo.png');
+    const upB = await fetch(`${baseUrl}/api/admin/media/upload`, {
+      method: 'POST',
+      headers: { Cookie: emCookie },
+      body: fdB,
+    });
+    assert.equal(upB.status, 201);
+    const mediaB = ((await upB.json()) as { items: Array<{ id: number; uploaded_by_username: string }> }).items[0];
+    assert.equal(mediaB.uploaded_by_username, 'eventmgr1');
+
+    // eventmgr CAN view Media Library, CAN rename/delete own file B, CANNOT rename/delete admin's file A (403)
+    assert.equal((await fetch(`${baseUrl}/api/admin/media`, { headers: { Cookie: emCookie } })).status, 200);
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/admin/media/${mediaA.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Cookie: emCookie },
+          body: JSON.stringify({ title: 'Hijack' }),
+        })
+      ).status,
+      403
+    );
+    assert.equal(
+      (await fetch(`${baseUrl}/api/admin/media/${mediaA.id}`, { method: 'DELETE', headers: { Cookie: emCookie } })).status,
+      403
+    );
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/admin/media/${mediaB.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Cookie: emCookie },
+          body: JSON.stringify({ title: 'Renamed By EventMgr' }),
+        })
+      ).status,
+      200
+    );
+    assert.equal(
+      (await fetch(`${baseUrl}/api/admin/media/${mediaB.id}`, { method: 'DELETE', headers: { Cookie: emCookie } })).status,
+      200
+    );
+
+    // Cleanup admin media & eventmgr1 account
+    await fetch(`${baseUrl}/api/admin/media/${mediaA.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
+    await fetch(`${baseUrl}/api/auth/security/users/${createdUserId}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ currentPassword: 'admin-test-password' }),
+    });
   });
 });

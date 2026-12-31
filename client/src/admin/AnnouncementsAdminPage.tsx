@@ -122,7 +122,13 @@ function getScheduleStatus(item: Announcement): { label: string; cls: string } {
   return { label: 'Live Now', cls: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80' };
 }
 
-export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
+export function AnnouncementsAdminPage({
+  isAdmin = true,
+  canManageRsvps = isAdmin,
+}: {
+  isAdmin?: boolean;
+  canManageRsvps?: boolean;
+}) {
   const [items, setItems] = useState<Announcement[]>([]);
   const [categories, setCategories] = useState<AnnouncementCategoryItem[]>([]);
   const [counts, setCounts] = useState({ all: 0, live: 0, banner: 0, council: 0 });
@@ -674,7 +680,7 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                             </>
                           )}
                         </button>
-                        {isAdmin ? (
+                        {canManageRsvps ? (
                           <>
                             <button
                               type="button"

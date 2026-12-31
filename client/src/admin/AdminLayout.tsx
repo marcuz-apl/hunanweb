@@ -36,11 +36,12 @@ const navItems: Array<{
   icon: typeof LayoutDashboard;
   group: 'content' | 'ops';
   adminOnly?: boolean;
+  nonEventMgr?: boolean;
 }> = [
   { to: '/admin', end: true, label: 'Dashboard', icon: LayoutDashboard, group: 'content' },
-  { to: '/admin/posts', end: false, label: 'Posts', icon: FileText, group: 'content' },
-  { to: '/admin/pages', end: false, label: 'Pages', icon: FolderOpen, group: 'content' },
-  { to: '/admin/taxonomies', end: false, label: 'Categories & Tags', icon: Tags, group: 'content' },
+  { to: '/admin/posts', end: false, label: 'Posts', icon: FileText, group: 'content', nonEventMgr: true },
+  { to: '/admin/pages', end: false, label: 'Pages', icon: FolderOpen, group: 'content', nonEventMgr: true },
+  { to: '/admin/taxonomies', end: false, label: 'Categories & Tags', icon: Tags, group: 'content', nonEventMgr: true },
   { to: '/admin/media', end: false, label: 'Media Library', icon: ImageIcon, group: 'content' },
   { to: '/admin/settings', end: false, label: 'Site Settings', icon: Settings, group: 'ops', adminOnly: true },
   { to: '/admin/security', end: false, label: 'Security', icon: KeyRound, group: 'ops' },
@@ -58,7 +59,10 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [siteMeta, setSiteMeta] = useState<Pick<SiteData, 'version' | 'stats' | 'settings'> | null>(null);
   const isAdminRole = user.role === 'admin';
-  const visibleNavItems = navItems.filter((item) => !item.adminOnly || isAdminRole);
+  const isEventMgr = user.role === 'eventmgr';
+  const visibleNavItems = navItems.filter(
+    (item) => (!item.adminOnly || isAdminRole) && (!item.nonEventMgr || !isEventMgr)
+  );
   const firstOpsIndex = visibleNavItems.findIndex((item) => item.group === 'ops');
 
   useEffect(() => {
@@ -102,7 +106,11 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
             className="h-10 w-auto self-start rounded-md object-contain ring-1 ring-black/10"
           />
           <div className="text-[11px] font-medium text-[#7B746B] truncate">
-            {isAdminRole ? 'HAWC CMS Studio - Admin Panel' : 'HAWC CMS Studio - Editor Panel'}
+            {isAdminRole
+              ? 'HAWC CMS Studio - Admin Panel'
+              : isEventMgr
+                ? 'HAWC CMS Studio - Event Manager'
+                : 'HAWC CMS Studio - Editor Panel'}
           </div>
         </div>
 

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, FileText, Film, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
-import { api, formatBytes, formatDate, type MediaItem } from '../lib/api';
+import { api, formatBytes, formatDate, type AuthUser, type MediaItem } from '../lib/api';
 
-export function MediaLibraryPage() {
+export function MediaLibraryPage({ user }: { user?: AuthUser }) {
   const [kind, setKind] = useState('');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
@@ -67,15 +67,20 @@ export function MediaLibraryPage() {
     setCopied(false);
   };
 
+  const canModifySelected =
+    !selected ||
+    user?.role !== 'eventmgr' ||
+    Number(selected.uploaded_by) === Number(user.id);
+
   const saveDetail = async () => {
-    if (!selected) return;
+    if (!selected || !canModifySelected) return;
     const res = await api.updateMedia(selected.id, { title: editTitle, alt_text: editAlt });
     setSelected(res.item);
     setItems((prev) => prev.map((i) => (i.id === res.item.id ? res.item : i)));
   };
 
   const deleteSelected = async () => {
-    if (!selected) return;
+    if (!selected || !canModifySelected) return;
     if (!confirm(`Permanently delete "${selected.filename}" from disk and database?`)) return;
     await api.deleteMedia(selected.id);
     setSelected(null);
@@ -325,8 +330,9 @@ export function MediaLibraryPage() {
                   <input
                     type="text"
                     value={editTitle}
+                    disabled={!canModifySelected}
                     onChange={(e) => setEditTitle(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#DDD7CE] px-3 py-1.5 text-sm"
+                    className="mt-1 w-full rounded-lg border border-[#DDD7CE] px-3 py-1.5 text-sm disabled:bg-[#FAF8F5] disabled:text-[#7B746B]"
                   />
                 </div>
 
@@ -335,12 +341,24 @@ export function MediaLibraryPage() {
                   <input
                     type="text"
                     value={editAlt}
+                    disabled={!canModifySelected}
                     onChange={(e) => setEditAlt(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#DDD7CE] px-3 py-1.5 text-sm"
+                    className="mt-1 w-full rounded-lg border border-[#DDD7CE] px-3 py-1.5 text-sm disabled:bg-[#FAF8F5] disabled:text-[#7B746B]"
                   />
                 </div>
+                {selected.uploaded_by_username && (
+                  <div className="text-[11px] text-[#7B746B]">
+                    Uploaded by: <strong className="text-[#181715]">{selected.uploaded_by_username}</strong>
+                  </div>
+                )}
+                {!canModifySelected && (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                    Event Managers can view all media, but can only rename or delete files they uploaded themselves.
+                  </div>
+                )}
               </div>
 
+              {canModifySelected && (
               <div className="mt-6 flex items-center justify-between border-t border-[#EFEBE4] pt-4">
                 <button
                   type="button"
@@ -358,6 +376,7 @@ export function MediaLibraryPage() {
                   Save Metadata
                 </button>
               </div>
+              )}
             </div>
           </div>
         </div>

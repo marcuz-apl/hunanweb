@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import type { AuthedRequest } from '../auth.js';
+import { requireNonEventMgrRole, type AuthedRequest } from '../auth.js';
 import {
   ensureUniqueSlug,
   estimateReadingMinutes,
@@ -69,6 +69,7 @@ function getPostWithTaxonomies(db: DatabaseSync, id: number) {
 
 export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Router {
   const router = Router();
+  router.use(requireNonEventMgrRole);
 
   router.get('/', (req: AuthedRequest, res) => {
     const isAdminRole = req.user?.role === 'admin';

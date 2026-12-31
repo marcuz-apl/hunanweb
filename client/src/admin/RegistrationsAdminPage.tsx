@@ -65,6 +65,7 @@ export function RegistrationsAdminPage() {
   const [incompleteCount, setIncompleteCount] = useState(0);
   const [memberStatusFilter, setMemberStatusFilter] = useState('');
   const [feeFilter, setFeeFilter] = useState('');
+  const [tierFilter, setTierFilter] = useState('');
   const [missingFilter, setMissingFilter] = useState('');
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
@@ -106,6 +107,7 @@ export function RegistrationsAdminPage() {
       const res = await api.getAdminRegistrations({
         member_status: memberStatusFilter || undefined,
         fee: feeFilter || undefined,
+        tier: tierFilter || undefined,
         missing: missingFilter || undefined,
         q: q.trim() || undefined,
       });
@@ -119,7 +121,7 @@ export function RegistrationsAdminPage() {
 
   useEffect(() => {
     load();
-  }, [memberStatusFilter, feeFilter, missingFilter, q]);
+  }, [memberStatusFilter, feeFilter, tierFilter, missingFilter, q]);
 
   const loadGuests = async () => {
     setGuestsLoading(true);
@@ -344,6 +346,21 @@ export function RegistrationsAdminPage() {
           </select>
 
           <select
+            aria-label="Filter by membership tier"
+            value={tierFilter}
+            onChange={(e) => setTierFilter(e.target.value)}
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-medium cursor-pointer focus:outline-none ${
+              tierFilter
+                ? 'border-[#C42026] bg-[#FDF2F2] text-[#C42026]'
+                : 'border-[#E2DCD2] bg-white text-[#3A3733] hover:border-[#181715]'
+            }`}
+          >
+            <option value="">All Tiers</option>
+            <option value="1">Tier 1 (Paid/Vol)</option>
+            <option value="2">Tier 2 (Unpaid)</option>
+          </select>
+
+          <select
             aria-label="Filter by missing profile info"
             value={missingFilter}
             onChange={(e) => setMissingFilter(e.target.value)}
@@ -478,6 +495,7 @@ export function RegistrationsAdminPage() {
                 <th className="px-1.5 py-2.5">WhatsApp</th>
                 <th className="px-2 py-2.5">Hometown</th>
                 <th className="whitespace-nowrap px-1.5 py-2.5">Fee</th>
+                <th className="whitespace-nowrap px-1.5 py-2.5 text-center">Tier</th>
                 <th className="whitespace-nowrap px-1.5 py-2.5">Status</th>
                 <th className="whitespace-nowrap px-1.5 py-2.5">Date</th>
                 <th className="whitespace-nowrap px-2 py-2.5 text-right">Actions</th>
@@ -486,13 +504,13 @@ export function RegistrationsAdminPage() {
             <tbody className="divide-y divide-[#F0ECE5]">
               {loading ? (
                 <tr>
-                  <td colSpan={11} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                  <td colSpan={12} className="px-4 py-10 text-center text-sm text-[#7B746B]">
                     Loading...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                  <td colSpan={12} className="px-4 py-10 text-center text-sm text-[#7B746B]">
                     No member registrations match your filters.
                   </td>
                 </tr>
@@ -554,6 +572,23 @@ export function RegistrationsAdminPage() {
                           <option value="paid">{FEE_LABELS.paid}</option>
                           <option value="volunteer">{FEE_LABELS.volunteer}</option>
                         </select>
+                      </td>
+                      <td className="whitespace-nowrap px-1.5 py-2 text-center">
+                        {(() => {
+                          const tierVal =
+                            item.tier ?? (item.payment_status === 'paid' || item.payment_status === 'volunteer' ? 1 : 2);
+                          return (
+                            <span
+                              className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                                tierVal === 1
+                                  ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80'
+                                  : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80'
+                              }`}
+                            >
+                              {tierVal}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="whitespace-nowrap px-1.5 py-2">
                         <span

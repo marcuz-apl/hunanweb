@@ -433,11 +433,11 @@ export function createAuthRouter(db: DatabaseSync): Router {
     const roleRaw = String(req.body?.role || 'admin').trim().toLowerCase();
     const mfaRequired = Boolean(req.body?.mfa_required);
 
-    if (roleRaw !== 'admin' && roleRaw !== 'editor') {
-      res.status(400).json({ error: 'Role must be either "admin" or "editor".' });
+    if (roleRaw !== 'admin' && roleRaw !== 'editor' && roleRaw !== 'eventmgr') {
+      res.status(400).json({ error: 'Role must be "admin", "editor", or "eventmgr".' });
       return;
     }
-    const role: 'admin' | 'editor' = roleRaw;
+    const role: 'admin' | 'editor' | 'eventmgr' = roleRaw;
 
     if (!/^[a-z][a-z0-9._-]{2,31}$/.test(username)) {
       res.status(400).json({

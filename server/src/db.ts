@@ -391,8 +391,21 @@ export function initSchema(db: DatabaseSync): void {
   ensurePollsOtherColumn(db);
   migrateAssociationPageSlugs(db);
   ensureDefaultBannerLogoPath(db);
+  ensureMediaOwnershipColumns(db);
   backfillGuestsFromEventRsvps(db);
   seedDefaultCouncilTerms(db);
+}
+
+function ensureMediaOwnershipColumns(db: DatabaseSync): void {
+  const cols = new Set(
+    (db.prepare('PRAGMA table_info(media)').all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  if (!cols.has('uploaded_by')) {
+    db.exec('ALTER TABLE media ADD COLUMN uploaded_by INTEGER');
+  }
+  if (!cols.has('uploaded_by_username')) {
+    db.exec("ALTER TABLE media ADD COLUMN uploaded_by_username TEXT NOT NULL DEFAULT ''");
+  }
 }
 
 function backfillGuestsFromEventRsvps(db: DatabaseSync): void {
@@ -666,6 +679,12 @@ function ensureRegistrationsMemberStatusColumn(db: DatabaseSync): void {
   }
   if (!cols.has('membership_id')) {
     db.exec("ALTER TABLE member_registrations ADD COLUMN membership_id TEXT NOT NULL DEFAULT ''");
+  }
+  if (!cols.has('tier')) {
+    db.exec('ALTER TABLE member_registrations ADD COLUMN tier INTEGER NOT NULL DEFAULT 2');
+    db.exec(
+      "UPDATE member_registrations SET tier = CASE WHEN payment_status IN ('paid', 'volunteer') THEN 1 ELSE 2 END"
+    );
   }
 }
 

@@ -53,6 +53,8 @@ export interface MediaItem {
   title: string;
   alt_text: string;
   post_id: number | null;
+  uploaded_by?: number | null;
+  uploaded_by_username?: string;
   uploaded_at: string;
   post_title?: string | null;
   post_slug?: string | null;
@@ -142,6 +144,7 @@ export interface MemberRegistration {
   payment_method: string;
   payment_status: 'pending' | 'paid' | 'volunteer';
   member_status: 'registered' | 'pending' | 'observer';
+  tier?: number;
   notes: string;
   registered_at: string;
 }
@@ -604,7 +607,7 @@ export const api = {
     username: string;
     display_name: string;
     password: string;
-    role?: 'admin' | 'editor';
+    role?: 'admin' | 'editor' | 'eventmgr';
     mfa_required?: boolean;
     currentPassword: string;
   }) =>
@@ -771,6 +774,7 @@ export const api = {
     fee?: string;
     status?: string;
     missing?: string;
+    tier?: string;
   }) => {
     const qs = new URLSearchParams();
     if (params?.q) qs.set('q', params.q);
@@ -778,6 +782,7 @@ export const api = {
     if (params?.fee) qs.set('fee', params.fee);
     if (params?.status) qs.set('status', params.status);
     if (params?.missing) qs.set('missing', params.missing);
+    if (params?.tier) qs.set('tier', params.tier);
     return request<{
       items: MemberRegistration[];
       total: number;

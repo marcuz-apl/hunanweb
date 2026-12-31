@@ -166,6 +166,22 @@ export function requireAdminRole(req: AuthedRequest, res: Response, next: NextFu
   next();
 }
 
+export function requireNonEventMgrRole(req: AuthedRequest, res: Response, next: NextFunction): void {
+  if (!req.user || req.user.role === 'eventmgr') {
+    res.status(403).json({ error: 'Event Manager accounts cannot access Posts, Pages, or Taxonomies.' });
+    return;
+  }
+  next();
+}
+
+export function requireEventOrAdminRole(req: AuthedRequest, res: Response, next: NextFunction): void {
+  if (!req.user || (req.user.role !== 'admin' && req.user.role !== 'eventmgr')) {
+    res.status(403).json({ error: 'Administrator or Event Manager privileges required for this section.' });
+    return;
+  }
+  next();
+}
+
 export function requireAuth(db: DatabaseSync, opts?: { allowPendingMfa?: boolean }) {
   return (req: AuthedRequest, res: Response, next: NextFunction): void => {
     const token = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
