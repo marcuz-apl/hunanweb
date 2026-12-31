@@ -40,8 +40,8 @@ npm start
 ```
 
 Open:
-- **Public Website:** `http://127.0.0.1:4060/`
-- **Admin Panel:** `http://127.0.0.1:4060/admin` (change default passwords and enable 2FA immediately in **Admin → Security**)
+- **Public Website:** `http://127.0.0.1:6010/`
+- **Admin Panel:** `http://127.0.0.1:6010/admin` (change default passwords and enable 2FA immediately in **Admin → Security**)
 
 ## Development, Testing & Recovery
 

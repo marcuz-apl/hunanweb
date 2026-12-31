@@ -30,7 +30,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     const dbPath = path.join(tmpDir, 'assoc.db');
     tmpMediaDir = path.join(tmpDir, 'media');
     tmpEnvPath = path.join(tmpDir, '.env');
-    fs.writeFileSync(tmpEnvPath, 'HOST=127.0.0.1\nPORT=4060\nMAIL_PROVIDER=none\n', 'utf8');
+    fs.writeFileSync(tmpEnvPath, 'HOST=127.0.0.1\nPORT=6010\nMAIL_PROVIDER=none\n', 'utf8');
     fs.mkdirSync(path.join(tmpMediaDir, 'docs', 'drive', '0_Admin'), { recursive: true });
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet([

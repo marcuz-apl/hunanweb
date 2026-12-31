@@ -50,7 +50,8 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
 
   const siteName = site?.settings.site_name || 'Western Canada Hunan Association';
   const siteNameZh = site?.settings.site_name_zh || '加西湖南同乡会';
-  const logoPath = site?.settings.logo_path || '/hawc_banner.png';
+  const rawLogo = site?.settings.logo_path || '/hawc_banner.png?v=2';
+  const logoPath = rawLogo === '/hawc_banner.png' ? '/hawc_banner.png?v=2' : rawLogo;
   const assocPages = site?.pages || [];
   const isAssocActive = location.pathname.startsWith('/page/');
 

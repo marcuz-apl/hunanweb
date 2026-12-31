@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
 import { api, type AuthUser } from '../lib/api';
@@ -12,6 +12,19 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [logoSrc, setLogoSrc] = useState('/hawc_banner.png?v=2');
+
+  useEffect(() => {
+    api
+      .getSite()
+      .then((res) => {
+        const lp = res.settings.logo_path;
+        if (lp && lp !== '/hawc_banner.png') {
+          setLogoSrc(lp);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Step 2: MFA Challenge state
   const [mfaChallenge, setMfaChallenge] = useState<{
@@ -66,7 +79,7 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
       <div className="w-full max-w-sm rounded-2xl border border-[#E6E1D9] bg-white p-8 shadow-sm">
         <div className="flex flex-col items-center text-center">
           <img
-            src="/hawc_banner.png"
+            src={logoSrc}
             alt="Western Canada Hunan Association"
             className="h-14 w-auto rounded-lg object-contain ring-1 ring-black/10"
           />

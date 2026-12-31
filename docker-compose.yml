@@ -7,14 +7,14 @@ services:
     container_name: hunanweb
     restart: unless-stopped
     ports:
-      - "${PORT:-4060}:4060"
+      - "${PORT:-6010}:6010"
     # Requires a local .env file beside docker-compose.yml (copy from .env.example)
     env_file:
       - .env
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
-      PORT: 4060
+      PORT: 6010
       DB_PATH: /app/data/hunanweb.db
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-hunan2026!}
       SITEMGR_PASSWORD: ${SITEMGR_PASSWORD:-hunan2026!}

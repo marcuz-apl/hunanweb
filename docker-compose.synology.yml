@@ -19,13 +19,13 @@ services:
     container_name: hunanweb
     restart: unless-stopped
     ports:
-      - "${PORT:-4060}:4060"
+      - "${PORT:-6010}:6010"
     env_file:
       - .env
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
-      PORT: 4060
+      PORT: 6010
       DB_PATH: /app/data/hunanweb.db
     volumes:
       - ./data:/app/data

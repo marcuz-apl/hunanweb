@@ -132,7 +132,7 @@ function hashUpdateToken(raw: string): string {
 function resolveRequestOrigin(req: Request): string {
   const protoHeader = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
   const proto = protoHeader || req.protocol || 'http';
-  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '127.0.0.1:4060')
+  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '127.0.0.1:6010')
     .split(',')[0]
     .trim();
   return `${proto}://${hostHeader}`;

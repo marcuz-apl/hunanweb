@@ -140,7 +140,7 @@ Copy-Item .env.example .env
 | Variable | Default / Allowed Values | Purpose |
 | --- | --- | --- |
 | `HOST` | `127.0.0.1` | Bind address (`0.0.0.0` behind reverse proxy if needed) |
-| `PORT` | `4060` | HTTP server port |
+| `PORT` | `6010` | HTTP server port |
 | `DB_PATH` | `./data/hunanweb.db` | Optional custom SQLite database file path |
 | `ADMIN_PASSWORD` | *(initial seed only)* | Initial password for `admin` on fresh DB creation |
 | `SITEMGR_PASSWORD` | *(initial seed only)* | Initial password for `sitemgr` on fresh DB creation |
@@ -198,13 +198,13 @@ npm run build
 # Run full automated test suite
 npm test
 
-# Start production server (default http://127.0.0.1:4060)
+# Start production server (default http://127.0.0.1:6010)
 npm start
 ```
 
 ### Docker Deployment (`Dockerfile`, `docker-compose.yml` & `docker-compose.synology.yml`)
 - Base image: **`node:24-alpine`** (multi-stage build; uses built-in `node:sqlite`, zero native C++ build deps).
-- Health check: polls `http://127.0.0.1:4060/api/public/site` every 30 seconds.
+- Health check: polls `http://127.0.0.1:6010/api/public/site` every 30 seconds.
 - Mapped host volumes: `./data:/app/data` (SQLite DB) and `./media:/app/media` (images, videos, Council Portal `docs/drive/`). Loads host `.env` automatically via `env_file`.
 - **Synology NAS Pull-Only Template:** Use `docker-compose.synology.yml` (copied to the NAS as `docker-compose.yml` alongside `.env`, `data/`, and `media/` — no source code or `Dockerfile` needed on the NAS).
 
@@ -218,7 +218,7 @@ docker-compose pull && docker-compose up -d
 ```
 
 ```powershell
-# Build image and start container in background (port 4060)
+# Build image and start container in background (port 6010)
 docker compose up -d --build
 
 # View live container logs

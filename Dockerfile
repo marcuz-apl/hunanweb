@@ -26,7 +26,7 @@ WORKDIR /app
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
-    PORT=4060 \
+    PORT=6010 \
     DB_PATH=/app/data/hunanweb.db
 
 COPY --from=builder /app/server/package.json ./server/package.json
@@ -39,9 +39,9 @@ COPY VERSION ./VERSION
 RUN mkdir -p /app/data /app/media/images /app/media/video /app/media/docs/drive
 VOLUME ["/app/data", "/app/media"]
 
-EXPOSE 4060
+EXPOSE 6010
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:4060/api/public/site >/dev/null 2>&1 || exit 1
+  CMD wget -qO- http://127.0.0.1:6010/api/public/site >/dev/null 2>&1 || exit 1
 
 CMD ["node", "server/dist/index.js"]

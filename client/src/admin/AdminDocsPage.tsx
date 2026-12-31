@@ -482,7 +482,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             </thead>
             <tbody className="divide-y divide-[#F0ECE5]">
               {[
-                ['HOST / PORT', '127.0.0.1 / 4060', 'Server bind address and HTTP listening port'],
+                ['HOST / PORT', '127.0.0.1 / 6010', 'Server bind address and HTTP listening port'],
                 ['DB_PATH', './data/hunanweb.db', 'Optional custom SQLite database file path'],
                 ['ADMIN_PASSWORD / SITEMGR_PASSWORD / EDITOR_PASSWORD', '(fresh seed only)', 'Bootstrap passwords when initializing a brand-new database'],
                 ['MAIL_PROVIDER', 'none | resend | gmail', 'Contact Us backup forwarding mode (none = SQLite inbox only)'],
@@ -561,12 +561,12 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             <div className="text-xs font-semibold uppercase tracking-wide text-[#6B655D]">Local Node.js Commands</div>
             <CopyCommand label="Build server & client for production:" command="npm run build" />
             <CopyCommand label="Run full automated test suite:" command="npm test" />
-            <CopyCommand label="Start production server (default port 4060):" command="npm start" />
+            <CopyCommand label="Start production server (default port 6010):" command="npm start" />
           </div>
 
           <div className="min-w-0 space-y-2.5">
             <div className="text-xs font-semibold uppercase tracking-wide text-[#6B655D]">
-              Docker Deployment (<code>node:24-alpine</code> · Port 4060)
+              Docker Deployment (<code>node:24-alpine</code> · Port 6010)
             </div>
             <p className="text-xs leading-relaxed text-[#5E5952]">
               <code>docker-compose.yml</code> mounts <code>./data:/app/data</code> and <code>./media:/app/media</code>,

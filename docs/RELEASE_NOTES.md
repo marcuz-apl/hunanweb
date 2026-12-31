@@ -3,7 +3,7 @@
 **Release Date:** 2026-12-30  
 **Version:** `v0.8.6`  
 **Repository:** `marcuz-apl/hunanweb` (**Private**)  
-**Runtime:** Node.js `24+` (native `node:sqlite` + `process.loadEnvFile`) · Default Port `4060`
+**Runtime:** Node.js `24+` (native `node:sqlite` + `process.loadEnvFile`) · Default Port `6010`
 
 ---
 

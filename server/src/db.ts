@@ -377,7 +377,20 @@ export function initSchema(db: DatabaseSync): void {
   ensureEventRsvpsWhatsappColumn(db);
   ensurePollsOtherColumn(db);
   migrateAssociationPageSlugs(db);
+  ensureDefaultBannerLogoPath(db);
   seedDefaultCouncilTerms(db);
+}
+
+function ensureDefaultBannerLogoPath(db: DatabaseSync): void {
+  const row = db.prepare("SELECT value FROM site_settings WHERE key = 'logo_path'").get() as
+    | { value: string }
+    | undefined;
+  if (
+    row &&
+    (row.value === '/media/images/2026/12/hawc_banner_myajlsee.png' || row.value === '/public/hawc_banner.png')
+  ) {
+    db.prepare("UPDATE site_settings SET value = '/hawc_banner.png' WHERE key = 'logo_path'").run();
+  }
 }
 
 function migrateAssociationPageSlugs(db: DatabaseSync): void {

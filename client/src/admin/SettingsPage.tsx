@@ -27,6 +27,7 @@ export function SettingsPage() {
       const res = await api.updateAdminSettings(settings);
       setSettings(res.settings);
       setSavedMsg('Settings saved.');
+      window.dispatchEvent(new Event('hunanweb:site-updated'));
     } finally {
       setSaving(false);
     }
@@ -153,7 +154,7 @@ export function SettingsPage() {
             <div className="mt-2 flex flex-wrap items-center gap-4">
               {settings.logo_path && (
                 <img
-                  src={settings.logo_path}
+                  src={settings.logo_path === '/hawc_banner.png' ? '/hawc_banner.png?v=2' : settings.logo_path}
                   alt="Site Banner"
                   className="h-12 w-auto rounded-md object-contain ring-1 ring-black/10"
                 />
@@ -166,7 +167,25 @@ export function SettingsPage() {
                 <ImageIcon className="h-4 w-4" />
                 Choose Logo from Media Library
               </button>
+              {settings.logo_path !== '/hawc_banner.png' && (
+                <button
+                  type="button"
+                  onClick={() => updateField('logo_path', '/hawc_banner.png')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-xs font-medium text-[#5E5952] hover:border-[#181715] hover:text-[#181715] cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Use Default Banner (public/hawc_banner.png)
+                </button>
+              )}
             </div>
+            <p className="mt-2 text-[11px] text-[#7B746B]">
+              Applies to both the public landing page header and the Admin Panel. Current source:{' '}
+              <code className="rounded bg-[#FAF8F5] px-1.5 py-0.5 text-[#181715]">
+                {settings.logo_path === '/hawc_banner.png' || !settings.logo_path
+                  ? 'public/hawc_banner.png (default)'
+                  : settings.logo_path}
+              </code>
+            </p>
           </div>
         </section>
 

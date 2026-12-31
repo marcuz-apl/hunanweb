@@ -27,7 +27,7 @@ export function getPublicOrigin(req: Request): string {
   const proto = xfProto === 'https' || xfProto === 'http' ? xfProto : req.protocol || 'http';
   const host = (typeof req.headers['x-forwarded-host'] === 'string'
     ? req.headers['x-forwarded-host'].split(',')[0].trim()
-    : req.get('host')) || '127.0.0.1:4060';
+    : req.get('host')) || '127.0.0.1:6010';
   return `${proto}://${host}`;
 }
 

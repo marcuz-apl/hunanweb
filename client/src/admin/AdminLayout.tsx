@@ -62,10 +62,15 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
   const firstOpsIndex = visibleNavItems.findIndex((item) => item.group === 'ops');
 
   useEffect(() => {
-    api
-      .getSite()
-      .then((res) => setSiteMeta({ version: res.version, stats: res.stats, settings: res.settings }))
-      .catch(() => {});
+    const loadSiteMeta = () => {
+      api
+        .getSite()
+        .then((res) => setSiteMeta({ version: res.version, stats: res.stats, settings: res.settings }))
+        .catch(() => {});
+    };
+    loadSiteMeta();
+    window.addEventListener('hunanweb:site-updated', loadSiteMeta);
+    return () => window.removeEventListener('hunanweb:site-updated', loadSiteMeta);
   }, []);
 
   useEffect(() => {
@@ -88,7 +93,11 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
       <aside className="hidden lg:flex lg:sticky lg:top-0 lg:self-start lg:h-[calc(100vh-41px)] lg:overflow-y-auto w-64 shrink-0 flex-col border-r border-[#E5E0D8] bg-white">
         <div className="flex flex-col gap-1 border-b border-[#EFEBE4] px-3.5 py-2.5">
           <img
-            src="/hawc_banner.png"
+            src={
+              !siteMeta?.settings.logo_path || siteMeta.settings.logo_path === '/hawc_banner.png'
+                ? '/hawc_banner.png?v=2'
+                : siteMeta.settings.logo_path
+            }
             alt="Western Canada Hunan Association"
             className="h-10 w-auto self-start rounded-md object-contain ring-1 ring-black/10"
           />
