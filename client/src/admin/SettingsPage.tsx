@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Database, Download, Globe, Image as ImageIcon, Mail, RotateCcw, Save } from 'lucide-react';
-import { api } from '../lib/api';
+import { api, type RollingBackupFile } from '../lib/api';
 import { MediaPickerModal } from './MediaPickerModal';
 
 export function SettingsPage() {
@@ -11,9 +11,15 @@ export function SettingsPage() {
   const [backupMsg, setBackupMsg] = useState('');
   const [backupErr, setBackupErr] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [rollingBackups, setRollingBackups] = useState<RollingBackupFile[]>([]);
+  const [runningRolling, setRunningRolling] = useState(false);
 
   useEffect(() => {
     api.getAdminSettings().then((res) => setSettings(res.settings)).catch(() => {});
+    api
+      .getAdminRollingBackups()
+      .then((res) => setRollingBackups(res.backups || []))
+      .catch(() => {});
   }, []);
 
   const updateField = (key: string, val: string) =>
@@ -298,9 +304,31 @@ export function SettingsPage() {
             {backupErr && <p className="mt-2 text-xs font-medium text-red-700">{backupErr}</p>}
           </div>
 
-          <button
-            type="button"
-            disabled={backingUp}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={runningRolling}
+              onClick={async () => {
+                setRunningRolling(true);
+                setBackupErr('');
+                try {
+                  const res = await api.runAdminRollingBackup();
+                  setRollingBackups(res.backups || []);
+                  setBackupMsg(`Saved rolling snapshot ${res.filename} to ./data/backups/.`);
+                } catch (err) {
+                  setBackupErr(err instanceof Error ? err.message : 'Rolling backup failed');
+                } finally {
+                  setRunningRolling(false);
+                }
+              }}
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-xs font-semibold text-[#181715] hover:border-[#181715] disabled:opacity-60 cursor-pointer"
+            >
+              <Database className="h-4 w-4 text-[#C42026]" />
+              {runningRolling ? 'Saving...' : 'Run Snapshot Now'}
+            </button>
+            <button
+              type="button"
+              disabled={backingUp}
             onClick={async () => {
               setBackingUp(true);
               setBackupMsg('');
@@ -333,6 +361,35 @@ export function SettingsPage() {
             <Download className="h-4 w-4" />
             {backingUp ? 'Preparing Snapshot...' : 'Download SQLite Backup (.db)'}
           </button>
+          </div>
+        </div>
+
+        <div className="mt-4 border-t border-[#EFEBE4] pt-4">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-[#3A3733]">
+              Automatic Rolling Backups (<code>./data/backups/</code> · last 7 kept)
+            </span>
+            <span className="text-[#7B746B] tabular-nums">{rollingBackups.length} stored</span>
+          </div>
+          {rollingBackups.length === 0 ? (
+            <p className="mt-2 text-xs text-[#8A8379]">
+              No rolling snapshots yet — one is created automatically each day on server startup or when you click Run Snapshot Now.
+            </p>
+          ) : (
+            <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+              {rollingBackups.map((b) => (
+                <div
+                  key={b.filename}
+                  className="flex items-center justify-between rounded-lg border border-[#ECE7DF] bg-[#FAF8F5] px-3 py-1.5 text-xs"
+                >
+                  <span className="font-mono text-[#181715] truncate">{b.filename}</span>
+                  <span className="shrink-0 pl-2 font-mono text-[11px] text-[#6B655D] tabular-nums">
+                    {(b.size_bytes / 1024 / 1024).toFixed(2)} MB
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

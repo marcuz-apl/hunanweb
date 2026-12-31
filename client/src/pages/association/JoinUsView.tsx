@@ -289,7 +289,76 @@ export function JoinUsView({
 
         {mode === 'update' ? (
           loadedProfile ? (
-            <form onSubmit={onSaveProfile} className="mt-7 space-y-5">
+            <div className="mt-7 space-y-6">
+              {/* Digital Membership Card */}
+              <div className="overflow-hidden rounded-2xl border border-[#DFD7CC] bg-gradient-to-br from-[#C42026] via-[#B41E24] to-[#7D1216] p-5 sm:p-6 text-white shadow-sm">
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2.5">
+                      <img
+                        src="/hawc_icon.png?v=2"
+                        alt="HAWC"
+                        className="h-9 w-9 rounded-lg bg-white/10 object-contain p-0.5 ring-1 ring-white/25"
+                      />
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-widest text-white/80">
+                          {zh ? '加西湖南同乡会 · 电子会员卡' : 'Western Canada Hunan Association · Digital Card'}
+                        </div>
+                        <div className="font-editorial text-xl font-semibold leading-tight">
+                          {loadedProfile.name}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      <span className="rounded-full bg-white/15 px-3 py-1 font-mono font-semibold ring-1 ring-white/25">
+                        ID: {loadedProfile.membership_id || `#${loadedProfile.id}`}
+                      </span>
+                      <span className="rounded-full bg-white/15 px-3 py-1 font-medium capitalize ring-1 ring-white/25">
+                        {zh ? '状态' : 'Status'}: {loadedProfile.member_status}
+                      </span>
+                      <span className="rounded-full bg-white/15 px-3 py-1 font-medium capitalize ring-1 ring-white/25">
+                        {zh ? '会费' : 'Fee'}:{' '}
+                        {loadedProfile.payment_status === 'pending'
+                          ? zh
+                            ? '待缴'
+                            : 'Unpaid'
+                          : loadedProfile.payment_status}
+                      </span>
+                      {loadedProfile.registered_at && (
+                        <span className="rounded-full bg-white/15 px-3 py-1 font-mono ring-1 ring-white/25">
+                          {zh ? '入会' : 'Since'}: {loadedProfile.registered_at.slice(0, 7)}
+                        </span>
+                      )}
+                    </div>
+
+                    {loadedProfile.hometown && (
+                      <div className="text-xs text-white/85">
+                        {zh ? '籍贯' : 'Hometown'}: {loadedProfile.hometown}
+                      </div>
+                    )}
+                  </div>
+
+                  {updateToken && (
+                    <div className="flex shrink-0 flex-col items-center gap-2 rounded-xl bg-white p-2.5 text-[#181715] shadow">
+                      <img
+                        src={`/api/public/registrations/card-qr.png?token=${encodeURIComponent(updateToken)}`}
+                        alt="Digital Member Card QR"
+                        className="h-24 w-24 object-contain"
+                      />
+                      <a
+                        href={`/api/public/registrations/card-qr.png?token=${encodeURIComponent(updateToken)}`}
+                        download={`hawc-member-${loadedProfile.membership_id || loadedProfile.id}.png`}
+                        className="text-[11px] font-semibold text-[#C42026] hover:underline"
+                      >
+                        {zh ? '保存二维码' : 'Save Card QR'}
+                      </a>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <form onSubmit={onSaveProfile} className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6E1D9] bg-[#FAF8F5] px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2.5 text-xs">
                   <ShieldCheck className="h-4 w-4 text-emerald-600" />
@@ -416,6 +485,7 @@ export function JoinUsView({
                 </button>
               </div>
             </form>
+            </div>
           ) : (
             <form onSubmit={onVerifySelf} className="mt-7 space-y-5">
               {verifyErr && (

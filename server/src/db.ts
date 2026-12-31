@@ -513,6 +513,12 @@ function ensureEventRsvpsWhatsappColumn(db: DatabaseSync): void {
   if (!cols.has('whatsapp_id')) {
     db.exec("ALTER TABLE event_rsvps ADD COLUMN whatsapp_id TEXT NOT NULL DEFAULT ''");
   }
+  if (!cols.has('checked_in')) {
+    db.exec('ALTER TABLE event_rsvps ADD COLUMN checked_in INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!cols.has('checked_in_at')) {
+    db.exec("ALTER TABLE event_rsvps ADD COLUMN checked_in_at TEXT NOT NULL DEFAULT ''");
+  }
 }
 
 function ensureAnnouncementsRsvpColumns(db: DatabaseSync): void {

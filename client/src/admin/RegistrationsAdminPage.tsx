@@ -76,6 +76,19 @@ export function RegistrationsAdminPage() {
   const [linkErr, setLinkErr] = useState('');
   const [copiedKey, setCopiedKey] = useState('');
 
+  // Batch Email Reminders Modal
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [batchNote, setBatchNote] = useState('');
+  const [batchSending, setBatchSending] = useState(false);
+  const [batchResult, setBatchResult] = useState<{
+    totalMatched: number;
+    sent: number;
+    failed: number;
+    skippedNoEmail: number;
+    errors: string[];
+  } | null>(null);
+  const [batchErr, setBatchErr] = useState('');
+
   // Add / Edit Member Modal
   const [modalMode, setModalMode] = useState<'add' | 'edit' | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -203,6 +216,18 @@ export function RegistrationsAdminPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setBatchOpen(true);
+              setBatchResult(null);
+              setBatchErr('');
+            }}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-white px-4 py-2.5 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] cursor-pointer"
+          >
+            <Mail className="h-4 w-4 text-[#C42026]" />
+            Send Batch Email
+          </button>
           <button
             type="button"
             onClick={openAddModal}
@@ -734,6 +759,107 @@ export function RegistrationsAdminPage() {
                   </div>
                 </>
               ) : null}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Batch Member Renewal / Profile Update Email Modal */}
+      {batchOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-[#E5E0D8] bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#EFEBE4] pb-3">
+              <div>
+                <h2 className="font-editorial text-xl font-semibold text-[#181715]">
+                  Send Batch Profile Update &amp; Renewal Emails
+                </h2>
+                <p className="mt-0.5 text-xs text-[#6B655D]">
+                  Sends a personalized 1-click update &amp; Digital Card link to matching members with an email on file.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBatchOpen(false)}
+                className="rounded-lg p-1.5 text-[#6B655D] hover:bg-[#F3EFEA] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              <div className="rounded-xl border border-[#ECE7DF] bg-[#FAF8F5] px-3.5 py-2.5 text-xs text-[#4A4640]">
+                Active filters:{' '}
+                <strong>
+                  Status: {memberStatusFilter || 'All'} · Fee: {feeFilter || 'All'} · Info: {missingFilter || 'All'}
+                </strong>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#3A3733]">
+                  Optional Custom Note (appended to email)
+                </label>
+                <textarea
+                  rows={3}
+                  value={batchNote}
+                  onChange={(e) => setBatchNote(e.target.value)}
+                  placeholder="e.g., Please add your WeChat ID before our upcoming Spring Festival celebration!"
+                  className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-xs focus:border-[#C42026] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              {batchErr && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  {batchErr}
+                </div>
+              )}
+
+              {batchResult && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900 space-y-1">
+                  <div>
+                    Matched: <strong>{batchResult.totalMatched}</strong> · Sent: <strong>{batchResult.sent}</strong> ·
+                    Skipped (no email): <strong>{batchResult.skippedNoEmail}</strong> · Failed:{' '}
+                    <strong>{batchResult.failed}</strong>
+                  </div>
+                  {batchResult.errors.length > 0 && (
+                    <div className="text-[11px] text-red-700">{batchResult.errors[0]}</div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 border-t border-[#EFEBE4] pt-4">
+                <button
+                  type="button"
+                  onClick={() => setBatchOpen(false)}
+                  className="rounded-xl border border-[#DDD7CE] px-4 py-2 text-xs font-medium text-[#5E5952] cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  disabled={batchSending}
+                  onClick={async () => {
+                    setBatchSending(true);
+                    setBatchErr('');
+                    try {
+                      const res = await api.batchSendRegistrationUpdateLinks({
+                        member_status: memberStatusFilter || undefined,
+                        fee: feeFilter || undefined,
+                        missing: missingFilter || undefined,
+                        custom_note: batchNote.trim() || undefined,
+                      });
+                      setBatchResult(res);
+                    } catch (err) {
+                      setBatchErr(err instanceof Error ? err.message : 'Batch send failed');
+                    } finally {
+                      setBatchSending(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#C42026] px-5 py-2 text-xs font-semibold text-white hover:bg-[#9E181D] disabled:opacity-60 cursor-pointer"
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  {batchSending ? 'Sending...' : 'Send Emails'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

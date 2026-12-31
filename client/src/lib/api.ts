@@ -156,6 +156,14 @@ export interface PublicMemberProfile {
   whatsapp_id: string;
   hometown: string;
   member_status: string;
+  payment_status: string;
+  registered_at: string;
+}
+
+export interface RollingBackupFile {
+  filename: string;
+  size_bytes: number;
+  created_at: string;
 }
 
 export interface MemberUpdateLinkResult {
@@ -224,6 +232,8 @@ export interface EventRsvpItem {
   phone: string;
   note: string;
   status: 'attending' | 'cancelled';
+  checked_in?: boolean;
+  checked_in_at?: string;
   created_at: string;
 }
 
@@ -693,6 +703,12 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ settings }),
     }),
+  getAdminRollingBackups: () =>
+    request<{ backups: RollingBackupFile[] }>('/api/admin/backup/list'),
+  runAdminRollingBackup: () =>
+    request<{ created: boolean; filename: string; backups: RollingBackupFile[] }>('/api/admin/backup/run', {
+      method: 'POST',
+    }),
 
   // Admin Council Terms
   getAdminCouncilTerms: () => request<{ items: CouncilTerm[] }>('/api/admin/council-terms'),
@@ -790,6 +806,22 @@ export const api = {
     request<MemberUpdateLinkResult>(`/api/admin/registrations/${id}/update-link`, {
       method: 'POST',
       body: JSON.stringify(payload || {}),
+    }),
+  batchSendRegistrationUpdateLinks: (payload: {
+    member_status?: string;
+    fee?: string;
+    missing?: string;
+    custom_note?: string;
+  }) =>
+    request<{
+      totalMatched: number;
+      sent: number;
+      failed: number;
+      skippedNoEmail: number;
+      errors: string[];
+    }>('/api/admin/registrations/batch-update-links', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
 
   // Admin Council Portal Access
@@ -990,9 +1022,14 @@ export const api = {
         attendingResponses: number;
         attendingGuests: number;
         cancelledCount: number;
+        checkedInResponses?: number;
+        checkedInGuests?: number;
       };
     }>(`/api/admin/events-notices/${announcementId}/rsvps`),
-  updateAdminRsvp: (id: number, payload: { status?: 'attending' | 'cancelled'; guests?: number; note?: string }) =>
+  updateAdminRsvp: (
+    id: number,
+    payload: { status?: 'attending' | 'cancelled'; guests?: number; note?: string; checked_in?: boolean }
+  ) =>
     request<{ item: EventRsvpItem }>(`/api/admin/rsvps/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),

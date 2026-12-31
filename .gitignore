@@ -9,6 +9,7 @@ media/docs/
 data/*.db
 data/*.db-shm
 data/*.db-wal
+data/backups/
 .env
 .env.*
 !.env.example

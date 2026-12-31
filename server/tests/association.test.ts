@@ -1567,4 +1567,131 @@ describe('Association modules: Council cards, Member Registrations, and Council 
       headers: { Cookie: adminCookie },
     });
   });
+
+  it('supports Digital Member Card QR, Event Door Check-In, Batch Member Reminders, and Rolling SQLite Backups', async () => {
+    // 1. Digital Member Card QR PNG via verified self-update token
+    const mRes = await fetch(`${baseUrl}/api/public/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Card Member', phone: '403-555-7788' }),
+    });
+    assert.equal(mRes.status, 201);
+    const createdMember = (await mRes.json()) as { id: number };
+    const vRes = await fetch(`${baseUrl}/api/public/registrations/verify-self`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Card Member', phone: '4035557788' }),
+    });
+    assert.equal(vRes.status, 200);
+    const verified = (await vRes.json()) as {
+      token: string;
+      member: { payment_status: string; registered_at: string };
+    };
+    assert.equal(verified.member.payment_status, 'pending');
+    assert.ok(verified.member.registered_at.length >= 10);
+
+    const qrRes = await fetch(
+      `${baseUrl}/api/public/registrations/card-qr.png?token=${encodeURIComponent(verified.token)}`
+    );
+    assert.equal(qrRes.status, 200);
+    assert.equal(qrRes.headers.get('content-type'), 'image/png');
+    const qrBuf = Buffer.from(await qrRes.arrayBuffer());
+    assert.ok(qrBuf.length > 200);
+
+    // 2. Batch Member Reminders (with MAIL_PROVIDER=none, reports skippedNoEmail cleanly)
+    const batchRes = await fetch(`${baseUrl}/api/admin/registrations/batch-update-links`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ missing: 'wechat' }),
+    });
+    assert.equal(batchRes.status, 200);
+    const batchData = (await batchRes.json()) as {
+      totalMatched: number;
+      skippedNoEmail: number;
+      sent: number;
+    };
+    assert.ok(batchData.totalMatched >= 1);
+    assert.ok(batchData.skippedNoEmail >= 1);
+
+    await fetch(`${baseUrl}/api/admin/registrations/${createdMember.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookie },
+    });
+
+    // 3. Event Door Check-In on RSVP
+    const evRes = await fetch(`${baseUrl}/api/admin/events-notices`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        category: 'event',
+        audience: 'public',
+        title: 'Check-In Picnic',
+        rsvp_enabled: true,
+        rsvp_capacity: 50,
+      }),
+    });
+    assert.equal(evRes.status, 201);
+    const ev = ((await evRes.json()) as { item: { id: number } }).item;
+
+    const rsvpRes = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/rsvp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Door Guest', guests: 3, wechat_id: 'door_wx' }),
+    });
+    assert.equal(rsvpRes.status, 201);
+    const rsvpId = ((await rsvpRes.json()) as { id: number }).id;
+
+    const checkInRes = await fetch(`${baseUrl}/api/admin/rsvps/${rsvpId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ checked_in: true }),
+    });
+    assert.equal(checkInRes.status, 200);
+    const checked = ((await checkInRes.json()) as { item: { checked_in: boolean; checked_in_at: string } }).item;
+    assert.equal(checked.checked_in, true);
+    assert.ok(checked.checked_in_at.length > 10);
+
+    const listRsvpRes = await fetch(`${baseUrl}/api/admin/events-notices/${ev.id}/rsvps`, {
+      headers: { Cookie: adminCookie },
+    });
+    const listRsvp = (await listRsvpRes.json()) as {
+      summary: { checkedInResponses: number; checkedInGuests: number };
+    };
+    assert.equal(listRsvp.summary.checkedInResponses, 1);
+    assert.equal(listRsvp.summary.checkedInGuests, 3);
+
+    const csvRes = await fetch(`${baseUrl}/api/admin/events-notices/${ev.id}/rsvps/export.csv`, {
+      headers: { Cookie: adminCookie },
+    });
+    const csvText = await csvRes.text();
+    assert.ok(csvText.includes('Checked In'));
+    assert.ok(csvText.includes('Door Guest'));
+
+    await fetch(`${baseUrl}/api/admin/events-notices/${ev.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookie },
+    });
+
+    // 4. Rolling SQLite Backups
+    const runBackupRes = await fetch(`${baseUrl}/api/admin/backup/run`, {
+      method: 'POST',
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(runBackupRes.status, 200);
+    const runBackupData = (await runBackupRes.json()) as {
+      created: boolean;
+      filename: string;
+      backups: Array<{ filename: string; size_bytes: number }>;
+    };
+    assert.equal(runBackupData.created, true);
+    assert.ok(runBackupData.filename.startsWith('hunanweb-auto-'));
+    assert.ok(runBackupData.backups.length >= 1);
+
+    const listBackupRes = await fetch(`${baseUrl}/api/admin/backup/list`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(listBackupRes.status, 200);
+    const listBackupData = (await listBackupRes.json()) as { backups: Array<{ filename: string }> };
+    assert.ok(listBackupData.backups.some((b) => b.filename === runBackupData.filename));
+  });
 });

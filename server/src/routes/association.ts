@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Router, type Request } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import mammoth from 'mammoth';
+import QRCode from 'qrcode';
 import * as XLSX from 'xlsx';
 import {
   COUNCIL_COOKIE_NAME,
@@ -163,6 +164,8 @@ function sanitizePublicMemberProfile(row: Record<string, unknown>) {
     whatsapp_id: String(row.whatsapp_id || ''),
     hometown: String(row.hometown || ''),
     member_status: String(row.member_status || 'pending'),
+    payment_status: String(row.payment_status || 'pending'),
+    registered_at: String(row.registered_at || ''),
   };
 }
 
@@ -755,6 +758,48 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
     });
 
     res.json({ ok: true, member: sanitizePublicMemberProfile(updated) });
+  });
+
+  // Public Digital Membership Card QR PNG (verified via member_update_tokens)
+  router.get('/registrations/card-qr.png', async (req, res) => {
+    const rawToken = String(req.query.token || '').trim();
+    if (!rawToken) {
+      res.status(400).json({ error: 'Missing token.' });
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const row = db
+      .prepare(
+        `SELECT m.*
+         FROM member_update_tokens t
+         JOIN member_registrations m ON m.id = t.member_id
+         WHERE t.token_hash = ? AND t.expires_at > ?`
+      )
+      .get(hashUpdateToken(rawToken), nowIso) as Record<string, unknown> | undefined;
+    if (!row) {
+      res.status(404).json({ error: 'Invalid or expired token.' });
+      return;
+    }
+    const cardPayload = [
+      'HAWC Digital Member Card',
+      `ID: ${row.membership_id || `#${row.id}`}`,
+      `Name: ${row.name}`,
+      `Status: ${row.member_status || 'pending'}`,
+      `Fee: ${row.payment_status || 'pending'}`,
+    ].join('\n');
+    try {
+      const png = await QRCode.toBuffer(cardPayload, {
+        type: 'png',
+        width: 360,
+        margin: 2,
+        color: { dark: '#181715', light: '#FFFFFF' },
+      });
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(png);
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to generate QR code' });
+    }
   });
 
   // Public Contact Us form submission
@@ -1412,6 +1457,112 @@ export function createAdminAssociationRouter(
     });
   });
 
+  // Batch send 1-click profile-update / fee-renewal reminder emails for filtered members
+  router.post('/registrations/batch-update-links', async (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const memberStatus = String(body.member_status || '').trim();
+    const fee = String(body.fee || '').trim();
+    const missing = String(body.missing || '').trim();
+    const customNote = String(body.custom_note || '').trim().slice(0, 500);
+
+    const where: string[] = [];
+    const params: Array<string | number> = [];
+    if (memberStatus && ['registered', 'pending', 'observer'].includes(memberStatus)) {
+      where.push('member_status = ?');
+      params.push(memberStatus);
+    }
+    if (fee && ['pending', 'paid', 'volunteer'].includes(fee)) {
+      where.push('payment_status = ?');
+      params.push(fee);
+    }
+    if (missing === 'any') {
+      where.push("(TRIM(wechat_id) = '' OR TRIM(email) = '' OR TRIM(phone) = '')");
+    } else if (missing === 'wechat') {
+      where.push("TRIM(wechat_id) = ''");
+    } else if (missing === 'email') {
+      where.push("TRIM(email) = ''");
+    } else if (missing === 'phone') {
+      where.push("TRIM(phone) = ''");
+    }
+
+    const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+    const rows = db
+      .prepare(`SELECT * FROM member_registrations ${whereSql} ORDER BY id ASC`)
+      .all(...params) as Array<Record<string, unknown>>;
+
+    const origin = (process.env.PUBLIC_BASE_URL || resolveRequestOrigin(req)).replace(/\/+$/, '');
+    const financeRow = db.prepare("SELECT value FROM site_settings WHERE key = 'finance_email'").get() as
+      | { value: string }
+      | undefined;
+    const financeEmail = financeRow?.value || 'finance@hunan.ca';
+
+    let sent = 0;
+    let failed = 0;
+    let skippedNoEmail = 0;
+    const errors: string[] = [];
+
+    for (const member of rows) {
+      const email = String(member.email || '').trim();
+      if (!email || !email.includes('@')) {
+        skippedNoEmail += 1;
+        continue;
+      }
+      const memberId = Number(member.id);
+      const memberName = String(member.name || 'Member').trim();
+      const { rawToken } = mintMemberUpdateToken(db, memberId, 'admin_link', 14 * 24 * 60 * 60 * 1000);
+      const url = `${origin}/page/members?update_token=${encodeURIComponent(rawToken)}`;
+      const needsFee = String(member.payment_status || '') === 'pending';
+
+      const textLines = [
+        `您好 ${memberName}，请点击以下专属链接核对或更新您在加西湖南同乡会（HAWC）的会员资料（如微信号、电话、邮箱）并查看您的电子会员卡：`,
+        `Hi ${memberName}, please tap your personal link below to update your Western Canada Hunan Association profile and view your Digital Member Card:`,
+        url,
+      ];
+      if (needsFee) {
+        textLines.push(
+          `如您尚未缴纳年度会费（$20/家庭 或 $10/个人），请 E-transfer 至 ${financeEmail} 并备注姓名。`
+        );
+      }
+      if (customNote) {
+        textLines.push('', customNote);
+      }
+
+      try {
+        await sendMailViaConfiguredProvider(db, {
+          to: email,
+          subject: '[HAWC] Update Your Member Profile & Digital Card / 更新会员资料',
+          text: textLines.join('\n'),
+          html: `<p>您好 ${memberName}，请点击下方按钮核对或更新您在加西湖南同乡会（HAWC）的会员资料并查看电子会员卡：</p>
+<p>Hi ${memberName}, please click below to update your Western Canada Hunan Association member profile and view your Digital Member Card:</p>
+<p><a href="${url}" style="display:inline-block;padding:10px 18px;background:#C42026;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Update My Info &amp; View Card / 更新资料</a></p>
+${needsFee ? `<p style="font-size:13px;color:#444;">Annual membership fee ($20/family or $10/person): E-transfer to <strong>${financeEmail}</strong> with your name in the note.</p>` : ''}
+${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
+<p style="font-size:12px;color:#666;">Or copy this link: ${url}</p>`,
+        });
+        sent += 1;
+      } catch (err) {
+        failed += 1;
+        if (errors.length < 5) {
+          errors.push(`${email}: ${err instanceof Error ? err.message : 'Send failed'}`);
+        }
+      }
+    }
+
+    logAudit(db, req, {
+      action: 'registration.batch_update_links',
+      targetType: 'member',
+      targetLabel: `matched=${rows.length}, sent=${sent}, failed=${failed}, noEmail=${skippedNoEmail}`,
+    });
+
+    res.json({
+      totalMatched: rows.length,
+      sent,
+      failed,
+      skippedNoEmail,
+      errors,
+    });
+  });
+
   // --- Council Portal Access Pool ---
   router.get('/council-access', (_req, res) => {
     const items = db
@@ -1994,7 +2145,7 @@ export function createAdminAssociationRouter(
       res.status(400).json({ error: 'Invalid announcement ID' });
       return;
     }
-    const items = db
+    const rawItems = db
       .prepare('SELECT * FROM event_rsvps WHERE announcement_id = ? ORDER BY created_at DESC, id DESC')
       .all(id) as Array<{
       id: number;
@@ -2007,20 +2158,34 @@ export function createAdminAssociationRouter(
       phone: string;
       note: string;
       status: 'attending' | 'cancelled';
+      checked_in?: number;
+      checked_in_at?: string;
       created_at: string;
     }>;
 
     let attendingGuests = 0;
     let attendingResponses = 0;
     let cancelledCount = 0;
-    for (const r of items) {
+    let checkedInResponses = 0;
+    let checkedInGuests = 0;
+    const items = rawItems.map((r) => {
+      const checkedIn = Boolean(r.checked_in);
       if (r.status === 'attending') {
         attendingResponses += 1;
         attendingGuests += Number(r.guests || 1);
+        if (checkedIn) {
+          checkedInResponses += 1;
+          checkedInGuests += Number(r.guests || 1);
+        }
       } else {
         cancelledCount += 1;
       }
-    }
+      return {
+        ...r,
+        checked_in: checkedIn,
+        checked_in_at: r.checked_in_at || '',
+      };
+    });
 
     res.json({
       items,
@@ -2029,6 +2194,8 @@ export function createAdminAssociationRouter(
         attendingResponses,
         attendingGuests,
         cancelledCount,
+        checkedInResponses,
+        checkedInGuests,
       },
     });
   });
@@ -2042,11 +2209,17 @@ export function createAdminAssociationRouter(
     const items = db
       .prepare('SELECT * FROM event_rsvps WHERE announcement_id = ? ORDER BY created_at ASC, id ASC')
       .all(id) as Array<Record<string, unknown>>;
-    const header = ['Name', 'Guests', 'WeChat', 'WhatsApp', 'Email', 'Phone', 'Note', 'Status', 'Submitted At'];
+    const header = [
+      'Name', 'Guests', 'WeChat', 'WhatsApp', 'Email', 'Phone', 'Note', 'Status',
+      'Checked In', 'Checked In At', 'Submitted At',
+    ];
     const lines = [
       header.map(csvCell).join(','),
       ...items.map((r) =>
-        [r.name, r.guests, r.wechat_id, r.whatsapp_id, r.email, r.phone, r.note, r.status, r.created_at]
+        [
+          r.name, r.guests, r.wechat_id, r.whatsapp_id, r.email, r.phone, r.note, r.status,
+          r.checked_in ? 'Yes' : 'No', r.checked_in_at || '', r.created_at,
+        ]
           .map(csvCell)
           .join(',')
       ),
@@ -2069,7 +2242,7 @@ export function createAdminAssociationRouter(
       return;
     }
     const existing = db.prepare('SELECT * FROM event_rsvps WHERE id = ?').get(id) as
-      | { id: number; name: string; status: string; guests: number; note: string }
+      | { id: number; name: string; status: string; guests: number; note: string; checked_in?: number; checked_in_at?: string }
       | undefined;
     if (!existing) {
       res.status(404).json({ error: 'RSVP not found' });
@@ -2084,14 +2257,24 @@ export function createAdminAssociationRouter(
         ? Math.min(20, Math.max(1, Math.round(Number(req.body.guests) || 1)))
         : existing.guests;
     const note = req.body?.note !== undefined ? String(req.body.note).trim().slice(0, 500) : existing.note;
+    let checkedIn = Number(existing.checked_in || 0);
+    let checkedInAt = String(existing.checked_in_at || '');
+    if (req.body?.checked_in !== undefined) {
+      const next = Boolean(req.body.checked_in);
+      checkedIn = next ? 1 : 0;
+      checkedInAt = next ? new Date().toISOString() : '';
+    }
 
-    db.prepare('UPDATE event_rsvps SET status = ?, guests = ?, note = ? WHERE id = ?').run(status, guests, note, id);
+    db.prepare(
+      'UPDATE event_rsvps SET status = ?, guests = ?, note = ?, checked_in = ?, checked_in_at = ? WHERE id = ?'
+    ).run(status, guests, note, checkedIn, checkedInAt, id);
     logAudit(db, req, {
       action: 'rsvp.update',
       targetType: 'rsvp',
-      targetLabel: `${existing.name} (${status}, ${guests} guests)`,
+      targetLabel: `${existing.name} (${status}, ${guests} guests${checkedIn ? ', checked in' : ''})`,
     });
-    res.json({ item: db.prepare('SELECT * FROM event_rsvps WHERE id = ?').get(id) });
+    const updated = db.prepare('SELECT * FROM event_rsvps WHERE id = ?').get(id) as Record<string, unknown>;
+    res.json({ item: { ...updated, checked_in: Boolean(updated.checked_in) } });
   });
 
   router.delete('/rsvps/:id', requireAdminRole, (req, res) => {

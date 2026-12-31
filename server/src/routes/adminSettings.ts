@@ -6,6 +6,7 @@ import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import { requireAdminRole } from '../auth.js';
 import { logAudit } from '../audit.js';
+import { listRollingBackups, runRollingDatabaseBackup } from '../backup.js';
 
 const ALLOWED_SETTING_KEYS = new Set([
   'site_name',
@@ -23,7 +24,7 @@ const ALLOWED_SETTING_KEYS = new Set([
   'finance_email',
 ]);
 
-export function createAdminSettingsRouter(db: DatabaseSync): Router {
+export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string): Router {
   const router = Router();
 
   router.get('/stats', (_req, res) => {
@@ -151,6 +152,28 @@ export function createAdminSettingsRouter(db: DatabaseSync): Router {
     res.on('close', cleanup);
     res.on('finish', cleanup);
     stream.pipe(res);
+  });
+
+  // List automatic rolling backups in ./data/backups/
+  router.get('/backup/list', requireAdminRole, (_req, res) => {
+    const dir = backupsDir || path.join(process.cwd(), 'data', 'backups');
+    res.json({ backups: listRollingBackups(dir) });
+  });
+
+  // Trigger an immediate rolling snapshot (keeps last 7)
+  router.post('/backup/run', requireAdminRole, (req, res) => {
+    const dir = backupsDir || path.join(process.cwd(), 'data', 'backups');
+    try {
+      const result = runRollingDatabaseBackup(db, dir, { force: true, keepCount: 7 });
+      logAudit(db, req, {
+        action: 'backup.rolling',
+        targetType: 'database',
+        targetLabel: result.filename,
+      });
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to create rolling backup' });
+    }
   });
 
   // Admin activity audit log (admin role only)

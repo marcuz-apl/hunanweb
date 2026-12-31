@@ -5,6 +5,7 @@ import { openDatabase } from './db.js';
 import { ensureEditorAccount, ensureSiteMgrAccount } from './auth.js';
 import { seedDatabase } from './seed.js';
 import { createApp } from './app.js';
+import { runRollingDatabaseBackup } from './backup.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..', '..');
@@ -30,7 +31,22 @@ if (!fs.existsSync(dbPath)) {
 const db = openDatabase(dbPath);
 ensureSiteMgrAccount(db);
 ensureEditorAccount(db);
-const app = createApp({ db, mediaDir, clientDistDir, envFilePath: envPath });
+const backupsDir = path.join(path.dirname(path.resolve(dbPath)), 'backups');
+const app = createApp({ db, mediaDir, clientDistDir, envFilePath: envPath, backupsDir });
+
+try {
+  runRollingDatabaseBackup(db, backupsDir);
+} catch (err) {
+  console.warn('Initial rolling DB backup skipped:', err instanceof Error ? err.message : err);
+}
+const backupTimer = setInterval(() => {
+  try {
+    runRollingDatabaseBackup(db, backupsDir);
+  } catch (err) {
+    console.warn('Scheduled rolling DB backup failed:', err instanceof Error ? err.message : err);
+  }
+}, 24 * 60 * 60 * 1000);
+backupTimer.unref();
 
 const server = app.listen(port, host, () => {
   console.log(`Western Canada Hunan Association portal running at http://${host}:${port}`);

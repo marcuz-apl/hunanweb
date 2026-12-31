@@ -157,6 +157,8 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
     attendingResponses: 0,
     attendingGuests: 0,
     cancelledCount: 0,
+    checkedInResponses: 0,
+    checkedInGuests: 0,
   });
   const [rsvpLoading, setRsvpLoading] = useState(false);
 
@@ -294,7 +296,11 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
     try {
       const res = await api.getAdminEventRsvps(item.id);
       setRsvpItems(res.items);
-      setRsvpSummary(res.summary);
+      setRsvpSummary({
+        ...res.summary,
+        checkedInResponses: res.summary.checkedInResponses ?? 0,
+        checkedInGuests: res.summary.checkedInGuests ?? 0,
+      });
     } finally {
       setRsvpLoading(false);
     }
@@ -306,6 +312,13 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
     if (rsvpTarget) {
       await openRsvpModal(rsvpTarget);
       await load();
+    }
+  };
+
+  const toggleRsvpCheckIn = async (r: EventRsvpItem) => {
+    await api.updateAdminRsvp(r.id, { checked_in: !r.checked_in });
+    if (rsvpTarget) {
+      await openRsvpModal(rsvpTarget);
     }
   };
 
@@ -1241,6 +1254,10 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                 <p className="mt-0.5 text-xs text-[#6B655D] tabular-nums">
                   {rsvpSummary.attendingGuests} attending guest{rsvpSummary.attendingGuests === 1 ? '' : 's'} (
                   {rsvpSummary.attendingResponses} response{rsvpSummary.attendingResponses === 1 ? '' : 's'})
+                  {' · '}
+                  <span className="font-semibold text-emerald-700">
+                    {rsvpSummary.checkedInGuests} checked in
+                  </span>
                   {rsvpSummary.cancelledCount > 0 ? ` · ${rsvpSummary.cancelledCount} cancelled` : ''}
                 </p>
               </div>
@@ -1328,6 +1345,19 @@ export function AnnouncementsAdminPage({ isAdmin = true }: { isAdmin?: boolean }
                         </td>
                         <td className="whitespace-nowrap px-4 py-2.5 text-right">
                           <div className="inline-flex items-center gap-1.5">
+                            {r.status === 'attending' && (
+                              <button
+                                type="button"
+                                onClick={() => toggleRsvpCheckIn(r)}
+                                className={`rounded-lg border px-2 py-1 text-[11px] font-semibold cursor-pointer transition-colors ${
+                                  r.checked_in
+                                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                    : 'border-[#DDD7CE] bg-white text-[#3A3733] hover:border-emerald-600 hover:text-emerald-700'
+                                }`}
+                              >
+                                {r.checked_in ? 'Checked In ✓' : 'Check In'}
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => toggleRsvpStatus(r)}

@@ -20,9 +20,10 @@ export interface AppOptions {
   mediaDir: string;
   clientDistDir?: string;
   envFilePath?: string;
+  backupsDir?: string;
 }
 
-export function createApp({ db, mediaDir, clientDistDir, envFilePath }: AppOptions): express.Express {
+export function createApp({ db, mediaDir, clientDistDir, envFilePath, backupsDir }: AppOptions): express.Express {
   const app = express();
   app.set('trust proxy', true);
 
@@ -60,7 +61,12 @@ export function createApp({ db, mediaDir, clientDistDir, envFilePath }: AppOptio
   app.use('/api/admin/posts', authGuard, createAdminPostsRouter(db, mediaDir));
   app.use('/api/admin/media', authGuard, createAdminMediaRouter(db, mediaDir));
   app.use('/api/admin', authGuard, createAdminTaxonomiesRouter(db));
-  app.use('/api/admin', authGuard, createAdminSettingsRouter(db));
+  const resolvedBackupsDir =
+    backupsDir ||
+    (process.env.DB_PATH
+      ? path.join(path.dirname(path.resolve(process.env.DB_PATH)), 'backups')
+      : path.join(path.dirname(path.resolve(mediaDir)), 'data', 'backups'));
+  app.use('/api/admin', authGuard, createAdminSettingsRouter(db, resolvedBackupsDir));
   app.use('/api/admin', authGuard, createAdminAssociationRouter(db, mediaDir, envFilePath));
   app.use('/api/admin', authGuard, createAdminVisitorsRouter(db));
   app.use('/api/admin', authGuard, createAdminPollsRouter(db, mediaDir));
