@@ -200,7 +200,7 @@ export function CouncilAccessAdminPage() {
               type="email"
               value={driveAccount}
               onChange={(e) => setDriveAccount(e.target.value)}
-              placeholder="HunanAsso@gmail.com"
+              placeholder="archive@example.org"
               className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
             />
           </div>

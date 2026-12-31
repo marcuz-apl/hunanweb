@@ -9,6 +9,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { openDatabase } from '../src/db.js';
 import { seedDatabase } from '../src/seed.js';
 import { createApp } from '../src/app.js';
+import { SESSION_COOKIE_NAME } from '../src/auth.js';
 import { generateTotpCode, getCurrentTotpStep } from '../src/totp.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -123,7 +124,7 @@ describe('Express REST API integration', () => {
     });
     assert.equal(loginRes.status, 200);
     const setCookie = loginRes.headers.get('set-cookie') || '';
-    assert.ok(setCookie.includes('hunan_session='));
+    assert.ok(setCookie.includes(`${SESSION_COOKIE_NAME}=`));
     authCookie = setCookie.split(';')[0];
 
     const meRes = await fetch(`${baseUrl}/api/auth/me`, { headers: { Cookie: authCookie } });
@@ -309,7 +310,7 @@ describe('Express REST API integration', () => {
     });
     assert.equal(smLogin.status, 200);
     const smCookie = (smLogin.headers.get('set-cookie') || '').split(';')[0];
-    assert.ok(smCookie.startsWith('hunan_session='));
+    assert.ok(smCookie.startsWith(`${SESSION_COOKIE_NAME}=`));
 
     // 3. admin enrolls TOTP MFA
     const setupRes = await fetch(`${baseUrl}/api/auth/mfa/setup`, {
@@ -360,7 +361,7 @@ describe('Express REST API integration', () => {
       body: JSON.stringify({ challengeToken: step1Data.challengeToken, code: loginTotp }),
     });
     assert.equal(step2.status, 200);
-    assert.ok((step2.headers.get('set-cookie') || '').includes('hunan_session='));
+    assert.ok((step2.headers.get('set-cookie') || '').includes(`${SESSION_COOKIE_NAME}=`));
 
     // 5. Recovery code login succeeds once and decrements remaining count
     const recStep1 = await fetch(`${baseUrl}/api/auth/login`, {
@@ -468,7 +469,7 @@ describe('Express REST API integration', () => {
       body: JSON.stringify({ username: 'admin', password: 'secret-test-password' }),
     });
     assert.equal(afterSelfRevoke.status, 200);
-    assert.ok((afterSelfRevoke.headers.get('set-cookie') || '').includes('hunan_session='));
+    assert.ok((afterSelfRevoke.headers.get('set-cookie') || '').includes(`${SESSION_COOKIE_NAME}=`));
 
     // 10. Only primary admin can create and delete admin-role accounts (and cannot delete itself)
     const smCreateFail = await fetch(`${baseUrl}/api/auth/security/users`, {

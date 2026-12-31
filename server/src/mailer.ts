@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import nodemailer from 'nodemailer';
 import type { DatabaseSync } from 'node:sqlite';
+import { getBrandConfig } from './brand.js';
 
 export type MailProvider = 'none' | 'resend' | 'gmail';
 
@@ -26,8 +27,8 @@ export interface SafeMailSettings {
   gmailPasswordSource: 'admin' | 'env' | 'none';
 }
 
-export const DEFAULT_MAIL_TO = 'info@hunan.ca';
-export const DEFAULT_MAIL_FROM = 'Western Canada Hunan Association <noreply@hunan.ca>';
+export const DEFAULT_MAIL_TO = process.env.MAIL_TO || 'info@example.org';
+export const DEFAULT_MAIL_FROM = process.env.MAIL_FROM || 'Community Portal <noreply@example.org>';
 
 function readSetting(db: DatabaseSync, key: string): string {
   const row = db.prepare('SELECT value FROM site_settings WHERE key = ?').get(key) as
@@ -46,8 +47,16 @@ export function getResolvedMailSettings(db: DatabaseSync): ResolvedMailSettings 
   const dbProvider = readSetting(db, 'mail_provider');
   const provider = normalizeProvider(dbProvider || process.env.MAIL_PROVIDER || 'none');
 
-  const mailTo = readSetting(db, 'mail_to') || (process.env.MAIL_TO || '').trim() || DEFAULT_MAIL_TO;
-  const mailFrom = readSetting(db, 'mail_from') || (process.env.MAIL_FROM || '').trim() || DEFAULT_MAIL_FROM;
+  const brand = getBrandConfig(db);
+  const mailTo =
+    readSetting(db, 'mail_to') ||
+    (process.env.MAIL_TO || '').trim() ||
+    readSetting(db, 'contact_email') ||
+    DEFAULT_MAIL_TO;
+  const fallbackFrom = brand.siteDomain
+    ? `${brand.siteName} <noreply@${brand.siteDomain}>`
+    : DEFAULT_MAIL_FROM;
+  const mailFrom = readSetting(db, 'mail_from') || (process.env.MAIL_FROM || '').trim() || fallbackFrom;
 
   const dbResendKey = readSetting(db, 'mail_resend_api_key');
   const envResendKey = (process.env.RESEND_API_KEY || '').trim();
@@ -256,8 +265,9 @@ export async function sendMailViaConfiguredProvider(
       pass: cfg.gmailAppPassword,
     },
   });
+  const brand = getBrandConfig(db);
   await transporter.sendMail({
-    from: cfg.mailFrom.includes('@') ? cfg.mailFrom : `Western Canada Hunan Association <${cfg.gmailUser}>`,
+    from: cfg.mailFrom.includes('@') ? cfg.mailFrom : `${brand.siteName} <${cfg.gmailUser}>`,
     to: recipient,
     replyTo: opts.replyTo,
     subject: opts.subject,
@@ -271,9 +281,11 @@ export async function forwardContactMessageIfEnabled(
   db: DatabaseSync,
   msg: { id: number; name: string; email: string; subject: string; message: string; createdAt: string }
 ): Promise<void> {
-  const subjectLine = `[HAWC Contact #${msg.id}] ${msg.subject || 'New website inquiry'} — ${msg.name}`;
+  const brand = getBrandConfig(db);
+  const subjectLine = `[${brand.shortName} Contact #${msg.id}] ${msg.subject || 'New website inquiry'} — ${msg.name}`;
+  const siteHost = brand.siteDomain || brand.siteName;
   const text = [
-    `New Contact Us message received on hunan.ca (saved to SQLite #${msg.id})`,
+    `New Contact Us message received on ${siteHost} (saved to SQLite #${msg.id})`,
     '',
     `From: ${msg.name} <${msg.email}>`,
     `Subject: ${msg.subject || '(No Subject)'}`,

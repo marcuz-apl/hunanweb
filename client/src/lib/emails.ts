@@ -3,8 +3,8 @@ export interface SiteEmails {
   financeEmail: string;
 }
 
-export const DEFAULT_CONTACT_EMAIL = 'info@hunan.ca';
-export const DEFAULT_FINANCE_EMAIL = 'finance@hunan.ca';
+export const DEFAULT_CONTACT_EMAIL = 'info@example.org';
+export const DEFAULT_FINANCE_EMAIL = 'finance@example.org';
 
 export function getSiteEmails(settings?: Record<string, string> | null): SiteEmails {
   return {
@@ -16,6 +16,6 @@ export function getSiteEmails(settings?: Record<string, string> | null): SiteEma
 export function applySiteEmails(text: string, emails?: SiteEmails): string {
   if (!text || !emails) return text;
   return text
-    .replace(/info@hunan\.ca/gi, emails.contactEmail)
-    .replace(/finance@hunan\.ca/gi, emails.financeEmail);
+    .replace(/info@(?:hunan\.ca|example\.org)/gi, emails.contactEmail)
+    .replace(/finance@(?:hunan\.ca|example\.org)/gi, emails.financeEmail);
 }

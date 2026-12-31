@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, Film, Pause, Play } from 'lucide-react';
 import { api, type HomeData, type MediaItem, type SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
+import { getClientBrand } from '../lib/brand';
 import { PostCard } from '../components/PostCard';
 import { VideoModal } from '../components/VideoModal';
 import { ContactSection } from '../components/ContactSection';
@@ -33,8 +34,8 @@ const HERO_SLIDES = [
   },
   {
     src: '/media/images/2019/08/the_most_inviting_all_lamb_bbq_ever_in_summer_2019_photo_55.jpg',
-    captionEn: 'Western Canada Summer BBQ',
-    captionZh: '加西夏日郊游烤全羊',
+    captionEn: 'Summer BBQ',
+    captionZh: '夏日郊游烤全羊',
     position: 'object-center',
   },
   {
@@ -92,16 +93,15 @@ export function HomePage({ site }: HomePageProps) {
     };
   }, []);
 
+  const brand = getClientBrand(site?.settings);
   const heroTitle =
     lang === 'zh'
-      ? site?.settings.site_name_zh || '加西湖南同乡会'
-      : site?.settings.hero_title || 'Western Canada Hunan Association';
+      ? brand.siteNameZh
+      : site?.settings.hero_title || brand.siteName;
   const heroSubtitle =
     lang === 'zh'
-      ? site?.settings.hero_subtitle_zh ||
-        '凝聚加西湖南乡亲情谊，记录社区活动、专业讲座、文化传承与美好回忆。'
-      : site?.settings.hero_subtitle ||
-        'Community stories, cultural celebrations, professional seminars, and shared memories in Calgary & Western Canada.';
+      ? site?.settings.hero_subtitle_zh || brand.taglineZh
+      : site?.settings.hero_subtitle || brand.tagline;
 
   const allStories = [
     ...(data?.featured ? [data.featured] : []),

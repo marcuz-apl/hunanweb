@@ -763,7 +763,7 @@ export function RegistrationsAdminPage() {
                     type="text"
                     value={form.hometown}
                     onChange={(e) => setForm({ ...form, hometown: e.target.value })}
-                    placeholder="e.g., Changsha, Hunan"
+                    placeholder="e.g., City / Hometown"
                     className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
                   />
                 </div>

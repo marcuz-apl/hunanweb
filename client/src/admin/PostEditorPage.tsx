@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, ExternalLink, Image as ImageIcon, Layers, Save, Trash2 } from 'lucide-react';
 import { api, postPath, type Taxonomy } from '../lib/api';
+import { getClientBrand } from '../lib/brand';
 import { TipTapEditor } from './TipTapEditor';
 import { MediaPickerModal } from './MediaPickerModal';
 import { getInteractivePageMeta } from './interactivePages';
@@ -42,7 +43,8 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
   const [status, setStatus] = useState<'published' | 'draft' | 'archived'>('published');
   const [publishedLocal, setPublishedLocal] = useState(() => toDateTimeLocal(new Date().toISOString()));
   const [featuredImage, setFeaturedImage] = useState('');
-  const [authorName, setAuthorName] = useState('Western Canada Hunan Association');
+  const [defaultAuthor, setDefaultAuthor] = useState('Editorial Team');
+  const [authorName, setAuthorName] = useState('Editorial Team');
   const [isFeatured, setIsFeatured] = useState(false);
   const [selectedCats, setSelectedCats] = useState<number[]>([]);
   const [selectedTags, setSelectedTags] = useState<number[]>([]);
@@ -59,13 +61,16 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
   const interactivePageMeta = type === 'page' && isEdit ? getInteractivePageMeta(slug) : null;
 
   useEffect(() => {
-    Promise.all([api.getAdminCategories(), api.getAdminTags()])
-      .then(([cRes, tRes]) => {
+    Promise.all([api.getAdminCategories(), api.getAdminTags(), api.getSite()])
+      .then(([cRes, tRes, siteRes]) => {
         setAllCats(cRes.items);
         setAllTags(tRes.items);
+        const da = getClientBrand(siteRes.settings).defaultAuthor;
+        setDefaultAuthor(da);
+        if (!id) setAuthorName(da);
       })
       .catch(() => {});
-  }, []);
+  }, [id]);
 
   useEffect(() => {
     if (!id) return;
@@ -110,7 +115,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
         status,
         published_at: publishedAt,
         featured_image: featuredImage.trim(),
-        author_name: authorName.trim() || 'Western Canada Hunan Association',
+        author_name: authorName.trim() || defaultAuthor,
         is_featured: isFeatured,
         category_ids: selectedCats,
         tag_ids: selectedTags,

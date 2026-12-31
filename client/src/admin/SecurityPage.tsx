@@ -317,7 +317,7 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
   const downloadRecoveryCodes = () => {
     if (!recoveryCodes) return;
     const text = [
-      `Western Canada Hunan Association (HAWC) — Admin MFA Recovery Codes`,
+      `Admin MFA Recovery Codes`,
       `Account: ${user.username}`,
       `Generated: ${new Date().toISOString()}`,
       '',
@@ -330,7 +330,7 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `hawc-${user.username}-mfa-recovery-codes.txt`;
+    a.download = `${user.username}-mfa-recovery-codes.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };

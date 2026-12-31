@@ -7,6 +7,7 @@ import { inferMediaKind, inferMimeType, syncMediaFromDisk } from '../seed.js';
 import { generateVideoPosterAsync } from '../coverGenerator.js';
 import { logAudit } from '../audit.js';
 import type { AuthedRequest } from '../auth.js';
+import { getBrandConfig } from '../brand.js';
 
 const ALLOWED_EXTS = new Set([
   '.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg',
@@ -142,7 +143,13 @@ export function createAdminMediaRouter(db: DatabaseSync, mediaDir: string): Rout
 
       if (kind === 'video') {
         try {
-          const posterUrl = await generateVideoPosterAsync(mediaId, path.resolve(f.path), title, now, mediaDir);
+          const brand = getBrandConfig(db);
+          const signature = `${brand.siteName.toUpperCase()}${brand.siteNameZh ? ` · ${brand.siteNameZh}` : ''}`;
+          const excerpt = `Community Video Archive${brand.siteNameZh ? ` · ${brand.siteNameZh}影像记录` : ''}`;
+          const posterUrl = await generateVideoPosterAsync(mediaId, path.resolve(f.path), title, now, mediaDir, {
+            signature,
+            videoArchiveExcerpt: excerpt,
+          });
           db.prepare('UPDATE media SET poster_path = ? WHERE id = ?').run(posterUrl, mediaId);
         } catch {
           // non-fatal fallback

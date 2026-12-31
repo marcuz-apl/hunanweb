@@ -85,7 +85,7 @@ export function verifyTotpCode(
   return { valid: false, step: 0 };
 }
 
-export function buildOtpAuthUri(username: string, secretBase32: string, issuer = 'HAWC Admin'): string {
+export function buildOtpAuthUri(username: string, secretBase32: string, issuer = 'Portal Admin'): string {
   const label = encodeURIComponent(`${issuer}:${username}`);
   const params = new URLSearchParams({
     secret: secretBase32,

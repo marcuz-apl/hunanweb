@@ -23,6 +23,7 @@ import {
   verifyAndConsumeRecoveryCode,
   verifyTotpCode,
 } from '../totp.js';
+import { getBrandConfig } from '../brand.js';
 import { logAudit } from '../audit.js';
 
 interface FullUserRow {
@@ -284,7 +285,8 @@ export function createAuthRouter(db: DatabaseSync): Router {
 
   router.post('/mfa/setup', authAllowPendingMfa, async (req: AuthedRequest, res) => {
     const secret = generateTotpSecret();
-    const otpauthUri = buildOtpAuthUri(req.user!.username, secret, 'HAWC Admin');
+    const brand = getBrandConfig(db);
+    const otpauthUri = buildOtpAuthUri(req.user!.username, secret, `${brand.shortName} Admin`);
     const qrSvg = await QRCode.toString(otpauthUri, {
       type: 'svg',
       margin: 1,

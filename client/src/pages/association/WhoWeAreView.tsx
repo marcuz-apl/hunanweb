@@ -22,10 +22,10 @@ export function WhoWeAreView({ config }: { config?: Record<string, unknown> | nu
           ))}
         </div>
 
-        {/* Signature H-U-N-A-N Acronym Values Strip */}
+        {/* Signature Acronym Values Strip */}
         <div className="mt-8 border-t border-[#EFEBE4] pt-8">
           <div className="text-xs font-semibold uppercase tracking-wider text-[#7B746B]">
-            {zh ? 'HUNAN 精神内涵' : 'What HUNAN Stands For'}
+            {zh ? '核心价值' : 'Core Values'}
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {cfg.values.map((v, idx) => (

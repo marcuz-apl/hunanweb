@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Building2, ExternalLink, Mail, Scale, Server, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Building2, ExternalLink, Mail, Scale, Server, X } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
+import { getClientBrand } from '../lib/brand';
 
 interface AboutPortalModalProps {
   open: boolean;
@@ -9,12 +10,16 @@ interface AboutPortalModalProps {
   version?: string;
   contactEmail?: string;
   stats?: { posts: number; pages: number; images: number; videos: number };
+  settings?: Record<string, string> | null;
 }
 
-export function AboutPortalModal({ open, onClose, version, contactEmail = 'info@hunan.ca', stats }: AboutPortalModalProps) {
+export function AboutPortalModal({ open, onClose, version, contactEmail, stats, settings }: AboutPortalModalProps) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
+  const brand = getClientBrand(settings);
+  const resolvedEmail = contactEmail || brand.contactEmail;
   const currentYear = new Date().getFullYear();
+  const copyrightRange = brand.establishedYear ? `${brand.establishedYear}–${currentYear}` : `${currentYear}`;
   const appVersion = version || '';
 
   useEffect(() => {
@@ -52,21 +57,23 @@ export function AboutPortalModal({ open, onClose, version, contactEmail = 'info@
           </button>
 
           <div className="flex items-center gap-3 sm:gap-4 pr-7 sm:pr-8">
-            <img
-              src="/hawc_icon.png?v=2"
-              alt="Western Canada Hunan Association"
-              className="h-10 w-10 sm:h-13 sm:w-13 shrink-0 rounded-xl object-cover ring-1 ring-black/10"
-            />
+            {brand.faviconPath && (
+              <img
+                src={brand.faviconPath}
+                alt={brand.siteName}
+                className="h-10 w-10 sm:h-13 sm:w-13 shrink-0 rounded-xl object-cover ring-1 ring-black/10"
+              />
+            )}
             <div className="flex min-w-0 flex-wrap sm:flex-nowrap items-start gap-x-2.5 gap-y-1 sm:gap-3">
               <div className="inline-flex min-w-0 flex-col">
                 <h2
                   id="about-portal-title"
                   className="font-editorial text-[19px] sm:text-[26.5px] leading-tight font-semibold tracking-normal text-[#181715] sm:whitespace-nowrap"
                 >
-                  {zh ? '加西湖南同乡会数字门户' : 'HAWC Community Portal'}
+                  {zh ? `${brand.siteNameZh}数字门户` : `${brand.shortName} Community Portal`}
                 </h2>
                 <p className="mt-0.5 text-[12px] sm:text-[17px] leading-snug font-medium tracking-[0.02em] sm:tracking-[0.024em] text-[#5E5952] sm:whitespace-nowrap">
-                  Western Canada Hunan Association
+                  {brand.siteName}
                 </p>
               </div>
               {appVersion && (
@@ -81,9 +88,7 @@ export function AboutPortalModal({ open, onClose, version, contactEmail = 'info@
         {/* Body */}
         <div className="space-y-4 px-6 py-4">
           <p className="text-sm leading-relaxed text-[#4A4640]">
-            {zh
-              ? '本门户是一个自主托管的双语社区网站与数字档案平台，完整保存自 2017 年以来加西湖南同乡会的社区故事、活动照片、高清视频、培训讲座与理事会治理文档。'
-              : 'A self-hosted bilingual community portal and digital archive preserving stories, cultural celebrations, HD videos, workshops, and society records of the Western Canada Hunan Association since 2017.'}
+            {zh ? brand.portalAboutZh : brand.portalAboutEn}
           </p>
 
           {stats && (
@@ -107,19 +112,10 @@ export function AboutPortalModal({ open, onClose, version, contactEmail = 'info@
             <div className="flex items-center justify-between gap-3 py-2.5">
               <dt className="inline-flex shrink-0 items-center gap-1.5 text-[#6B655D]">
                 <Building2 className="h-3.5 w-3.5 text-[#C42026]" />
-                {zh ? '注册协会' : 'Society'}
+                {zh ? '注册协会' : 'Organization'}
               </dt>
               <dd className="text-right font-medium text-[#181715]">
-                Hunan Association of Western Canada
-              </dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 py-2.5">
-              <dt className="inline-flex shrink-0 items-center gap-1.5 text-[#6B655D]">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#C42026]" />
-                {zh ? '注册编号' : 'Registry'}
-              </dt>
-              <dd className="text-right font-mono text-[11px] font-medium text-[#181715]">
-                Alberta Societies Act · #5021045017
+                {brand.legalName}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3 py-2.5">
@@ -154,8 +150,8 @@ export function AboutPortalModal({ open, onClose, version, contactEmail = 'info@
                 {zh ? '联系邮箱' : 'Contact'}
               </dt>
               <dd className="text-right">
-                <a href={`mailto:${contactEmail}`} className="font-medium text-[#181715] hover:text-[#C42026] hover:underline">
-                  {contactEmail}
+                <a href={`mailto:${resolvedEmail}`} className="font-medium text-[#181715] hover:text-[#C42026] hover:underline">
+                  {resolvedEmail}
                 </a>
               </dd>
             </div>
@@ -165,7 +161,7 @@ export function AboutPortalModal({ open, onClose, version, contactEmail = 'info@
         {/* Footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEBE4] bg-[#FAF8F5] px-6 py-3.5">
           <span className="text-xs text-[#7B746B] tabular-nums">
-            © 2017–{currentYear} {zh ? '加西湖南同乡会' : 'HAWC'}
+            © {copyrightRange} {zh ? brand.siteNameZh : brand.shortName}
           </span>
           <div className="flex items-center gap-2">
             <Link

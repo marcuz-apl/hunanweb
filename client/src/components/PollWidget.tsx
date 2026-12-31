@@ -19,7 +19,7 @@ import {
 import { api, type PollItem } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 
-const VOTER_TOKEN_KEY = 'hawc_poll_voter_token';
+const VOTER_TOKEN_KEY = 'portal_poll_voter_token';
 
 function getOrCreateVoterToken(): string {
   try {
@@ -596,7 +596,7 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
           const pollUrl = `${window.location.origin}/poll/${poll.id}`;
           const titleLine = poll.title_zh && poll.title_zh !== poll.title ? `${poll.title} / ${poll.title_zh}` : poll.title;
           const deadline = poll.expires_at ? `\nDeadline / 截止: ${new Date(poll.expires_at).toLocaleString('en-CA')}` : '';
-          const inviteText = `【加西湖南同乡会投票 · HAWC Community Poll】\n${titleLine}${deadline}\n\nCast your vote / 点击参与投票:\n${pollUrl}`;
+          const inviteText = `【社区投票 · Community Poll】\n${titleLine}${deadline}\n\nCast your vote / 点击参与投票:\n${pollUrl}`;
           return (
             <aside className="flex flex-col items-center justify-center border-t md:border-t-0 md:border-l border-[#EFEBE4] bg-[#FAF8F5]/70 p-5 text-center space-y-3">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#181715]">
@@ -611,7 +611,7 @@ export function PollWidget({ pollId, ballotToken = '', initialPickId = null, emb
               <div className="flex flex-wrap items-center justify-center gap-1.5">
                 <a
                   href={`/api/public/polls/${poll.id}/qr.png?download=1`}
-                  download={`hawc-poll-${poll.id}-qr.png`}
+                  download={`poll-${poll.id}-qr.png`}
                   title={zh ? '手机长按上方二维码也可直接保存到相册' : 'Tip: On iPhone, you can also long-press the QR image above to Add to Photos'}
                   className="inline-flex items-center gap-1 rounded-full border border-[#DDD7CE] bg-white px-2.5 py-1 text-[11px] font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors"
                 >

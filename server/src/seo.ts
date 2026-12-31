@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Request, Response } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
+import { getBrandConfig } from './brand.js';
 
 function escapeHtmlAttr(raw: string): string {
   return String(raw || '')
@@ -38,13 +39,14 @@ function isShareFriendlyImage(urlPath: string): boolean {
   return /\.(jpe?g|png|webp|gif)$/.test(low);
 }
 
-function toAbsoluteUrl(origin: string, maybeRel: string): string {
-  if (!maybeRel) return `${origin}/hawc_banner.png`;
+function toAbsoluteUrl(origin: string, maybeRel: string, fallbackLogo = ''): string {
+  if (!maybeRel) return fallbackLogo ? toAbsoluteUrl(origin, fallbackLogo) : '';
   if (/^https?:\/\//i.test(maybeRel)) return maybeRel;
   return `${origin}${maybeRel.startsWith('/') ? maybeRel : `/${maybeRel}`}`;
 }
 
 interface ResolvedMeta {
+  siteName?: string;
   title: string;
   description: string;
   image: string;
@@ -56,18 +58,14 @@ interface ResolvedMeta {
 function resolvePageMeta(db: DatabaseSync, req: Request): ResolvedMeta {
   const origin = getPublicOrigin(req);
   const reqPath = req.path || '/';
-
-  const settingsRows = db
-    .prepare("SELECT key, value FROM site_settings WHERE key IN ('site_name', 'site_tagline')")
-    .all() as Array<{ key: string; value: string }>;
-  const settings = Object.fromEntries(settingsRows.map((r) => [r.key, r.value]));
-  const siteName = settings.site_name || 'Western Canada Hunan Association';
-  const siteTagline =
-    settings.site_tagline || '加西湖南同乡会 — Community Stories, Cultural Events & Digital Archive';
-  const defaultImg = `${origin}/hawc_banner.png`;
+  const brand = getBrandConfig(db);
+  const siteName = brand.siteName;
+  const siteTagline = brand.tagline;
+  const defaultImg = brand.logoPath ? toAbsoluteUrl(origin, brand.logoPath) : '';
 
   if (reqPath.startsWith('/admin')) {
     return {
+      siteName,
       title: `Admin Studio · ${siteName}`,
       description: siteTagline,
       image: defaultImg,
@@ -217,8 +215,9 @@ function resolvePageMeta(db: DatabaseSync, req: Request): ResolvedMeta {
 
   if (reqPath === '/gallery') {
     return {
+      siteName,
       title: `Community Media Gallery — ${siteName}`,
-      description: 'Curated community photos and HD videos of the Western Canada Hunan Association since 2017.',
+      description: `Curated community photos and HD videos of ${siteName}${brand.establishedYear ? ` since ${brand.establishedYear}` : ''}.`,
       image: defaultImg,
       url: `${origin}/gallery`,
       type: 'website',
@@ -227,6 +226,7 @@ function resolvePageMeta(db: DatabaseSync, req: Request): ResolvedMeta {
 
   if (reqPath === '/posts') {
     return {
+      siteName,
       title: `Stories & Archive — ${siteName}`,
       description: siteTagline,
       image: defaultImg,
@@ -236,7 +236,8 @@ function resolvePageMeta(db: DatabaseSync, req: Request): ResolvedMeta {
   }
 
   return {
-    title: `${siteName} · 加西湖南同乡会`,
+    siteName,
+    title: brand.siteNameZh ? `${siteName} · ${brand.siteNameZh}` : siteName,
     description: siteTagline,
     image: defaultImg,
     url: `${origin}${reqPath === '/' ? '/' : reqPath}`,
@@ -249,12 +250,13 @@ export function injectMetaIntoHtml(html: string, meta: ResolvedMeta): string {
   const safeDesc = escapeHtmlAttr(meta.description);
   const safeImg = escapeHtmlAttr(meta.image);
   const safeUrl = escapeHtmlAttr(meta.url);
+  const safeSiteName = escapeHtmlAttr(meta.siteName || 'Community Association Portal');
 
   const ogTags = [
     `<meta name="description" content="${safeDesc}" />`,
     meta.noindex ? `<meta name="robots" content="noindex, nofollow" />` : '',
     `<meta property="og:type" content="${meta.type}" />`,
-    `<meta property="og:site_name" content="Western Canada Hunan Association" />`,
+    `<meta property="og:site_name" content="${safeSiteName}" />`,
     `<meta property="og:title" content="${safeTitle}" />`,
     `<meta property="og:description" content="${safeDesc}" />`,
     `<meta property="og:url" content="${safeUrl}" />`,

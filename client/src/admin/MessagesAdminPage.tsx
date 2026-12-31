@@ -51,7 +51,7 @@ export function MessagesAdminPage() {
   const [mailCfg, setMailCfg] = useState<MailBackupSettings | null>(null);
   const [mailOpen, setMailOpen] = useState(true);
   const [provider, setProvider] = useState<MailProvider>('none');
-  const [mailTo, setMailTo] = useState('info@hunan.ca');
+  const [mailTo, setMailTo] = useState('info@example.org');
   const [mailFrom, setMailFrom] = useState('');
   const [resendKeyInput, setResendKeyInput] = useState('');
   const [gmailUser, setGmailUser] = useState('');
@@ -202,7 +202,7 @@ export function MessagesAdminPage() {
             <p className="text-xs leading-relaxed text-[#5E5952]">
               Every Contact Us submission is stored in local SQLite as the primary inbox below. You can optionally
               enable <strong>Resend</strong> or <strong>Google App Mail</strong> as a backup copy forwarded to{' '}
-              <strong>{mailTo || 'info@hunan.ca'}</strong> — saving here automatically syncs both SQLite and your gitignored project
+              <strong>{mailTo || 'info@example.org'}</strong> — saving here automatically syncs both SQLite and your gitignored project
               root <code className="rounded bg-[#EFECE6] px-1.5 py-0.5">.env</code> file.
             </p>
 
@@ -253,7 +253,7 @@ export function MessagesAdminPage() {
                     required
                     value={mailTo}
                     onChange={(e) => setMailTo(e.target.value)}
-                    placeholder="info@hunan.ca"
+                    placeholder="info@example.org"
                     className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
                   />
                 </div>
@@ -263,7 +263,7 @@ export function MessagesAdminPage() {
                     type="text"
                     value={mailFrom}
                     onChange={(e) => setMailFrom(e.target.value)}
-                    placeholder="Western Canada Hunan Association <noreply@hunan.ca>"
+                    placeholder="Community Portal <noreply@example.org>"
                     className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
                   />
                 </div>
@@ -300,7 +300,7 @@ export function MessagesAdminPage() {
                         type="email"
                         value={gmailUser}
                         onChange={(e) => setGmailUser(e.target.value)}
-                        placeholder="HunanAsso@gmail.com"
+                        placeholder="portal@gmail.com"
                         className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
                       />
                     </div>
@@ -410,7 +410,7 @@ export function MessagesAdminPage() {
 
                 <div className="flex flex-wrap items-center gap-2">
                   <a
-                    href={`mailto:${item.email}?subject=${encodeURIComponent(`Re: ${item.subject || 'Western Canada Hunan Association'}`)}`}
+                    href={`mailto:${item.email}?subject=${encodeURIComponent(`Re: ${item.subject || 'Portal Inquiry'}`)}`}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026]"
                   >
                     <Mail className="h-3.5 w-3.5" />

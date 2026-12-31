@@ -11,6 +11,7 @@ import {
 import { sanitizeRichHtml } from '../sanitize.js';
 import { generateAutoCoverAsync } from '../coverGenerator.js';
 import { logAudit } from '../audit.js';
+import { getBrandConfig } from '../brand.js';
 
 interface AdminPostPayload {
   type?: 'post' | 'page';
@@ -277,7 +278,7 @@ export function createAdminPostsRouter(db: DatabaseSync, mediaDir?: string): Rou
     const readingMinutes = estimateReadingMinutes(plainText);
     const now = new Date().toISOString();
     const publishedAt = String(body.published_at || '').trim() || now;
-    const authorName = String(body.author_name || '').trim() || 'Western Canada Hunan Association';
+    const authorName = String(body.author_name || '').trim() || getBrandConfig(db).defaultAuthor;
     const isFeatured = body.is_featured ? 1 : 0;
 
     let newId = 0;

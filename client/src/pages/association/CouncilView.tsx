@@ -22,12 +22,12 @@ export function CouncilView() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
-              {zh ? '加西湖南同乡会理事会名录' : 'Council Directory'}
+              {zh ? '理事会名录' : 'Council Directory'}
             </h1>
             <p className="mt-2 text-sm sm:text-base text-[#5E5952]">
               {zh
-                ? '感谢历届理事会成员的无私奉献，服务加西地区湖南乡亲与多元社区。'
-                : 'Honoring the elected Council officers and directors serving the Western Canada Hunan Association community since 2017.'}
+                ? '感谢历届理事会成员的无私奉献，服务并凝聚社区成员。'
+                : 'Honoring the elected Council officers and directors serving our community.'}
             </p>
           </div>
           <div className="inline-flex items-center gap-2 rounded-full bg-[#FAF8F5] px-4 py-2 text-xs font-medium text-[#5E5952] ring-1 ring-[#E6E1D9] tabular-nums">

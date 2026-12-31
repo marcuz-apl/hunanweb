@@ -3,6 +3,7 @@ import { Router, type Request } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import { requireAdminRole } from '../auth.js';
 import { logAudit } from '../audit.js';
+import { getBrandConfig } from '../brand.js';
 
 interface GeoInfo {
   country: string;
@@ -476,8 +477,9 @@ export function createAdminVisitorsRouter(db: DatabaseSync): Router {
       targetLabel: `${rows.length} record${rows.length === 1 ? '' : 's'}`,
     });
     const dateStamp = new Date().toISOString().slice(0, 10);
+    const filePrefix = getBrandConfig(db).filePrefix;
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="hunanweb-visitor-log-${dateStamp}.csv"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${filePrefix}-visitor-log-${dateStamp}.csv"`);
     res.send('\uFEFF' + lines.join('\r\n'));
   });
 

@@ -30,102 +30,16 @@ import {
 } from '../../lib/api';
 import { DocumentPreviewModal } from '../../components/DocumentPreviewModal';
 import { useI18n } from '../../lib/i18n';
+import {
+  WCHA_ANNUAL_RETURNS as ANNUAL_RETURNS,
+  WCHA_REGISTRATION_DOCS as REGISTRATION_DOCS,
+  WCHA_TEAM_ROSTER_REL_PATH as TEAM_ROSTER_REL_PATH,
+} from '../../lib/wchaPresets';
 
 interface CouncilPortalViewProps {
   access: CouncilPortalStatus;
   onAccessChanged: () => void;
 }
-
-const REGISTRATION_DOCS = [
-  {
-    title: 'Certificate of Incorporation',
-    date: '2017-11-24',
-    relPath: '1_Reg-n-Annual-Return/1_Registration_Nov2017/11_HAWC_Certificate of Incorporation_2017.11.24.pdf',
-  },
-  {
-    title: 'Notice of Address',
-    date: '2017-11-24',
-    relPath: '1_Reg-n-Annual-Return/1_Registration_Nov2017/12_HAWC_Notice of Address_2017.11.24.pdf',
-  },
-  {
-    title: 'Application Form',
-    date: '2017-11-24',
-    relPath: '1_Reg-n-Annual-Return/1_Registration_Nov2017/13_HAWC_Application Form_2017.11.24.pdf',
-  },
-  {
-    title: 'NAICS Alberta Reservation Report',
-    date: '2017-11-24',
-    relPath: '1_Reg-n-Annual-Return/1_Registration_Nov2017/14_HAWC_NAICS Alberta Reservation Report_2017.11.24.pdf',
-  },
-  {
-    title: 'Association Bylaws',
-    date: '2017-11-24',
-    relPath: '1_Reg-n-Annual-Return/1_Registration_Nov2017/15_HAWC_Bylaws_2017.11.24.pdf',
-  },
-  {
-    title: 'Corporate Non-Profit Search',
-    date: '2018-03-09',
-    relPath: '1_Reg-n-Annual-Return/1_Registration_Nov2017/16_HAWC_Corporation Non-profit Search_2018.03.09.pdf',
-  },
-];
-
-const TEAM_ROSTER_REL_PATH = '0_Admin/HAWC Team Roster & Schedule 2020-2025.xlsx';
-
-const ANNUAL_RETURNS: Array<{
-  year: string;
-  label: string;
-  note?: string;
-  relPath?: string;
-  localFolder?: string;
-}> = [
-  {
-    year: '2018',
-    label: 'Society Annual Return — 30 Nov 2018',
-    relPath: '1_Reg-n-Annual-Return/3_Society_Annual_Return_Filed/HAWC_Society_Annual_Return_2018.11.30.pdf',
-  },
-  {
-    year: '2019',
-    label: 'Society Annual Return — 30 Nov 2019',
-    note: 'Signed & scanned filing copy (browser-ready PDF)',
-    relPath: '1_Reg-n-Annual-Return/4 Society Revival (Completed 2022.7.8)/2022.6.15 Submitted/HAWC_Society_Annual_Return_2019.11.30.pdf',
-  },
-  {
-    year: '2020',
-    label: 'Society Annual Return — 30 Nov 2020',
-    note: 'Signed & scanned filing copy (browser-ready PDF)',
-    relPath: '1_Reg-n-Annual-Return/4 Society Revival (Completed 2022.7.8)/2022.6.15 Submitted/HAWC_Society_Annual_Return_2020.11.30.pdf',
-  },
-  {
-    year: '2021',
-    label: 'Society Annual Return — 30 Nov 2021',
-    note: 'Mailed & emailed to Service Alberta (2022-01-03)',
-    relPath: '1_Reg-n-Annual-Return/3_Society_Annual_Return_Filed/HAWC_Society_Annual_Return_2021.11.30.pdf',
-  },
-  {
-    year: '2022',
-    label: 'Society Annual Return — Resubmission (3 May 2022)',
-    note: 'Resubmitted 3 years of returns lost by Canada Post',
-    localFolder: '1_Reg-n-Annual-Return/4 Society Revival (Completed 2022.7.8)/2022.5.3 Society-Annual-Return-Resubmitted',
-  },
-  {
-    year: '2022',
-    label: 'Society Revival Completed (8 July 2022)',
-    note: 'All previous Annual Returns validated',
-    localFolder: '1_Reg-n-Annual-Return/4 Society Revival (Completed 2022.7.8)/2022.7.8 Certificate of Revival',
-  },
-  {
-    year: '2022',
-    label: 'Society Annual Return — 30 Nov 2022',
-    note: 'Preparation & filing records archived locally',
-    localFolder: '1_Reg-n-Annual-Return/2_Society_Annual_Return_Prep/Year End 2022',
-  },
-  {
-    year: '2023',
-    label: 'Society Annual Return — 30 Nov 2023',
-    note: 'Preparation & filing records archived locally',
-    localFolder: '1_Reg-n-Annual-Return/2_Society_Annual_Return_Prep/Year End 2023',
-  },
-];
 
 function countFiles(nodes: CouncilDriveNode[]): number {
   let total = 0;
@@ -277,8 +191,8 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[#5E5952]">
             {zh
-              ? '本页面仅供加西湖南同乡会理事会成员查阅内部注册文件与年报。请输入管理员已授权的理事邮箱进入。'
-              : 'This workspace is restricted to authorized HAWC Council Committee members. Enter your authorized Council email address to unlock internal filings and documents.'}
+              ? '本页面仅供理事会成员查阅内部注册文件与年报。请输入管理员已授权的理事邮箱进入。'
+              : 'This workspace is restricted to authorized Council Committee members. Enter your authorized Council email address to unlock internal filings and documents.'}
           </p>
         </div>
 
@@ -358,8 +272,8 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
             </h1>
             <p className="mt-2 text-sm text-[#5E5952]">
               {zh
-                ? '仅供加西湖南同乡会理事会成员内部查阅与使用。所有历史注册文件、年报、会议纪要及财务文档均已归档至本地安全目录。'
-                : 'Confidential workspace for HAWC Council Committee members only. All society filings, annual returns, meeting minutes, and financial archives are hosted locally under protected access.'}
+                ? '仅供理事会成员内部查阅与使用。所有历史注册文件、年报、会议纪要及财务文档均已归档至本地安全目录。'
+                : 'Confidential workspace for Council Committee members only. All society filings, annual returns, meeting minutes, and financial archives are hosted locally under protected access.'}
             </p>
           </div>
 
@@ -398,7 +312,7 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
             className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
-            HAWC Team Roster &amp; Schedule 2020-2025.xlsx
+            {TEAM_ROSTER_REL_PATH.split('/').pop()}
           </button>
         </section>
 

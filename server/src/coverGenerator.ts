@@ -12,6 +12,7 @@ export interface AutoCoverInput {
   contentHtml: string;
   publishedAt: string;
   categoryLabel?: string;
+  brandSignature?: string;
 }
 
 const YT_PATTERNS = [
@@ -216,6 +217,7 @@ export function buildEditorialCoverSvg(input: AutoCoverInput): string {
     )
     .join('\n    ');
 
+  const signature = escapeXml(input.brandSignature || 'COMMUNITY ASSOCIATION PORTAL');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
   <defs>
@@ -261,7 +263,7 @@ export function buildEditorialCoverSvg(input: AutoCoverInput): string {
 
   <!-- Bottom Association Signature -->
   <line x1="92" y1="652" x2="1108" y2="652" stroke="${palettes.border}" stroke-width="1.5" />
-  <text x="92" y="690" font-family="'Inter', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="19" font-weight="600" fill="${palettes.muted}" letter-spacing="1.4">WESTERN CANADA HUNAN ASSOCIATION · 加西湖南同乡会</text>
+  <text x="92" y="690" font-family="'Inter', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="19" font-weight="600" fill="${palettes.muted}" letter-spacing="1.4">${signature}</text>
 </svg>
 `;
 }
@@ -333,7 +335,8 @@ export async function generateVideoPosterAsync(
   absVideoPath: string,
   title: string,
   uploadedAt: string,
-  mediaDir: string
+  mediaDir: string,
+  brand?: { signature?: string; videoArchiveExcerpt?: string }
 ): Promise<string> {
   // Save poster right beside the uploaded video as <stem>.poster.jpg (matching media/video/YYYY/MM/ convention)
   const resolvedMedia = path.resolve(mediaDir);
@@ -364,10 +367,11 @@ export async function generateVideoPosterAsync(
   const svg = buildEditorialCoverSvg({
     postId: mediaId,
     title,
-    excerpt: 'Community Video Archive · 加西湖南同乡会影像记录',
+    excerpt: brand?.videoArchiveExcerpt || 'Community Video Archive',
     contentHtml: '',
     publishedAt: uploadedAt,
     categoryLabel: 'VIDEO ARCHIVE',
+    brandSignature: brand?.signature,
   });
   fs.writeFileSync(svgDest, svg, 'utf-8');
   return toPublicUrl(svgDest);

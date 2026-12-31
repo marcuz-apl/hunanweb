@@ -6,8 +6,8 @@ import { useI18n } from '../lib/i18n';
 import { VenueMapLink } from './VenueMapLink';
 import { buildMapLinks } from '../lib/maps';
 
-const SEEN_KEY = 'hunanweb_seen_announcement_ids';
-const DISMISSED_BANNER_KEY = 'hunanweb_dismissed_banner_ids';
+const SEEN_KEY = 'portal_seen_announcement_ids';
+const DISMISSED_BANNER_KEY = 'portal_dismissed_banner_ids';
 
 export const CATEGORY_COLOR_BADGE_MAP: Record<AnnouncementCategoryColor, string> = {
   crimson: 'bg-[#FDF2F2] text-[#B41E24] ring-1 ring-[#F3D2D2]',

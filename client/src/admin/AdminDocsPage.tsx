@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { api, type AuthUser } from '../lib/api';
 import { getSiteEmails } from '../lib/emails';
+import { getClientBrand } from '../lib/brand';
 
 function CopyCommand({ command, label }: { command: string; label?: string }) {
   const [copied, setCopied] = useState(false);
@@ -70,6 +71,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
   }, []);
 
   const { contactEmail, financeEmail } = getSiteEmails(siteSettings);
+  const brand = getClientBrand(siteSettings);
 
   return (
     <div className="space-y-7">
@@ -373,7 +375,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
               <strong>Parallel (Local + Drive)</strong>, and <strong>Google Drive Only</strong>.
             </p>
             <p>
-              Backup Google Drive owner: <strong className="text-[#181715]">HunanAsso@gmail.com</strong>. All{' '}
+              Backup Google Drive owner: configured in <strong>Council Access</strong>. All{' '}
               <code>/media/docs/*</code> files are strictly auth-gated and excluded from Git.
             </p>
           </div>
@@ -483,11 +485,11 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             <tbody className="divide-y divide-[#F0ECE5]">
               {[
                 ['HOST / PORT', '127.0.0.1 / 6010', 'Server bind address and HTTP listening port'],
-                ['DB_PATH', './data/hunanweb.db', 'Optional custom SQLite database file path'],
+                ['DB_PATH', './data/portal.db (or legacy DB)', 'Optional custom SQLite database file path'],
                 ['ADMIN_PASSWORD / SITEMGR_PASSWORD / EDITOR_PASSWORD', '(fresh seed only)', 'Bootstrap passwords when initializing a brand-new database'],
                 ['MAIL_PROVIDER', 'none | resend | gmail', 'Contact Us backup forwarding mode (none = SQLite inbox only)'],
                 ['MAIL_TO', contactEmail, 'Destination email for forwarded Contact Us backup copies (synced from Site Settings / Messages)'],
-                ['MAIL_FROM', 'Western Canada Hunan Association <noreply@hunan.ca>', 'Sender header shown on forwarded backup emails'],
+                ['MAIL_FROM', `${brand.siteName} <noreply@${brand.siteDomain || 'example.org'}>`, 'Sender header shown on forwarded backup emails'],
                 ['RESEND_API_KEY', '(secret, auto-synced)', 'Resend API key when MAIL_PROVIDER=resend'],
                 ['GMAIL_USER / GMAIL_APP_PASSWORD', '(16-char App Password)', 'Google account & App Password when MAIL_PROVIDER=gmail'],
               ].map(([key, def, desc]) => (
@@ -518,13 +520,11 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
         </div>
         <dl className="divide-y divide-[#F0ECE5] text-xs">
           {[
-            ['Legal Society Name', 'HUNAN ASSOCIATION OF WESTERN CANADA'],
-            ['Alberta Corporate Access #', '5021045017'],
-            ['Incorporation Date', 'November 24, 2017 (Alberta Societies Act)'],
-            ['Annual Return Due', 'After Nov 30 yearly (Service Alberta Form REG3185)'],
+            ['Legal Organization Name', brand.legalName],
+            ['Short Code / Acronym', brand.shortName],
+            ['Primary Domain', brand.siteDomain || '(configured in Site Settings)'],
             ['General & Contact Email', contactEmail],
             ['Finance & E-Transfer Email', financeEmail],
-            ['Google Drive Backup Owner', 'HunanAsso@gmail.com'],
           ].map(([k, v]) => (
             <div key={k} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
               <dt className="text-[#6B655D]">{k}</dt>
@@ -549,9 +549,8 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             Private Repository &amp; Host Backups
           </div>
           <p className="mt-1.5">
-            <code>legacy_wp/</code> is archived in the <strong>private</strong> GitHub repo, while live runtime data is
-            gitignored. Always back up host-only paths regularly (or use{' '}
-            <strong>Site Settings → Database Backup</strong>): <code>data/hunanweb.db</code>, <code>.env</code>,{' '}
+            Live runtime data is gitignored. Always back up host-only paths regularly (or use{' '}
+            <strong>Site Settings → Database Backup</strong>): <code>data/</code> (<code>*.db</code>), <code>.env</code>,{' '}
             <code>media/images/</code>, <code>media/docs/</code>, and <code>media/video/</code>.
           </p>
         </div>
@@ -574,14 +573,14 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
               <code>/api/public/site</code>.
             </p>
             <CopyCommand label="Build image & start container in background:" command="docker compose up -d --build" />
-            <CopyCommand label="Tail live container logs:" command="docker compose logs -f hunanweb" />
+            <CopyCommand label="Tail live container logs:" command="docker compose logs -f" />
             <CopyCommand
               label="Emergency admin password reset inside Docker:"
-              command="docker compose exec hunanweb node server/dist/resetPassword.js YourNewPassword123!"
+              command="docker compose exec app node server/dist/resetPassword.js YourNewPassword123!"
             />
             <CopyCommand
               label="Emergency admin 2FA revoke inside Docker:"
-              command="docker compose exec hunanweb node server/dist/resetMfa.js"
+              command="docker compose exec app node server/dist/resetMfa.js"
             />
           </div>
         </div>
@@ -591,11 +590,11 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             Database Backup &amp; Emergency Restore (When Portal / Admin Panel Is Unreachable)
           </div>
           <p className="text-xs leading-relaxed text-[#5E5952]">
-            Automatic rolling snapshots (<code>hunanweb-auto-*.db</code>, last 7 kept) are saved in{' '}
+            Automatic rolling snapshots (<code>{brand.filePrefix}-auto-*.db</code>, last 7 kept) are saved in{' '}
             <code>./data/backups/</code> according to your <strong>Auto-Backup Frequency</strong> in{' '}
             <strong>Site Settings</strong> (<code>off</code>, <code>6h</code>, <code>12h</code>, <code>daily</code>,{' '}
-            <code>weekly</code>), and manual snapshots can be downloaded anytime as <code>hunanweb-backup-*.db</code>.
-            If <code>data/hunanweb.db</code> ever becomes corrupted, restore offline while the server is stopped:
+            <code>weekly</code>), and manual snapshots can be downloaded anytime as <code>{brand.filePrefix}-backup-*.db</code>.
+            If your SQLite database file ever becomes corrupted, restore offline while the server is stopped:
           </p>
           <div className="grid gap-4 lg:grid-cols-2 text-xs text-[#4A4640]">
             <div className="space-y-1.5">
@@ -606,8 +605,8 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
                 </li>
                 <li>
                   Rename/back up the broken file, copy your chosen <code>.db</code> snapshot from{' '}
-                  <code>./data/backups/</code> (or your downloaded backup) to <code>./data/hunanweb.db</code>, and
-                  delete any stale <code>./data/hunanweb.db-wal</code> and <code>./data/hunanweb.db-shm</code> files.
+                  <code>./data/backups/</code> (or your downloaded backup) to your active <code>DB_PATH</code>, and
+                  delete any stale <code>-wal</code> and <code>-shm</code> sidecar files.
                 </li>
                 <li>
                   Start the container: <code>docker compose up -d</code>.
@@ -619,8 +618,8 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
               <ol className="list-decimal pl-4 space-y-1">
                 <li>Stop the running Node.js server (<code>npm start</code> / <code>npm run dev</code>).</li>
                 <li>
-                  Replace <code>data/hunanweb.db</code> with your chosen <code>.db</code> backup and delete any{' '}
-                  <code>data/hunanweb.db-wal</code> / <code>data/hunanweb.db-shm</code> files.
+                  Replace your active <code>.db</code> file with your chosen <code>.db</code> backup and delete any{' '}
+                  <code>-wal</code> / <code>-shm</code> sidecar files.
                 </li>
                 <li>Start the server again (<code>npm start</code>).</li>
               </ol>

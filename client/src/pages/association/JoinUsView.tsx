@@ -27,7 +27,7 @@ export function JoinUsView({
     })),
   };
   const paymentOptions = cfg.paymentOptions;
-  const financeEmail = emails?.financeEmail || 'finance@hunan.ca';
+  const financeEmail = emails?.financeEmail || 'finance@example.org';
   const defaultPayment = paymentOptions[0]?.value || `E-transfer to ${financeEmail}`;
 
   const [form, setForm] = useState({
@@ -185,14 +185,16 @@ export function JoinUsView({
 
   return (
     <div className="space-y-8">
-      {/* Header Banner from Original Google Registration Form */}
+      {/* Header Banner */}
       <section className="overflow-hidden rounded-2xl border border-[#E6E1D9] bg-[#181715]">
-        <div className="relative h-52 sm:h-64 w-full">
-          <img
-            src={cfg.bannerImage || '/hawc_join_banner.jpg'}
-            alt="Western Canada Hunan Association Registration Banner"
-            className="h-full w-full object-cover"
-          />
+        <div className="relative h-52 sm:h-64 w-full bg-gradient-to-br from-[#2B2623] via-[#1E1B18] to-[#141312]">
+          {cfg.bannerImage && (
+            <img
+              src={cfg.bannerImage}
+              alt={zh ? cfg.heroTitleZh : cfg.heroTitleEn}
+              className="h-full w-full object-cover"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#141312]/90 via-[#141312]/45 to-[#141312]/15" />
           <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9 text-white">
             <h1 className="font-editorial text-3xl font-semibold sm:text-4xl">
@@ -301,14 +303,9 @@ export function JoinUsView({
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="space-y-3">
                     <div className="flex items-center gap-2.5">
-                      <img
-                        src="/hawc_icon.png?v=2"
-                        alt="HAWC"
-                        className="h-9 w-9 rounded-lg bg-white/10 object-contain p-0.5 ring-1 ring-white/25"
-                      />
                       <div>
                         <div className="text-[11px] font-semibold uppercase tracking-widest text-white/80">
-                          {zh ? '加西湖南同乡会 · 电子会员卡' : 'Western Canada Hunan Association · Digital Card'}
+                          {zh ? '电子会员卡' : 'Digital Member Card'}
                         </div>
                         <div className="font-editorial text-xl font-semibold leading-tight">
                           {loadedProfile.name}
@@ -354,7 +351,7 @@ export function JoinUsView({
                       />
                       <a
                         href={`/api/public/registrations/card-qr.png?token=${encodeURIComponent(updateToken)}`}
-                        download={`hawc-member-${loadedProfile.membership_id || loadedProfile.id}.png`}
+                        download={`member-${loadedProfile.membership_id || loadedProfile.id}.png`}
                         className="text-[11px] font-semibold text-[#C42026] hover:underline"
                       >
                         {zh ? '保存二维码' : 'Save Card QR'}
@@ -615,7 +612,7 @@ export function JoinUsView({
           <div className="py-10 text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
             <h3 className="mt-4 font-editorial text-2xl font-semibold text-[#181715]">
-              {zh ? '欢迎加入加西湖南同乡会！' : 'Welcome to the Western Canada Hunan Association!'}
+              {zh ? '欢迎加入！登记已完成' : 'Welcome! Registration Complete'}
             </h3>
             <p className="mx-auto mt-2 max-w-lg text-sm text-[#5E5952]">
               {zh
@@ -739,7 +736,7 @@ export function JoinUsView({
                   type="text"
                   value={form.hometown}
                   onChange={(e) => update('hometown', e.target.value)}
-                  placeholder={zh ? '例如：湖南长沙' : 'e.g., Changsha, Hunan, China'}
+                  placeholder={zh ? '例如：城市、省份' : 'e.g., City, Province / State'}
                   className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:border-[#C42026] focus:bg-white focus:outline-none"
                 />
               </div>

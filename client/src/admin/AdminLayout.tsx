@@ -23,6 +23,7 @@ import {
 import { api, type AuthUser, type SiteData } from '../lib/api';
 import { AboutPortalModal } from '../components/AboutPortalModal';
 import { getSiteEmails } from '../lib/emails';
+import { getClientBrand } from '../lib/brand';
 
 interface AdminLayoutProps {
   user: AuthUser;
@@ -73,15 +74,17 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
         .catch(() => {});
     };
     loadSiteMeta();
-    window.addEventListener('hunanweb:site-updated', loadSiteMeta);
-    return () => window.removeEventListener('hunanweb:site-updated', loadSiteMeta);
+    window.addEventListener('portal:site-updated', loadSiteMeta);
+    return () => window.removeEventListener('portal:site-updated', loadSiteMeta);
   }, []);
 
   useEffect(() => {
     const onExpired = () => setSessionExpired(true);
-    window.addEventListener('hunanweb:session-expired', onExpired);
-    return () => window.removeEventListener('hunanweb:session-expired', onExpired);
+    window.addEventListener('portal:session-expired', onExpired);
+    return () => window.removeEventListener('portal:session-expired', onExpired);
   }, []);
+
+  const brand = getClientBrand(siteMeta?.settings);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm font-medium leading-snug transition-colors ${
@@ -96,21 +99,21 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
         {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:sticky lg:top-0 lg:self-start lg:h-[calc(100vh-41px)] lg:overflow-y-auto w-64 shrink-0 flex-col border-r border-[#E5E0D8] bg-white">
         <div className="flex flex-col gap-1 border-b border-[#EFEBE4] px-3.5 py-2.5">
-          <img
-            src={
-              !siteMeta?.settings.logo_path || siteMeta.settings.logo_path === '/hawc_banner.png'
-                ? '/hawc_banner.png?v=2'
-                : siteMeta.settings.logo_path
-            }
-            alt="Western Canada Hunan Association"
-            className="h-10 w-auto self-start rounded-md object-contain ring-1 ring-black/10"
-          />
+          {brand.logoPath ? (
+            <img
+              src={brand.logoPath}
+              alt={brand.siteName}
+              className="h-10 w-auto self-start rounded-md object-contain ring-1 ring-black/10"
+            />
+          ) : (
+            <span className="font-editorial text-sm font-semibold text-[#181715] truncate">{brand.siteName}</span>
+          )}
           <div className="text-[11px] font-medium text-[#7B746B] truncate">
             {isAdminRole
-              ? 'HAWC CMS Studio - Admin Panel'
+              ? `${brand.cmsTitle} - Admin Panel`
               : isEventMgr
-                ? 'HAWC CMS Studio - Event Manager'
-                : 'HAWC CMS Studio - Editor Panel'}
+                ? `${brand.cmsTitle} - Event Manager`
+                : `${brand.cmsTitle} - Editor Panel`}
           </div>
         </div>
 
@@ -157,7 +160,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
           <div className="fixed inset-0 bg-black/40" onClick={() => setSidebarOpen(false)} />
           <div className="relative flex w-64 flex-col bg-white shadow-xl">
             <div className="flex h-14 items-center justify-between border-b border-[#EFEBE4] px-4">
-              <span className="font-semibold text-sm">HunanWeb CMS</span>
+              <span className="font-semibold text-sm">{brand.cmsTitle}</span>
               <button type="button" onClick={() => setSidebarOpen(false)} className="p-1.5 cursor-pointer">
                 <X className="h-5 w-5" />
               </button>
@@ -247,7 +250,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
           >
             <Menu className="h-5 w-5" />
           </button>
-          <span className="text-sm font-semibold">HunanWeb Admin</span>
+          <span className="text-sm font-semibold">{brand.shortName} Admin</span>
           <Link to="/" className="text-xs font-medium text-[#C42026]">
             Live Site ↗
           </Link>
@@ -261,7 +264,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
 
       <footer className="sticky bottom-0 z-20 w-full border-t border-[#E5E0D8] bg-white/95 backdrop-blur-xs px-5 py-2.5 text-xs text-[#7B746B] sm:px-7 lg:px-10">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span>© {new Date().getFullYear()} Western Canada Hunan Association · HAWC CMS Studio</span>
+          <span>© {new Date().getFullYear()} {brand.siteName} · {brand.cmsTitle}</span>
           <div className="flex items-center gap-3">
             {siteMeta?.version && (
               <button

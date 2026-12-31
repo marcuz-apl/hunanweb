@@ -454,7 +454,7 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
     const url = `${window.location.origin}/poll/${p.id}`;
     const titleLine = p.title_zh && p.title_zh !== p.title ? `${p.title} / ${p.title_zh}` : p.title;
     const deadline = p.expires_at ? `\nDeadline / 截止: ${new Date(p.expires_at).toLocaleString('en-CA')}` : '';
-    return `【加西湖南同乡会投票 · HAWC Community Poll】\n${titleLine}${deadline}\n\nCast your vote & view live results / 点击参与投票并查看实时结果:\n${url}`;
+    return `【社区投票 · Community Poll】\n${titleLine}${deadline}\n\nCast your vote & view live results / 点击参与投票并查看实时结果:\n${url}`;
   };
 
   const totalVotesAll = items.reduce((acc, p) => acc + p.totalVoters, 0);
@@ -1191,7 +1191,7 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                   />
                   <a
                     href={`/api/public/polls/${shareTarget.id}/qr.png?download=1`}
-                    download={`hawc-poll-${shareTarget.id}-qr.png`}
+                    download={`poll-${shareTarget.id}-qr.png`}
                     className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C42026] hover:underline"
                   >
                     <Download className="h-3 w-3" />

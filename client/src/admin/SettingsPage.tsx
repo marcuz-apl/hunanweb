@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Database, Download, Globe, Image as ImageIcon, Mail, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { Database, Download, Globe, Image as ImageIcon, Mail, Save, Trash2 } from 'lucide-react';
 import { api, type RollingBackupFile } from '../lib/api';
 import { MediaPickerModal } from './MediaPickerModal';
+import { getClientBrand } from '../lib/brand';
 
 export function SettingsPage() {
   const [settings, setSettings] = useState<Record<string, string>>({});
@@ -38,7 +39,7 @@ export function SettingsPage() {
       const res = await api.updateAdminSettings(settings);
       setSettings(res.settings);
       setSavedMsg('Settings saved.');
-      window.dispatchEvent(new Event('hunanweb:site-updated'));
+      window.dispatchEvent(new Event('portal:site-updated'));
     } finally {
       setSaving(false);
     }
@@ -82,6 +83,82 @@ export function SettingsPage() {
                 type="text"
                 value={settings.site_name_zh || ''}
                 onChange={(e) => updateField('site_name_zh', e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-4">
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">Short Code / Acronym</label>
+              <input
+                type="text"
+                value={settings.site_short_name || ''}
+                onChange={(e) => updateField('site_short_name', e.target.value)}
+                placeholder="e.g., Portal"
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">CMS Studio Title</label>
+              <input
+                type="text"
+                value={settings.cms_title || ''}
+                onChange={(e) => updateField('cms_title', e.target.value)}
+                placeholder="Community CMS Studio"
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">Default Author</label>
+              <input
+                type="text"
+                value={settings.default_author || ''}
+                onChange={(e) => updateField('default_author', e.target.value)}
+                placeholder="Editorial Team"
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">Export / Backup Prefix</label>
+              <input
+                type="text"
+                value={settings.file_prefix || ''}
+                onChange={(e) => updateField('file_prefix', e.target.value)}
+                placeholder="portal"
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 font-mono text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-3">
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">Legal Organization Name</label>
+              <input
+                type="text"
+                value={settings.site_legal_name || ''}
+                onChange={(e) => updateField('site_legal_name', e.target.value)}
+                placeholder="Community Association"
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">Primary Domain</label>
+              <input
+                type="text"
+                value={settings.site_domain || ''}
+                onChange={(e) => updateField('site_domain', e.target.value)}
+                placeholder="example.org"
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">Established Year</label>
+              <input
+                type="text"
+                value={settings.site_established_year || ''}
+                onChange={(e) => updateField('site_established_year', e.target.value)}
+                placeholder="2017"
                 className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
               />
             </div>
@@ -165,7 +242,7 @@ export function SettingsPage() {
             <div className="mt-2 flex flex-wrap items-center gap-4">
               {settings.logo_path && (
                 <img
-                  src={settings.logo_path === '/hawc_banner.png' ? '/hawc_banner.png?v=2' : settings.logo_path}
+                  src={settings.logo_path}
                   alt="Site Banner"
                   className="h-12 w-auto rounded-md object-contain ring-1 ring-black/10"
                 />
@@ -178,23 +255,20 @@ export function SettingsPage() {
                 <ImageIcon className="h-4 w-4" />
                 Choose Logo from Media Library
               </button>
-              {settings.logo_path !== '/hawc_banner.png' && (
+              {settings.logo_path && (
                 <button
                   type="button"
-                  onClick={() => updateField('logo_path', '/hawc_banner.png')}
+                  onClick={() => updateField('logo_path', '')}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2 text-xs font-medium text-[#5E5952] hover:border-[#181715] hover:text-[#181715] cursor-pointer"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Use Default Banner (public/hawc_banner.png)
+                  Clear Banner
                 </button>
               )}
             </div>
             <p className="mt-2 text-[11px] text-[#7B746B]">
               Applies to both the public landing page header and the Admin Panel. Current source:{' '}
               <code className="rounded bg-[#FAF8F5] px-1.5 py-0.5 text-[#181715]">
-                {settings.logo_path === '/hawc_banner.png' || !settings.logo_path
-                  ? 'public/hawc_banner.png (default)'
-                  : settings.logo_path}
+                {settings.logo_path || '(text title)'}
               </code>
             </p>
           </div>
@@ -214,47 +288,18 @@ export function SettingsPage() {
                 Switch here anytime without rebuilding the app.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setSettings((prev) => ({
-                    ...prev,
-                    contact_email: 'hunanasso@gmail.com',
-                    finance_email: 'hunanasso@gmail.com',
-                  }))
-                }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#C42026]/40 bg-[#FDF2F2] px-3 py-1.5 text-xs font-semibold text-[#C42026] hover:bg-red-100 transition-colors cursor-pointer"
-              >
-                Use hunanasso@gmail.com
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setSettings((prev) => ({
-                    ...prev,
-                    contact_email: 'info@hunan.ca',
-                    finance_email: 'finance@hunan.ca',
-                  }))
-                }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#4A4640] hover:border-[#181715] hover:text-[#181715] transition-colors cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Restore @hunan.ca
-              </button>
-            </div>
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-[#4A4640]">
-                General &amp; Contact Email <span className="font-normal text-[#8A8379]">(replaces info@hunan.ca)</span>
+                General &amp; Contact Email
               </label>
               <input
                 type="email"
                 value={settings.contact_email || ''}
                 onChange={(e) => updateField('contact_email', e.target.value)}
-                placeholder="hunanasso@gmail.com"
+                placeholder="info@example.org"
                 className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
               />
               <p className="mt-1 text-[11px] text-[#7B746B]">
@@ -263,13 +308,13 @@ export function SettingsPage() {
             </div>
             <div>
               <label className="block text-xs font-medium text-[#4A4640]">
-                Finance &amp; E-Transfer Email <span className="font-normal text-[#8A8379]">(replaces finance@hunan.ca)</span>
+                Finance &amp; E-Transfer Email
               </label>
               <input
                 type="email"
                 value={settings.finance_email || ''}
                 onChange={(e) => updateField('finance_email', e.target.value)}
-                placeholder="hunanasso@gmail.com"
+                placeholder="finance@example.org"
                 className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
               />
               <p className="mt-1 text-[11px] text-[#7B746B]">
@@ -301,9 +346,8 @@ export function SettingsPage() {
               Database Backup
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[#6B655D]">
-              Download a safe, compacted single-file SQLite snapshot (<code>VACUUM INTO</code>) of{' '}
-              <code>hunanweb.db</code> directly from your browser — ideal before major updates or Council handovers
-              without needing SSH access.
+              Download a safe, compacted single-file SQLite snapshot (<code>VACUUM INTO</code>) of your database
+              directly from your browser — ideal before major updates or leadership handovers without needing SSH access.
             </p>
             {backupMsg && <p className="mt-2 text-xs font-medium text-emerald-700">{backupMsg}</p>}
             {backupErr && <p className="mt-2 text-xs font-medium text-red-700">{backupErr}</p>}
@@ -346,15 +390,16 @@ export function SettingsPage() {
                 }
                 const blob = await res.blob();
                 const dateStamp = new Date().toISOString().slice(0, 10);
+                const prefix = getClientBrand(settings).filePrefix;
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `hunanweb-backup-${dateStamp}.db`;
+                a.download = `${prefix}-backup-${dateStamp}.db`;
                 document.body.appendChild(a);
                 a.click();
                 a.remove();
                 URL.revokeObjectURL(url);
-                setBackupMsg(`Downloaded hunanweb-backup-${dateStamp}.db (${(blob.size / 1024 / 1024).toFixed(2)} MB).`);
+                setBackupMsg(`Downloaded ${prefix}-backup-${dateStamp}.db (${(blob.size / 1024 / 1024).toFixed(2)} MB).`);
               } catch (err) {
                 setBackupErr(err instanceof Error ? err.message : 'Backup download failed');
               } finally {

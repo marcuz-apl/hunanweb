@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
 import { api, type AuthUser } from '../lib/api';
+import { getClientBrand } from '../lib/brand';
 
 interface LoginPageProps {
   onSuccess: (user: AuthUser) => void;
@@ -12,16 +13,16 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [logoSrc, setLogoSrc] = useState('/hawc_banner.png?v=2');
+  const [logoSrc, setLogoSrc] = useState('');
+  const [siteName, setSiteName] = useState('Community Association Portal');
 
   useEffect(() => {
     api
       .getSite()
       .then((res) => {
-        const lp = res.settings.logo_path;
-        if (lp && lp !== '/hawc_banner.png') {
-          setLogoSrc(lp);
-        }
+        const brand = getClientBrand(res.settings);
+        setLogoSrc(brand.logoPath);
+        setSiteName(brand.siteName);
       })
       .catch(() => {});
   }, []);
@@ -78,11 +79,13 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
     <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF8F5] px-4 py-12">
       <div className="w-full max-w-sm rounded-2xl border border-[#E6E1D9] bg-white p-8 shadow-sm">
         <div className="flex flex-col items-center text-center">
-          <img
-            src={logoSrc}
-            alt="Western Canada Hunan Association"
-            className="h-14 w-auto rounded-lg object-contain ring-1 ring-black/10"
-          />
+          {logoSrc && (
+            <img
+              src={logoSrc}
+              alt={siteName}
+              className="h-14 w-auto rounded-lg object-contain ring-1 ring-black/10"
+            />
+          )}
           <h1 className="mt-4 font-editorial text-2xl font-semibold text-[#181715]">
             {mfaChallenge ? 'Two-Factor Verification' : 'Admin Sign In'}
           </h1>

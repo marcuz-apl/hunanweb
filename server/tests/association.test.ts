@@ -10,6 +10,7 @@ import * as XLSX from 'xlsx';
 import { openDatabase } from '../src/db.js';
 import { seedDatabase } from '../src/seed.js';
 import { createApp } from '../src/app.js';
+import { SESSION_COOKIE_NAME } from '../src/auth.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const rawDir = path.join(rootDir, 'server', 'seed-data');
@@ -587,7 +588,7 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal(edLoginData.user.username, 'editor');
     assert.equal(edLoginData.user.role, 'editor');
     const editorCookie = (edLogin.headers.get('set-cookie') || '').split(';')[0];
-    assert.ok(editorCookie.startsWith('hunan_session='));
+    assert.ok(editorCookie.startsWith(`${SESSION_COOKIE_NAME}=`));
 
     // 2. Editor CAN access day-to-day content endpoints
     assert.equal((await fetch(`${baseUrl}/api/admin/stats`, { headers: { Cookie: editorCookie } })).status, 200);

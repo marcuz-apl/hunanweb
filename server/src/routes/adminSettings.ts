@@ -8,14 +8,18 @@ import { requireAdminRole } from '../auth.js';
 import { logAudit } from '../audit.js';
 import {
   getAutoBackupFrequency,
+  getBackupPrefix,
   listRollingBackups,
   normalizeBackupFrequency,
   runRollingDatabaseBackup,
 } from '../backup.js';
+import { getBrandConfig } from '../brand.js';
 
 const ALLOWED_SETTING_KEYS = new Set([
   'site_name',
   'site_name_zh',
+  'site_short_name',
+  'site_legal_name',
   'site_tagline',
   'site_tagline_zh',
   'hero_title',
@@ -23,8 +27,16 @@ const ALLOWED_SETTING_KEYS = new Set([
   'hero_subtitle_zh',
   'logo_path',
   'favicon_path',
+  'join_banner_path',
   'footer_text',
   'footer_text_zh',
+  'default_author',
+  'cms_title',
+  'site_established_year',
+  'portal_about_en',
+  'portal_about_zh',
+  'file_prefix',
+  'site_domain',
   'contact_email',
   'finance_email',
   'auto_backup_frequency',
@@ -118,7 +130,8 @@ export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string)
 
   // One-click compacted SQLite database backup (admin role only)
   router.get('/backup/db', requireAdminRole, (req, res) => {
-    const tmpFile = path.join(os.tmpdir(), `hunanweb-backup-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.db`);
+    const filePrefix = getBrandConfig(db).filePrefix;
+    const tmpFile = path.join(os.tmpdir(), `${filePrefix}-backup-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.db`);
     const safeTmp = tmpFile.replace(/'/g, "''");
     try {
       db.exec(`VACUUM INTO '${safeTmp}'`);
@@ -133,11 +146,11 @@ export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string)
     logAudit(db, req, {
       action: 'backup.download',
       targetType: 'database',
-      targetLabel: 'hunanweb.db snapshot',
+      targetLabel: 'SQLite database snapshot',
     });
 
     const dateStamp = new Date().toISOString().slice(0, 10);
-    const downloadName = `hunanweb-backup-${dateStamp}.db`;
+    const downloadName = `${filePrefix}-backup-${dateStamp}.db`;
     res.setHeader('Content-Type', 'application/x-sqlite3');
     res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
     res.setHeader('Cache-Control', 'no-store');
@@ -165,7 +178,7 @@ export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string)
     const dir = backupsDir || path.join(process.cwd(), 'data', 'backups');
     res.json({
       frequency: getAutoBackupFrequency(db),
-      backups: listRollingBackups(dir),
+      backups: listRollingBackups(dir, getBackupPrefix(db)),
     });
   });
 
@@ -177,7 +190,8 @@ export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string)
       `INSERT INTO site_settings (key, value) VALUES ('auto_backup_frequency', ?)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value`
     ).run(freq);
-    let backups = listRollingBackups(dir);
+    const prefix = getBackupPrefix(db);
+    let backups = listRollingBackups(dir, prefix);
     if (freq !== 'off') {
       const latest = backups[0];
       const hasRecentTimestamped =
@@ -215,7 +229,9 @@ export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string)
 
   const resolveSafeBackupFile = (rawName: string): { filename: string; fullPath: string } | null => {
     const base = path.basename(String(rawName || '').trim());
-    if (!/^hunanweb-auto-\d{4}-\d{2}-\d{2}(?:-\d{6})?\.db$/.test(base)) {
+    const prefix = getBrandConfig(db).filePrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`^(?:${prefix}|portal)-auto-\\d{4}-\\d{2}-\\d{2}(?:-\\d{6})?\\.db$`);
+    if (!re.test(base)) {
       return null;
     }
     const dir = backupsDir || path.join(process.cwd(), 'data', 'backups');

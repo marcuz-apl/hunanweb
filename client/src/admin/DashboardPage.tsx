@@ -34,7 +34,7 @@ export function DashboardPage() {
         <div>
           <h1 className="font-editorial text-3xl font-semibold text-[#181715]">Dashboard</h1>
           <p className="mt-1 text-sm text-[#6B655D]">
-            Manage Western Canada Hunan Association posts, pages, media, and settings.
+            Manage posts, pages, media, and portal settings.
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">

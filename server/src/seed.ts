@@ -8,12 +8,14 @@ import {
   extractFirstImage,
   makeExcerpt,
   openDatabase,
+  resolveDbPath,
   slugify,
   stripHtml,
 } from './db.js';
 import { ensureEditorAccount, ensureSiteMgrAccount, hashPassword } from './auth.js';
 import { sanitizeRichHtml } from './sanitize.js';
 import { generateAutoCoverSync } from './coverGenerator.js';
+import { WCHA_SITE_SETTINGS, seedWchaCouncilTerms, seedWchaPageConfigs } from './wchaSeedData.js';
 
 export interface SeedOptions {
   dbPath: string;
@@ -535,23 +537,15 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
 
     // 2. Site settings
     const defaultSettings: Record<string, string> = {
-      site_name: site.name || 'Western Canada Hunan Association',
-      site_name_zh: '加西湖南同乡会',
-      site_tagline: 'Connecting Hunanese families, culture, learning, and community across Western Canada since 2017.',
-      site_tagline_zh: '自 2017 年起服务加西湖南乡亲，凝聚乡情、弘扬湖湘文化、共建温暖社区。',
-      hero_title: 'Western Canada Hunan Association',
-      hero_subtitle: 'Community stories, cultural celebrations, professional seminars, and shared memories in Calgary & Western Canada.',
-      hero_subtitle_zh: '凝聚加西湖南乡亲情谊，记录社区活动、专业讲座、文化传承与美好回忆。',
-      logo_path: '/hawc_banner.png',
-      favicon_path: '/hawc_icon.png',
-      footer_text: 'Western Canada Hunan Association (加西湖南同乡会) · Digital Community Archive & Portal',
-      footer_text_zh: '加西湖南同乡会 (Western Canada Hunan Association) · 数字社区门户与档案',
-      contact_email: '',
+      ...WCHA_SITE_SETTINGS,
+      site_name: site.name || WCHA_SITE_SETTINGS.site_name,
     };
     const upsertSetting = db.prepare('INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)');
     for (const [k, v] of Object.entries(defaultSettings)) {
       upsertSetting.run(k, v);
     }
+
+    seedWchaCouncilTerms(db);
 
     // 3. Categories & Tags
     const upsertCat = db.prepare(`
@@ -771,6 +765,7 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
 
     // 6. Media index from disk
     syncMediaFromDisk(db, options.mediaDir, postMediaLinks, vpTitles);
+    seedWchaPageConfigs(db);
 
     db.exec('COMMIT;');
   } catch (err) {
@@ -798,7 +793,7 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-  const dbPath = path.join(rootDir, 'data', 'hunanweb.db');
+  const dbPath = resolveDbPath(rootDir);
   const rawDir = path.join(rootDir, 'server', 'seed-data');
   const mediaDir = path.join(rootDir, 'media');
   const summary = seedDatabase({ dbPath, rawDir, mediaDir });

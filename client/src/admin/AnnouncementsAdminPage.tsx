@@ -947,7 +947,7 @@ export function AnnouncementsAdminPage({
                     type="text"
                     value={form.title_zh}
                     onChange={(e) => setForm({ ...form, title_zh: e.target.value })}
-                    placeholder="例如：2026 加西湖南同乡会夏日烧烤联谊"
+                    placeholder="例如：2026 社区夏日烧烤联谊"
                     className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
                   />
                 </div>
@@ -1372,7 +1372,7 @@ export function AnnouncementsAdminPage({
                   <div className="flex flex-wrap gap-2">
                     <a
                       href={`/api/public/events-notices/${rsvpTarget.id}/checkin-qr.png`}
-                      download={`hawc-event-${rsvpTarget.id}-checkin-qr.png`}
+                      download={`event-${rsvpTarget.id}-checkin-qr.png`}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#C42026] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#9E181D]"
                     >
                       <Download className="h-3.5 w-3.5" />

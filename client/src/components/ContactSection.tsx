@@ -3,7 +3,7 @@ import { CheckCircle2, Mail, MapPin, Send } from 'lucide-react';
 import { api } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 
-export function ContactSection({ contactEmail = 'info@hunan.ca' }: { contactEmail?: string }) {
+export function ContactSection({ contactEmail = 'info@example.org' }: { contactEmail?: string }) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
 
@@ -68,8 +68,8 @@ export function ContactSection({ contactEmail = 'info@hunan.ca' }: { contactEmai
               </h3>
               <p className="mt-2 max-w-md text-sm leading-relaxed text-[#5E5952]">
                 {zh
-                  ? '感谢联系加西湖南同乡会，我们的理事会成员会尽快通过邮件回复您。'
-                  : 'Thank you for reaching out to the Western Canada Hunan Association. Our council team will reply via email shortly.'}
+                  ? '感谢您的留言，我们的团队成员会尽快通过邮件回复您。'
+                  : 'Thank you for reaching out. Our team will reply via email shortly.'}
               </p>
               <button
                 type="button"
@@ -182,7 +182,7 @@ export function ContactSection({ contactEmail = 'info@hunan.ca' }: { contactEmai
         <div className="flex min-w-0 min-h-[360px] flex-col overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white lg:col-span-5">
           <div className="relative min-h-[280px] flex-1 bg-[#EFEBE4]">
             <iframe
-              title="Calgary, Alberta — Western Canada Hunan Association"
+              title="Location Map"
               src="https://maps.google.com/maps?q=Calgary,%20AB,%20Canada&t=&z=11&ie=UTF8&iwloc=&output=embed"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"

@@ -12,6 +12,7 @@ import {
 import { logAudit } from '../audit.js';
 import { writeEditorialCoverSvg } from '../coverGenerator.js';
 import { getSafeMailSettings, sendMailViaConfiguredProvider } from '../mailer.js';
+import { getBrandConfig } from '../brand.js';
 
 interface PollRow {
   id: number;
@@ -247,7 +248,7 @@ function lookupBallot(db: DatabaseSync, pollId: number, rawToken: string): Ballo
 }
 
 function resolvePublicVoterKey(req: Request, pollId: number, explicitToken?: string): string | null {
-  const cookieKey = String(req.cookies?.[`hawc_pv_${pollId}`] || '').trim();
+  const cookieKey = String(req.cookies?.[`poll_pv_${pollId}`] || '').trim();
   if (cookieKey) return cookieKey;
   const token = (explicitToken || String(req.headers['x-poll-voter'] || '')).trim();
   if (!token) return null;
@@ -383,7 +384,8 @@ export function createPublicPollsRouter(db: DatabaseSync): Router {
     res.setHeader('Content-Type', 'image/png');
     res.setHeader('Cache-Control', 'public, max-age=300');
     if (req.query.download === '1') {
-      res.setHeader('Content-Disposition', `attachment; filename="hawc-poll-${poll.id}-qr.png"`);
+      const filePrefix = getBrandConfig(db).filePrefix;
+      res.setHeader('Content-Disposition', `attachment; filename="${filePrefix}-poll-${poll.id}-qr.png"`);
     }
     res.send(pngBuf);
   });
@@ -478,7 +480,7 @@ export function createPublicPollsRouter(db: DatabaseSync): Router {
         voterName = sessionUser.display_name || sessionUser.username;
       }
     } else {
-      const existingCookie = String(req.cookies?.[`hawc_pv_${id}`] || '').trim();
+      const existingCookie = String(req.cookies?.[`poll_pv_${id}`] || '').trim();
       if (existingCookie) {
         res.status(409).json({ error: 'You have already voted in this poll.' });
         return;
@@ -541,7 +543,7 @@ export function createPublicPollsRouter(db: DatabaseSync): Router {
     }
 
     if (setPublicCookie) {
-      res.cookie(`hawc_pv_${id}`, voterKey, {
+      res.cookie(`poll_pv_${id}`, voterKey, {
         httpOnly: true,
         sameSite: 'lax',
         path: '/',
@@ -938,14 +940,15 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
     ).slice(0, 200);
     const now = new Date().toISOString();
 
+    const brand = getBrandConfig(db);
     const info = db
       .prepare(
         `INSERT INTO posts
          (type, slug, title, excerpt, content_html, plain_text, status, featured_image, cover_image,
           author_name, published_at, updated_at, original_url, is_featured, reading_minutes)
-         VALUES ('post', ?, ?, ?, ?, ?, 'published', ?, ?, 'Western Canada Hunan Association', ?, ?, '', ?, 1)`
+         VALUES ('post', ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, ?, '', ?, 1)`
       )
-      .run(slug, postTitle, excerpt, contentHtml, plainText, featuredImage, featuredImage, now, now, isFeatured);
+      .run(slug, postTitle, excerpt, contentHtml, plainText, featuredImage, featuredImage, brand.defaultAuthor, now, now, isFeatured);
     const postId = Number(info.lastInsertRowid);
 
     if (!featuredImage) {
@@ -1091,14 +1094,15 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
         .map((opt, idx) => `${idx + 1}. ${opt.label}${opt.label_zh ? ` (${opt.label_zh})` : ''}: ${pollUrl}&pick=${opt.id}`)
         .join('\n');
 
-      const subjectPrefix = poll.audience === 'council' ? '[HAWC Council Ballot]' : '[HAWC Community Poll]';
+      const brand = getBrandConfig(db);
+      const subjectPrefix = poll.audience === 'council' ? `[${brand.shortName} Council Ballot]` : `[${brand.shortName} Community Poll]`;
       const subject = `${subjectPrefix} ${poll.title}${poll.title_zh ? ` · ${poll.title_zh}` : ''}`;
 
       const html = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #181715; max-width: 600px; margin: 0 auto;">
           <div style="border-bottom: 2px solid #C42026; padding-bottom: 10px; margin-bottom: 16px;">
             <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #C42026;">
-              Western Canada Hunan Association · 加西湖南同乡会 ${poll.audience === 'council' ? '· Council Only' : ''}
+              ${escapeHtml(brand.siteName)}${brand.siteNameZh ? ` · ${escapeHtml(brand.siteNameZh)}` : ''} ${poll.audience === 'council' ? '· Council Only' : ''}
             </div>
             <h2 style="margin: 6px 0 0; font-size: 20px; color: #181715;">${escapeHtml(poll.title)}</h2>
             ${poll.title_zh ? `<div style="margin-top: 4px; font-size: 16px; color: #4A4640;">${escapeHtml(poll.title_zh)}</div>` : ''}
@@ -1119,7 +1123,7 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
       `;
 
       const text = [
-        `Western Canada Hunan Association · ${poll.title}${poll.title_zh ? ` (${poll.title_zh})` : ''}`,
+        `${brand.siteName} · ${poll.title}${poll.title_zh ? ` (${poll.title_zh})` : ''}`,
         deadlineLine,
         '',
         poll.description,
@@ -1220,7 +1224,7 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
       res.json({
         items: rows.map((r) => {
           const realEmail = String(r.email || '').trim().toLowerCase();
-          const ballotKey = realEmail || `reg#${r.id}@hawc.member`;
+          const ballotKey = realEmail || `reg#${r.id}@member.local`;
           const b = ballotMap.get(ballotKey);
           return {
             id: Number(r.id),
@@ -1298,7 +1302,7 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
         return;
       }
       const regEmail = String(reg.email || '').trim().toLowerCase();
-      ballotKey = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail) ? regEmail : `reg#${reg.id}@hawc.member`;
+      ballotKey = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail) ? regEmail : `reg#${reg.id}@member.local`;
       if (!memberName) memberName = reg.name || '';
       if (!whatsappDigits) whatsappDigits = String(reg.whatsapp_id || reg.phone || '').replace(/[^0-9]/g, '');
     } else {
@@ -1334,7 +1338,8 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
       ? `\nDeadline / 截止: ${new Date(poll.expires_at).toLocaleString('en-CA')}`
       : '';
     const greeting = memberName ? `Hi ${memberName}, ` : '';
-    const prefix = poll.audience === 'council' ? '【理事会内部投票 · Council Ballot】' : '【同乡会投票 · HAWC Poll】';
+    const brand = getBrandConfig(db);
+    const prefix = poll.audience === 'council' ? '【理事会内部投票 · Council Ballot】' : `【社区投票 · ${brand.shortName} Poll】`;
     const shareMessage = `${prefix}\n${titleLine}${deadlinePart}\n\n${greeting}Tap your personal 1-click ballot link (do not forward / 个人专属链接请勿转发):\n${ballotUrl}`;
     const waBase = whatsappDigits.length >= 7 ? `https://wa.me/${whatsappDigits}` : 'https://wa.me/';
     const whatsappUrl = `${waBase}?text=${encodeURIComponent(shareMessage)}`;
@@ -1482,8 +1487,9 @@ export function createAdminPollsRouter(db: DatabaseSync, mediaDir: string): Rout
       targetLabel: `Poll #${id} (${payload.totalVoters} voters)`,
     });
     const dateStamp = new Date().toISOString().slice(0, 10);
+    const filePrefix = getBrandConfig(db).filePrefix;
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="hawc-poll-${id}-results-${dateStamp}.csv"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${filePrefix}-poll-${id}-results-${dateStamp}.csv"`);
     res.send('\uFEFF' + lines.join('\r\n'));
   });
 

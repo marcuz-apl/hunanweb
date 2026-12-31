@@ -16,6 +16,7 @@ import {
   type AuthedRequest,
 } from '../auth.js';
 import type { CouncilRoleEntry } from '../db.js';
+import { getBrandConfig } from '../brand.js';
 import { sanitizeRichHtml } from '../sanitize.js';
 import {
   forwardContactMessageIfEnabled,
@@ -64,9 +65,8 @@ function formatTerm(row: CouncilTermRow) {
 
 export type CouncilDocsSource = 'local' | 'drive' | 'both';
 
-export const DEFAULT_COUNCIL_DRIVE_URL =
-  'https://drive.google.com/drive/folders/1gy9hTs3xrxR3RGJSKbV3p3WnOMrW4hD0';
-export const DEFAULT_COUNCIL_DRIVE_ACCOUNT = 'HunanAsso@gmail.com';
+export const DEFAULT_COUNCIL_DRIVE_URL = process.env.COUNCIL_DRIVE_URL || '';
+export const DEFAULT_COUNCIL_DRIVE_ACCOUNT = process.env.COUNCIL_DRIVE_ACCOUNT || '';
 
 function getCouncilSecuritySettings(db: DatabaseSync): { requirePasscode: boolean; passcode: string } {
   const reqRow = db
@@ -1062,8 +1062,9 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
       res.status(404).json({ error: 'Invalid or expired token.' });
       return;
     }
+    const brand = getBrandConfig(db);
     const cardPayload = [
-      'HAWC Digital Member Card',
+      `${brand.shortName} Digital Member Card`,
       `ID: ${row.membership_id || `#${row.id}`}`,
       `Name: ${row.name}`,
       `Status: ${row.member_status || 'pending'}`,
@@ -1678,8 +1679,9 @@ export function createAdminAssociationRouter(
           .join(',')
       ),
     ];
+    const filePrefix = getBrandConfig(db).filePrefix;
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="hawc-member-registrations.csv"');
+    res.setHeader('Content-Disposition', `attachment; filename="${filePrefix}-member-registrations.csv"`);
     res.send('\uFEFF' + lines.join('\r\n'));
   });
 
@@ -1759,10 +1761,12 @@ export function createAdminAssociationRouter(
     const { rawToken, expiresAt } = mintMemberUpdateToken(db, id, 'admin_link', 14 * 24 * 60 * 60 * 1000);
     const origin = (process.env.PUBLIC_BASE_URL || resolveRequestOrigin(req)).replace(/\/+$/, '');
     const url = `${origin}/page/members?update_token=${encodeURIComponent(rawToken)}`;
+    const brand = getBrandConfig(db);
+    const orgZh = brand.siteNameZh ? `${brand.siteNameZh}（${brand.shortName}）` : brand.shortName;
     const memberName = String(member.name || 'Member').trim();
     const wechatText = [
-      `您好 ${memberName}，请点击以下专属链接补充或更新您在加西湖南同乡会（HAWC）的会员资料（如微信号、邮箱或电话）：`,
-      `Hi ${memberName}, please tap your personal link below to update your Western Canada Hunan Association profile (e.g., WeChat ID, Email, Phone):`,
+      `您好 ${memberName}，请点击以下专属链接补充或更新您在${orgZh}的会员资料（如微信号、邮箱或电话）：`,
+      `Hi ${memberName}, please tap your personal link below to update your ${brand.siteName} profile (e.g., WeChat ID, Email, Phone):`,
       url,
     ].join('\n');
 
@@ -1782,10 +1786,10 @@ export function createAdminAssociationRouter(
         try {
           await sendMailViaConfiguredProvider(db, {
             to: email,
-            subject: '[HAWC] Update Your Member Profile / 更新您的会员资料',
+            subject: `[${brand.shortName}] Update Your Member Profile / 更新您的会员资料`,
             text: wechatText,
-            html: `<p>您好 ${memberName}，请点击下方按钮补充或更新您在加西湖南同乡会（HAWC）的会员资料：</p>
-<p>Hi ${memberName}, please click below to update your Western Canada Hunan Association member profile:</p>
+            html: `<p>您好 ${memberName}，请点击下方按钮补充或更新您在${orgZh}的会员资料：</p>
+<p>Hi ${memberName}, please click below to update your ${brand.siteName} member profile:</p>
 <p><a href="${url}" style="display:inline-block;padding:10px 18px;background:#C42026;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Update My Info / 更新资料</a></p>
 <p style="font-size:12px;color:#666;">Or copy this link: ${url}</p>`,
           });
@@ -1845,11 +1849,10 @@ export function createAdminAssociationRouter(
       .prepare(`SELECT * FROM member_registrations ${whereSql} ORDER BY id ASC`)
       .all(...params) as Array<Record<string, unknown>>;
 
+    const brand = getBrandConfig(db);
+    const orgZh = brand.siteNameZh ? `${brand.siteNameZh}（${brand.shortName}）` : brand.shortName;
     const origin = (process.env.PUBLIC_BASE_URL || resolveRequestOrigin(req)).replace(/\/+$/, '');
-    const financeRow = db.prepare("SELECT value FROM site_settings WHERE key = 'finance_email'").get() as
-      | { value: string }
-      | undefined;
-    const financeEmail = financeRow?.value || 'finance@hunan.ca';
+    const financeEmail = brand.financeEmail;
 
     let sent = 0;
     let failed = 0;
@@ -1869,8 +1872,8 @@ export function createAdminAssociationRouter(
       const needsFee = String(member.payment_status || '') === 'pending';
 
       const textLines = [
-        `您好 ${memberName}，请点击以下专属链接核对或更新您在加西湖南同乡会（HAWC）的会员资料（如微信号、电话、邮箱）并查看您的电子会员卡：`,
-        `Hi ${memberName}, please tap your personal link below to update your Western Canada Hunan Association profile and view your Digital Member Card:`,
+        `您好 ${memberName}，请点击以下专属链接核对或更新您在${orgZh}的会员资料（如微信号、电话、邮箱）并查看您的电子会员卡：`,
+        `Hi ${memberName}, please tap your personal link below to update your ${brand.siteName} profile and view your Digital Member Card:`,
         url,
       ];
       if (needsFee) {
@@ -1885,10 +1888,10 @@ export function createAdminAssociationRouter(
       try {
         await sendMailViaConfiguredProvider(db, {
           to: email,
-          subject: '[HAWC] Update Your Member Profile & Digital Card / 更新会员资料',
+          subject: `[${brand.shortName}] Update Your Member Profile & Digital Card / 更新会员资料`,
           text: textLines.join('\n'),
-          html: `<p>您好 ${memberName}，请点击下方按钮核对或更新您在加西湖南同乡会（HAWC）的会员资料并查看电子会员卡：</p>
-<p>Hi ${memberName}, please click below to update your Western Canada Hunan Association member profile and view your Digital Member Card:</p>
+          html: `<p>您好 ${memberName}，请点击下方按钮核对或更新您在${orgZh}的会员资料并查看电子会员卡：</p>
+<p>Hi ${memberName}, please click below to update your ${brand.siteName} member profile and view your Digital Member Card:</p>
 <p><a href="${url}" style="display:inline-block;padding:10px 18px;background:#C42026;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Update My Info &amp; View Card / 更新资料</a></p>
 ${needsFee ? `<p style="font-size:13px;color:#444;">Annual membership fee ($20/family or $10/person): E-transfer to <strong>${financeEmail}</strong> with your name in the note.</p>` : ''}
 ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
@@ -2078,10 +2081,11 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
 
   router.post('/messages/mail-test', async (_req, res) => {
     try {
+      const brand = getBrandConfig(db);
       const result = await sendMailViaConfiguredProvider(db, {
-        subject: '[HAWC Admin] Test Email Backup Connection',
-        text: 'This is a test email from your Western Canada Hunan Association portal confirming backup email forwarding is working.',
-        html: '<p>This is a test email from your <strong>Western Canada Hunan Association</strong> portal confirming backup email forwarding is working.</p>',
+        subject: `[${brand.shortName} Admin] Test Email Backup Connection`,
+        text: `This is a test email from your ${brand.siteName} portal confirming backup email forwarding is working.`,
+        html: `<p>This is a test email from your <strong>${brand.siteName}</strong> portal confirming backup email forwarding is working.</p>`,
       });
       if (result.skipped) {
         res.status(400).json({ error: 'Email forwarding is currently set to SQLite Only (None). Select Resend or Google App Mail first.' });
@@ -2587,8 +2591,9 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
       targetLabel: `Event #${id} (${items.length} RSVPs)`,
     });
     const dateStamp = new Date().toISOString().slice(0, 10);
+    const filePrefix = getBrandConfig(db).filePrefix;
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="hawc-event-${id}-rsvps-${dateStamp}.csv"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${filePrefix}-event-${id}-rsvps-${dateStamp}.csv"`);
     res.send('\uFEFF' + lines.join('\r\n'));
   });
 

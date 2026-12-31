@@ -2,6 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+export function resolveDbPath(rootDir: string): string {
+  const envPath = String(process.env.DB_PATH || '').trim();
+  if (envPath) return path.resolve(rootDir, envPath);
+  const portalDb = path.join(rootDir, 'data', 'portal.db');
+  if (fs.existsSync(portalDb)) return portalDb;
+  const legacyDb = path.join(rootDir, 'data', 'hunanweb.db');
+  if (fs.existsSync(legacyDb)) return legacyDb;
+  return portalDb;
+}
+
 export function openDatabase(dbPath: string): DatabaseSync {
   if (dbPath !== ':memory:') {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
@@ -49,7 +59,7 @@ export function initSchema(db: DatabaseSync): void {
       status TEXT NOT NULL CHECK(status IN ('published', 'draft', 'archived')) DEFAULT 'published',
       featured_image TEXT NOT NULL DEFAULT '',
       cover_image TEXT NOT NULL DEFAULT '',
-      author_name TEXT NOT NULL DEFAULT 'Western Canada Hunan Association',
+      author_name TEXT NOT NULL DEFAULT 'Editorial Team',
       published_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       original_url TEXT NOT NULL DEFAULT '',
@@ -393,7 +403,6 @@ export function initSchema(db: DatabaseSync): void {
   ensureDefaultBannerLogoPath(db);
   ensureMediaOwnershipColumns(db);
   backfillGuestsFromEventRsvps(db);
-  seedDefaultCouncilTerms(db);
 }
 
 function ensureMediaOwnershipColumns(db: DatabaseSync): void {
@@ -510,11 +519,8 @@ function ensureDefaultBannerLogoPath(db: DatabaseSync): void {
   const row = db.prepare("SELECT value FROM site_settings WHERE key = 'logo_path'").get() as
     | { value: string }
     | undefined;
-  if (
-    row &&
-    (row.value === '/media/images/2026/12/hawc_banner_myajlsee.png' || row.value === '/public/hawc_banner.png')
-  ) {
-    db.prepare("UPDATE site_settings SET value = '/hawc_banner.png' WHERE key = 'logo_path'").run();
+  if (row && row.value.startsWith('/public/')) {
+    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'logo_path'").run('/' + row.value.slice('/public/'.length));
   }
 }
 
@@ -742,112 +748,6 @@ function ensureUsersMfaColumns(db: DatabaseSync): void {
 export interface CouncilRoleEntry {
   role: string;
   members: string;
-}
-
-const DEFAULT_COUNCIL_TERMS: Array<{
-  title: string;
-  period: string;
-  note: string;
-  is_current: number;
-  sort_order: number;
-  roles: CouncilRoleEntry[];
-}> = [
-  {
-    title: 'The 9th / 10th Council',
-    period: '2023.1 ~ 2027.1',
-    note: 'Elected at the Annual Meeting of Council Members on January 27, 2023.',
-    is_current: 1,
-    sort_order: 1,
-    roles: [
-      { role: 'President', members: 'Rena Hu' },
-      { role: 'Vice President', members: '夏勇, 包晋' },
-      { role: 'Secretary', members: 'Ady Zhang' },
-      { role: 'Treasurer', members: '骆兴健' },
-      { role: 'Assets Management', members: '夏勇' },
-      { role: 'Media', members: 'Marcus Zou, Rena Hu' },
-      { role: 'Sports and Wellness', members: '欧阳辉, 梅芳' },
-      { role: 'Education and Training', members: 'Rena Hu, 欧阳辉, 李文洁' },
-      { role: 'Business Promotion', members: '欧阳江南, 老许' },
-      { role: 'Logistics', members: '欧阳江南' },
-      { role: 'Cultural Events', members: '李文洁, 杨捷' },
-      { role: 'Membership Management', members: 'Rena Hu, Marcus Zou' },
-    ],
-  },
-  {
-    title: 'The 8th Council',
-    period: '2021.1 ~ 2023.1',
-    note: 'Hunan Association of Western Canada 8th Council.',
-    is_current: 0,
-    sort_order: 2,
-    roles: [
-      { role: 'President', members: 'Marcus Zou' },
-      { role: 'Vice President', members: 'Rena Hu' },
-      { role: 'Secretary', members: 'Ady Zhang' },
-      { role: 'Treasurer', members: '骆兴健' },
-      { role: 'Assets Management', members: '夏勇' },
-      { role: 'Media', members: 'Marcus Zou, Rena Hu' },
-      { role: 'Sports and Wellness', members: '欧阳辉, 梅芳' },
-      { role: 'Education and Training', members: 'Rena Hu, Marcus Zou, 欧阳辉, 李文洁' },
-      { role: 'Business Promotion', members: '欧阳江南, 老许' },
-      { role: 'Logistics', members: '欧阳江南' },
-      { role: 'Cultural Events', members: '李文洁, 王卫国, 杨捷' },
-      { role: 'Membership Management', members: 'Rena Hu, Marcus Zou' },
-    ],
-  },
-  {
-    title: 'The 7th Council',
-    period: '2019.5 ~ 2021.1',
-    note: 'Reorganized at the special Council meeting on May 4, 2019.',
-    is_current: 0,
-    sort_order: 3,
-    roles: [
-      { role: 'President', members: 'Marcus Zou' },
-      { role: 'Vice President', members: 'Rena Hu, 老罗 (Resigned at end of 2019)' },
-      { role: 'Secretary', members: 'Ady Zhang' },
-      { role: 'Treasurer', members: '骆兴健' },
-      { role: 'Assets Management', members: '夏勇' },
-      { role: 'Media', members: 'Marcus Zou' },
-      { role: 'Sports and Wellness', members: '欧阳辉, 梅芳' },
-      { role: 'Education and Training', members: 'Rena Hu, Marcus Zou, 欧阳辉, 老许, 李文洁' },
-      { role: 'Business Promotion', members: '欧阳江南, 老许' },
-      { role: 'Logistics', members: '欧阳江南' },
-      { role: 'Cultural Events', members: '李文洁, 王卫国' },
-      { role: 'Membership Management', members: 'Marcus Zou, Rena Hu' },
-    ],
-  },
-  {
-    title: 'The 6th Council',
-    period: '2017.1 ~ 2019.4',
-    note: 'Served 2017.1 ~ 2019.1 and transition period 2019.2 ~ 2019.4.',
-    is_current: 0,
-    sort_order: 4,
-    roles: [
-      { role: 'President', members: 'Tom Luo' },
-      { role: 'Vice President', members: '老罗, Marcus Zou' },
-      { role: 'Secretary of Association', members: 'Macy Qin' },
-      { role: 'Finance', members: 'Eric Zhou, Zhen Jun' },
-      { role: 'Media', members: 'Marcus Zou' },
-      { role: 'Sports and Wellness', members: 'Vacant' },
-      { role: 'Education and Training', members: 'Macy Qin, Rena Hu, Marcus Zou, Tom Luo, 欧阳辉' },
-      { role: 'Business Promotion', members: '欧阳江南, 老许' },
-      { role: 'Logistics', members: '欧阳江南' },
-      { role: 'Cultural Events', members: '老罗, 王卫国, Ady, Wendy Li, 唐明 & 全体理事' },
-      { role: 'Membership Management', members: 'Macy Qin, 老罗' },
-    ],
-  },
-];
-
-export function seedDefaultCouncilTerms(db: DatabaseSync): void {
-  const existing = Number((db.prepare('SELECT COUNT(*) AS c FROM council_terms').get() as { c: number }).c);
-  if (existing > 0) return;
-  const now = new Date().toISOString();
-  const ins = db.prepare(`
-    INSERT INTO council_terms (title, period, note, roles_json, is_current, sort_order, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  for (const term of DEFAULT_COUNCIL_TERMS) {
-    ins.run(term.title, term.period, term.note, JSON.stringify(term.roles), term.is_current, term.sort_order, now, now);
-  }
 }
 
 export function decodeHtmlEntities(input: string): string {

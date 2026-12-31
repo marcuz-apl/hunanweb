@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, Globe, Lock, Menu, Search, X } from 'lucide-react';
 import type { Announcement, SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
+import { getClientBrand } from '../lib/brand';
 import { AnnouncementBell, HeaderRsvpBadge } from './AnnouncementBell';
 
 interface HeaderProps {
@@ -48,10 +49,10 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
-  const siteName = site?.settings.site_name || 'Western Canada Hunan Association';
-  const siteNameZh = site?.settings.site_name_zh || '加西湖南同乡会';
-  const rawLogo = site?.settings.logo_path || '/hawc_banner.png?v=2';
-  const logoPath = rawLogo === '/hawc_banner.png' ? '/hawc_banner.png?v=2' : rawLogo;
+  const brand = getClientBrand(site?.settings);
+  const siteName = brand.siteName;
+  const siteNameZh = brand.siteNameZh;
+  const logoPath = brand.logoPath;
   const assocPages = site?.pages || [];
   const isAssocActive = location.pathname.startsWith('/page/');
 
@@ -66,11 +67,17 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
     <header className="sticky top-0 z-40 border-b border-[#E6E1D9]/90 bg-[#FAF8F5]/88 backdrop-blur-md">
       <div className="mx-auto flex min-h-16 sm:min-h-18 w-full max-w-[1680px] items-center justify-between gap-1.5 xl:gap-3 px-3 py-2 sm:px-6 lg:px-4 xl:px-8 2xl:px-14">
         <Link to="/" className="flex min-w-0 shrink items-center lg:shrink-0 group">
-          <img
-            src={logoPath}
-            alt={`${siteName} ${siteNameZh}`}
-            className="h-8 max-w-[132px] sm:h-11 sm:max-w-none lg:h-9 xl:h-11 2xl:h-14 w-auto rounded-lg object-contain object-left ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
-          />
+          {logoPath ? (
+            <img
+              src={logoPath}
+              alt={`${siteName} ${siteNameZh}`}
+              className="h-8 max-w-[132px] sm:h-11 sm:max-w-none lg:h-9 xl:h-11 2xl:h-14 w-auto rounded-lg object-contain object-left ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02]"
+            />
+          ) : (
+            <span className="font-editorial text-lg font-semibold text-[#181715] truncate">
+              {lang === 'zh' ? siteNameZh : siteName}
+            </span>
+          )}
         </Link>
 
         {/* Desktop Nav */}

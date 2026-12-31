@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 export type Lang = 'en' | 'zh';
 
-const STORAGE_KEY = 'hunanweb_lang';
+const STORAGE_KEY = 'portal_lang';
 
 const CATEGORY_ZH: Record<string, string> = {
   events: '社区活动',
@@ -68,7 +68,7 @@ const EN = {
     videoArchiveDesc: 'Stage performances, festival highlights, and recorded moments preserved in high definition.',
     allVideos: 'All Videos',
     browseByYear: 'Browse by Year',
-    browseByYearDesc: 'Step back through eight years of Western Canada Hunan Association milestones.',
+    browseByYearDesc: 'Step back through our community milestones by year.',
   },
   card: {
     minRead: (n: number) => `${n} min read`,
@@ -116,7 +116,7 @@ const EN = {
     videoTitle: 'Community Media Theater',
     videoDesc: 'High-definition stage performances, festival celebrations, and archived community videos.',
     photoTitle: 'Community Media Theater',
-    photoDesc: 'Preserved photographs from Western Canada Hunan Association gatherings, including unquoted archive photos.',
+    photoDesc: 'Preserved photographs from community gatherings, including unquoted archive photos.',
     videosTab: 'Videos',
     photosTab: 'Photos',
     allYears: 'All Years',
@@ -148,8 +148,8 @@ const EN = {
     association: 'Association',
     archiveYears: 'Archive Years',
     adminPanel: 'Admin Panel',
-    defaultTagline: 'Connecting Hunanese families, culture, learning, and community across Western Canada since 2017.',
-    defaultFooter: 'Western Canada Hunan Association (加西湖南同乡会) · Digital Community Archive & Portal',
+    defaultTagline: 'Connecting members, events, stories, and community resources.',
+    defaultFooter: 'Community Association · Digital Community Archive & Portal',
   },
 };
 
@@ -192,7 +192,7 @@ const ZH: typeof EN = {
     videoArchiveDesc: '高清珍藏的历年文艺演出、节日庆典与社区精彩瞬间。',
     allVideos: '全部视频',
     browseByYear: '按年份浏览',
-    browseByYearDesc: '重温加西湖南同乡会自 2017 年以来的历年社区足迹。',
+    browseByYearDesc: '按年份重温社区历年重要足迹与美好回忆。',
   },
   card: {
     minRead: (n: number) => `阅读约 ${n} 分钟`,
@@ -240,7 +240,7 @@ const ZH: typeof EN = {
     videoTitle: '社区影像剧场',
     videoDesc: '高清珍藏的历年文艺汇演、节庆晚会及未入文章的社区归档视频。',
     photoTitle: '社区影像剧场',
-    photoDesc: '浏览加西湖南同乡会历年聚会与活动的珍贵照片，含未入文章的归档相册。',
+    photoDesc: '浏览社区历年聚会与活动的珍贵照片，含未入文章的归档相册。',
     videosTab: '视频',
     photosTab: '照片',
     allYears: '全部年份',
@@ -272,8 +272,8 @@ const ZH: typeof EN = {
     association: '关于同乡会',
     archiveYears: '历年归档',
     adminPanel: '管理后台',
-    defaultTagline: '自 2017 年起服务加西湖南乡亲，凝聚乡情、弘扬湖湘文化、共建温暖社区。',
-    defaultFooter: '加西湖南同乡会 (Western Canada Hunan Association) · 数字社区门户与档案',
+    defaultTagline: '凝聚社区成员、记录活动点滴、共享文化与社区资源。',
+    defaultFooter: '社区协会 · 数字社区门户与档案',
   },
 };
 

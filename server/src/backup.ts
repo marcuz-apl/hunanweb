@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import { getBrandConfig } from './brand.js';
 
 export interface RollingBackupFile {
   filename: string;
@@ -19,7 +20,9 @@ const FREQUENCY_MS: Record<Exclude<AutoBackupFrequency, 'off'>, number> = {
   weekly: 7 * 24 * 60 * 60 * 1000,
 };
 
-const BACKUP_PREFIX = 'hunanweb-auto-';
+export function getBackupPrefix(db?: DatabaseSync): string {
+  return `${getBrandConfig(db).filePrefix}-auto-`;
+}
 
 export function normalizeBackupFrequency(val: unknown): AutoBackupFrequency {
   const s = String(val || '').trim().toLowerCase();
@@ -35,12 +38,12 @@ export function getAutoBackupFrequency(db: DatabaseSync): AutoBackupFrequency {
   return row ? normalizeBackupFrequency(row.value) : 'daily';
 }
 
-export function listRollingBackups(backupsDir: string): RollingBackupFile[] {
+export function listRollingBackups(backupsDir: string, prefix = 'portal-auto-'): RollingBackupFile[] {
   if (!fs.existsSync(backupsDir)) return [];
   const entries = fs.readdirSync(backupsDir, { withFileTypes: true });
   const files: RollingBackupFile[] = [];
   for (const e of entries) {
-    if (!e.isFile() || !e.name.startsWith(BACKUP_PREFIX) || !e.name.endsWith('.db')) continue;
+    if (!e.isFile() || !e.name.startsWith(prefix) || !e.name.endsWith('.db')) continue;
     const stat = fs.statSync(path.join(backupsDir, e.name));
     files.push({
       filename: e.name,
@@ -61,7 +64,8 @@ export function runRollingDatabaseBackup(
   const frequency = options?.frequency ?? getAutoBackupFrequency(db);
   fs.mkdirSync(backupsDir, { recursive: true });
 
-  const existing = listRollingBackups(backupsDir);
+  const prefix = getBackupPrefix(db);
+  const existing = listRollingBackups(backupsDir, prefix);
   if (!options?.force) {
     if (frequency === 'off') {
       return { created: false, filename: '', backups: existing };
@@ -78,7 +82,7 @@ export function runRollingDatabaseBackup(
   const now = new Date();
   const dateStamp = now.toISOString().slice(0, 10);
   const timeStamp = now.toISOString().slice(11, 19).replace(/:/g, '');
-  const targetName = `${BACKUP_PREFIX}${dateStamp}-${timeStamp}.db`;
+  const targetName = `${prefix}${dateStamp}-${timeStamp}.db`;
   const targetPath = path.join(backupsDir, targetName);
   const tmpPath = path.join(backupsDir, `.tmp-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.db`);
 
@@ -94,7 +98,7 @@ export function runRollingDatabaseBackup(
   }
 
   // Prune backups older than keepCount
-  const all = listRollingBackups(backupsDir);
+  const all = listRollingBackups(backupsDir, prefix);
   for (const stale of all.slice(keepCount)) {
     try {
       fs.unlinkSync(path.join(backupsDir, stale.filename));
@@ -106,6 +110,6 @@ export function runRollingDatabaseBackup(
   return {
     created: true,
     filename: targetName,
-    backups: listRollingBackups(backupsDir),
+    backups: listRollingBackups(backupsDir, prefix),
   };
 }

@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openDatabase } from './db.js';
+import { openDatabase, resolveDbPath } from './db.js';
+import { getBrandConfig } from './brand.js';
 import { ensureEditorAccount, ensureSiteMgrAccount } from './auth.js';
 import { seedDatabase } from './seed.js';
 import { createApp } from './app.js';
@@ -16,7 +17,7 @@ if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
   process.loadEnvFile(envPath);
 }
 
-const dbPath = process.env.DB_PATH || path.join(rootDir, 'data', 'hunanweb.db');
+const dbPath = resolveDbPath(rootDir);
 const rawDir = path.join(rootDir, 'server', 'seed-data');
 const mediaDir = path.join(rootDir, 'media');
 const clientDistDir = path.join(rootDir, 'client', 'dist');
@@ -49,7 +50,8 @@ const backupTimer = setInterval(() => {
 backupTimer.unref();
 
 const server = app.listen(port, host, () => {
-  console.log(`Western Canada Hunan Association portal running at http://${host}:${port}`);
+  const brand = getBrandConfig(db);
+  console.log(`${brand.siteName} portal running at http://${host}:${port}`);
   console.log(`Admin Panel: http://${host}:${port}/admin`);
 });
 

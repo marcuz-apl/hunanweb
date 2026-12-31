@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-const GUID_STORAGE_KEY = 'hawc_visit_guid';
-const ACTIVE_MS_STORAGE_KEY = 'hawc_visit_active_ms';
+const GUID_STORAGE_KEY = 'portal_visit_guid';
+const ACTIVE_MS_STORAGE_KEY = 'portal_visit_active_ms';
 
 function getOrCreateGuid(): string {
   try {

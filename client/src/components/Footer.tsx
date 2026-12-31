@@ -5,6 +5,7 @@ import type { SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { AboutPortalModal } from './AboutPortalModal';
 import { getSiteEmails } from '../lib/emails';
+import { getClientBrand } from '../lib/brand';
 
 interface FooterProps {
   site: SiteData | null;
@@ -13,10 +14,10 @@ interface FooterProps {
 export function Footer({ site }: FooterProps) {
   const { lang, t } = useI18n();
   const [aboutOpen, setAboutOpen] = useState(false);
-  const siteName = site?.settings.site_name || 'Western Canada Hunan Association';
-  const siteNameZh = site?.settings.site_name_zh || '加西湖南同乡会';
+  const brand = getClientBrand(site?.settings);
   const currentYear = new Date().getFullYear();
-  const displayTitle = lang === 'zh' ? siteNameZh : siteName;
+  const displayTitle = lang === 'zh' ? brand.siteNameZh : brand.siteName;
+  const copyrightRange = brand.establishedYear ? `${brand.establishedYear}–${currentYear}` : `${currentYear}`;
 
   return (
     <>
@@ -34,13 +35,15 @@ export function Footer({ site }: FooterProps) {
 
           {/* Center: Emblem + Dynamic Copyright + Association Title */}
           <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-self-center">
-            <img
-              src="/hawc_icon.png?v=2"
-              alt={displayTitle}
-              className="h-7 w-7 shrink-0 rounded-md object-cover ring-1 ring-black/10"
-            />
+            {brand.faviconPath && (
+              <img
+                src={brand.faviconPath}
+                alt={displayTitle}
+                className="h-7 w-7 shrink-0 rounded-md object-cover ring-1 ring-black/10"
+              />
+            )}
             <div className="text-xs sm:text-sm text-[#4A453E] leading-snug">
-              <span className="font-semibold text-[#181715] tabular-nums">© 2017–{currentYear}</span>
+              <span className="font-semibold text-[#181715] tabular-nums">© {copyrightRange}</span>
               <span className="mx-2 text-[#C2B9AC]">·</span>
               <span>{displayTitle}</span>
             </div>
@@ -73,6 +76,7 @@ export function Footer({ site }: FooterProps) {
         version={site?.version}
         contactEmail={getSiteEmails(site?.settings).contactEmail}
         stats={site?.stats}
+        settings={site?.settings}
       />
     </>
   );

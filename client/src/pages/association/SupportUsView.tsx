@@ -110,7 +110,7 @@ export function SupportUsView({
 
             <p className="mt-4 text-sm leading-relaxed text-[#3A3733]">
               {zh
-                ? '热心支持加西湖南同乡会、社区活动或公益培训系列？您可通过 E-transfer 直接发送善款并附上您的姓名（以便我们在鸣谢榜中记录您的慷慨支持），或致信与我们沟通支持方式。'
+                ? '热心支持本会、社区活动或公益培训系列？您可通过 E-transfer 直接发送善款并附上您的姓名（以便我们在鸣谢榜中记录您的慷慨支持），或致信与我们沟通支持方式。'
                 : 'Interested in supporting our association, community projects, or training series? You may direct your contribution via E-transfer with your name included (so we can recognize your generosity), or email us to discuss how to support.'}
             </p>
 

@@ -2,8 +2,8 @@ import crypto from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { NextFunction, Request, Response } from 'express';
 
-export const SESSION_COOKIE_NAME = 'hunan_session';
-export const COUNCIL_COOKIE_NAME = 'hunan_council_session';
+export const SESSION_COOKIE_NAME = process.env.SESSION_COOKIE_NAME || 'portal_session';
+export const COUNCIL_COOKIE_NAME = process.env.COUNCIL_COOKIE_NAME || 'portal_council_session';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MFA_CHALLENGE_TTL_MS = 5 * 60 * 1000;
 
@@ -138,7 +138,7 @@ export function deleteMfaChallenge(db: DatabaseSync, token: string | undefined):
 export function ensureSiteMgrAccount(db: DatabaseSync, defaultPassword?: string): void {
   const existing = db.prepare('SELECT id FROM users WHERE username = ?').get('sitemgr');
   if (existing) return;
-  const pw = defaultPassword || process.env.SITEMGR_PASSWORD || process.env.ADMIN_PASSWORD || 'hunan2026!';
+  const pw = defaultPassword || process.env.SITEMGR_PASSWORD || process.env.ADMIN_PASSWORD || 'admin2026!';
   db.prepare(
     'INSERT INTO users (username, display_name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)'
   ).run('sitemgr', 'Site Manager', hashPassword(pw), 'admin', new Date().toISOString());
@@ -152,7 +152,7 @@ export function ensureEditorAccount(db: DatabaseSync, defaultPassword?: string):
     process.env.EDITOR_PASSWORD ||
     process.env.SITEMGR_PASSWORD ||
     process.env.ADMIN_PASSWORD ||
-    'hunan2026!';
+    'admin2026!';
   db.prepare(
     'INSERT INTO users (username, display_name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)'
   ).run('editor', 'Content Editor', hashPassword(pw), 'editor', new Date().toISOString());
