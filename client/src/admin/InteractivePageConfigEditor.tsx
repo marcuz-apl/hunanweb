@@ -17,12 +17,13 @@ interface InteractivePageConfigEditorProps {
   slug: string;
   value: Record<string, unknown> | null;
   onChange: (next: Record<string, unknown>) => void;
+  joinBannerPath?: string;
 }
 
 const inputCls =
   'mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm text-[#181715] focus:border-[#C42026] focus:bg-white focus:outline-none';
 
-export function InteractivePageConfigEditor({ slug, value, onChange }: InteractivePageConfigEditorProps) {
+export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerPath }: InteractivePageConfigEditorProps) {
   const normalized = slug.trim().toLowerCase();
   const [mediaTarget, setMediaTarget] = useState<string | null>(null);
   const [newPatron, setNewPatron] = useState('');
@@ -217,9 +218,9 @@ export function InteractivePageConfigEditor({ slug, value, onChange }: Interacti
         <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-4">
           <h3 className="font-editorial text-lg font-semibold text-[#181715]">Header Banner &amp; Intro</h3>
           <div className="flex flex-wrap items-center gap-4">
-            {cfg.bannerImage && (
+            {(cfg.bannerImage || joinBannerPath) && (
               <img
-                src={cfg.bannerImage}
+                src={cfg.bannerImage || joinBannerPath}
                 alt="Join Us Banner"
                 className="h-16 w-36 rounded-xl object-cover ring-1 ring-black/10"
               />

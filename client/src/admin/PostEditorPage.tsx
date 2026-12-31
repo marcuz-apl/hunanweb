@@ -43,6 +43,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
   const [status, setStatus] = useState<'published' | 'draft' | 'archived'>('published');
   const [publishedLocal, setPublishedLocal] = useState(() => toDateTimeLocal(new Date().toISOString()));
   const [featuredImage, setFeaturedImage] = useState('');
+  const [joinBannerPath, setJoinBannerPath] = useState('');
   const [defaultAuthor, setDefaultAuthor] = useState('Editorial Team');
   const [authorName, setAuthorName] = useState('Editorial Team');
   const [isFeatured, setIsFeatured] = useState(false);
@@ -65,8 +66,10 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
       .then(([cRes, tRes, siteRes]) => {
         setAllCats(cRes.items);
         setAllTags(tRes.items);
-        const da = getClientBrand(siteRes.settings).defaultAuthor;
+        const brand = getClientBrand(siteRes.settings);
+        const da = brand.defaultAuthor;
         setDefaultAuthor(da);
+        setJoinBannerPath(brand.joinBannerPath);
         if (!id) setAuthorName(da);
       })
       .catch(() => {});
@@ -301,6 +304,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
               <InteractivePageConfigEditor
                 slug={slug}
                 value={pageConfig}
+                joinBannerPath={joinBannerPath}
                 onChange={(next) => setPageConfig(next)}
               />
             </div>

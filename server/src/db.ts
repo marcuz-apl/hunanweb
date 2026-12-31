@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { WCHA_SITE_SETTINGS } from './wchaSeedData.js';
+import { WCHA_SITE_SETTINGS, seedWchaPageConfigs } from './wchaSeedData.js';
 
 export function resolveDbPath(rootDir: string): string {
   const envPath = String(process.env.DB_PATH || '').trim();
@@ -530,6 +530,7 @@ function ensureDefaultBannerLogoPath(db: DatabaseSync): void {
     db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('join_banner_path', ?)").run(
       WCHA_SITE_SETTINGS.join_banner_path
     );
+    seedWchaPageConfigs(db);
   }
 }
 
