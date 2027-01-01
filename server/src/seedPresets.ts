@@ -345,6 +345,18 @@ export function migrateLegacyOrgSettings(db: DatabaseSync): void {
     db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('site_location_zh', ?)").run(
       PRESET_SITE_SETTINGS.site_location_zh
     );
+    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('council_drive_url', ?)").run(
+      PRESET_SITE_SETTINGS.council_drive_url
+    );
+    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'council_drive_url' AND trim(value) = ''").run(
+      PRESET_SITE_SETTINGS.council_drive_url
+    );
+    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('council_drive_account', ?)").run(
+      PRESET_SITE_SETTINGS.council_drive_account
+    );
+    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'council_drive_account' AND trim(value) = ''").run(
+      PRESET_SITE_SETTINGS.council_drive_account
+    );
     db.prepare(
       "UPDATE posts SET page_config_json = replace(page_config_json, ?, ?) WHERE type = 'page' AND slug = 'members' AND page_config_json LIKE ?"
     ).run(legacyJoin, PRESET_SITE_SETTINGS.join_banner_path, `%${legacyJoin}%`);
