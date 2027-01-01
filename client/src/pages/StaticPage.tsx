@@ -77,7 +77,6 @@ export function StaticPage({ site }: { site?: SiteData | null }) {
   const normalizedSlug = (slug || '').toLowerCase();
 
   if (normalizedSlug === 'orgchart') return <Navigate to="/page/councildir" replace />;
-  if (normalizedSlug === 'council') return <Navigate to="/page/internalarchive" replace />;
   if (normalizedSlug === 'partnership') return <Navigate to="/page/partners" replace />;
 
   const renderSpecialized = () => {
@@ -89,9 +88,10 @@ export function StaticPage({ site }: { site?: SiteData | null }) {
     }
     if (normalizedSlug === 'partners') return <PartnersView config={cfg} emails={emails} />;
     if (normalizedSlug === 'support') return <SupportUsView config={cfg} emails={emails} />;
-    if (normalizedSlug === 'internalarchive') {
+    if (normalizedSlug === 'internalarchive' || normalizedSlug === 'council') {
       return (
         <CouncilPortalView
+          config={cfg}
           access={
             councilAccess || {
               authorized: false,

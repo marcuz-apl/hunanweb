@@ -1,3 +1,14 @@
+import {
+  PRESET_ANNUAL_RETURNS,
+  PRESET_FILING_GUIDES,
+  PRESET_FILING_GUIDES_TITLE,
+  PRESET_REGISTRATION_DOCS,
+  PRESET_TEAM_ROSTER_REL_PATH,
+  type AnnualReturnEntry,
+  type FilingDocEntry,
+  type FilingGuideCard,
+} from './orgPresets';
+
 export interface AboutValueItem {
   letter: string;
   wordEn: string;
@@ -238,6 +249,72 @@ export function resolveSupportConfig(raw?: Record<string, unknown> | null): Supp
     ...r,
     overrideEmails: Boolean(r.overrideEmails),
     donorYears: Array.isArray(r.donorYears) ? r.donorYears : DEFAULT_SUPPORT_CONFIG.donorYears,
+  };
+}
+
+export interface InternalArchivePageConfig {
+  headingEn: string;
+  headingZh: string;
+  subtitleEn: string;
+  subtitleZh: string;
+  showRosterCard?: boolean;
+  rosterRelPath: string;
+  rosterButtonLabel: string;
+  showRegistrationDocs?: boolean;
+  registrationDocsHeadingEn: string;
+  registrationDocsHeadingZh: string;
+  registrationDocs: FilingDocEntry[];
+  showAnnualReturns?: boolean;
+  annualReturnsHeadingEn: string;
+  annualReturnsHeadingZh: string;
+  annualReturns: AnnualReturnEntry[];
+  showFilingGuides?: boolean;
+  filingGuidesTitleEn: string;
+  filingGuidesTitleZh: string;
+  filingGuides: FilingGuideCard[];
+}
+
+export const DEFAULT_INTERNAL_ARCHIVE_CONFIG: InternalArchivePageConfig = {
+  headingEn: 'Internal Archive',
+  headingZh: '理事会内部档案',
+  subtitleEn:
+    'Confidential workspace for Council Committee members only. All society filings, annual returns, meeting minutes, and financial archives are hosted locally under protected access.',
+  subtitleZh:
+    '仅供理事会成员内部查阅与使用。所有历史注册文件、年报、会议纪要及财务文档均已归档至本地安全目录。',
+  showRosterCard: true,
+  rosterRelPath: PRESET_TEAM_ROSTER_REL_PATH,
+  rosterButtonLabel: PRESET_TEAM_ROSTER_REL_PATH.split('/').pop() || 'Team Roster',
+  showRegistrationDocs: true,
+  registrationDocsHeadingEn: 'Registration & Governance Documents',
+  registrationDocsHeadingZh: '协会注册与章程文件',
+  registrationDocs: PRESET_REGISTRATION_DOCS,
+  showAnnualReturns: true,
+  annualReturnsHeadingEn: 'Society Annual Returns',
+  annualReturnsHeadingZh: '社团年度申报记录 (Society Annual Returns)',
+  annualReturns: PRESET_ANNUAL_RETURNS,
+  showFilingGuides: true,
+  filingGuidesTitleEn: PRESET_FILING_GUIDES_TITLE.en,
+  filingGuidesTitleZh: PRESET_FILING_GUIDES_TITLE.zh,
+  filingGuides: PRESET_FILING_GUIDES,
+};
+
+export function resolveInternalArchiveConfig(raw?: Record<string, unknown> | null): InternalArchivePageConfig {
+  if (!raw) return DEFAULT_INTERNAL_ARCHIVE_CONFIG;
+  const r = raw as Partial<InternalArchivePageConfig>;
+  return {
+    ...DEFAULT_INTERNAL_ARCHIVE_CONFIG,
+    ...r,
+    showRosterCard: r.showRosterCard !== undefined ? Boolean(r.showRosterCard) : true,
+    showRegistrationDocs: r.showRegistrationDocs !== undefined ? Boolean(r.showRegistrationDocs) : true,
+    showAnnualReturns: r.showAnnualReturns !== undefined ? Boolean(r.showAnnualReturns) : true,
+    showFilingGuides: r.showFilingGuides !== undefined ? Boolean(r.showFilingGuides) : true,
+    registrationDocs: Array.isArray(r.registrationDocs)
+      ? r.registrationDocs
+      : DEFAULT_INTERNAL_ARCHIVE_CONFIG.registrationDocs,
+    annualReturns: Array.isArray(r.annualReturns)
+      ? r.annualReturns
+      : DEFAULT_INTERNAL_ARCHIVE_CONFIG.annualReturns,
+    filingGuides: Array.isArray(r.filingGuides) ? r.filingGuides : DEFAULT_INTERNAL_ARCHIVE_CONFIG.filingGuides,
   };
 }
 

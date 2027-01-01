@@ -30,15 +30,10 @@ import {
 } from '../../lib/api';
 import { DocumentPreviewModal } from '../../components/DocumentPreviewModal';
 import { useI18n } from '../../lib/i18n';
-import {
-  PRESET_ANNUAL_RETURNS as ANNUAL_RETURNS,
-  PRESET_FILING_GUIDES as FILING_GUIDES,
-  PRESET_FILING_GUIDES_TITLE as FILING_GUIDES_TITLE,
-  PRESET_REGISTRATION_DOCS as REGISTRATION_DOCS,
-  PRESET_TEAM_ROSTER_REL_PATH as TEAM_ROSTER_REL_PATH,
-} from '../../lib/orgPresets';
+import { resolveInternalArchiveConfig } from '../../lib/pageConfigs';
 
 interface CouncilPortalViewProps {
+  config?: Record<string, unknown> | null;
   access: CouncilPortalStatus;
   onAccessChanged: () => void;
 }
@@ -84,8 +79,9 @@ function fileIcon(ext?: string) {
   return <File className="h-4 w-4 text-[#6B655D] shrink-0" />;
 }
 
-export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalViewProps) {
+export function CouncilPortalView({ config, access, onAccessChanged }: CouncilPortalViewProps) {
   const { isZh: zh } = useI18n();
+  const cfg = resolveInternalArchiveConfig(config);
   const [email, setEmail] = useState('');
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState('');
@@ -269,12 +265,10 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
                 : `${zh ? '已验证理事：' : 'Authorized:'} ${access.email}`}
             </div>
             <h1 className="mt-3 font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
-              {zh ? '理事会内部档案' : 'Internal Archive'}
+              {zh ? cfg.headingZh : cfg.headingEn}
             </h1>
             <p className="mt-2 text-sm text-[#5E5952]">
-              {zh
-                ? '仅供理事会成员内部查阅与使用。所有历史注册文件、年报、会议纪要及财务文档均已归档至本地安全目录。'
-                : 'Confidential workspace for Council Committee members only. All society filings, annual returns, meeting minutes, and financial archives are hosted locally under protected access.'}
+              {zh ? cfg.subtitleZh : cfg.subtitleEn}
             </p>
           </div>
 
@@ -296,26 +290,30 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
       </section>
 
       {/* Tasks & Roster + Local Events & Fees Shortcut */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-[#E6E1D9] bg-white p-6 sm:p-7">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#181715]">
-            <ClipboardList className="h-4.5 w-4.5 text-[#C42026]" />
-            {zh ? '理事会任务与名册' : 'Council Tasks & Roster'}
-          </div>
-          <p className="mt-2.5 text-sm text-[#5E5952]">
-            {zh
-              ? '请理事成员及时更新 Team Roster 通讯名册及年度活动排期表。'
-              : 'Council members: please keep your details updated in the Team Roster and Annual Schedule workbook.'}
-          </p>
-          <button
-            type="button"
-            onClick={() => setPreviewRelPath(TEAM_ROSTER_REL_PATH)}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
-            {TEAM_ROSTER_REL_PATH.split('/').pop()}
-          </button>
-        </section>
+      <div className={`grid gap-6 ${cfg.showRosterCard !== false ? 'lg:grid-cols-2' : ''}`}>
+        {cfg.showRosterCard !== false && (
+          <section className="rounded-2xl border border-[#E6E1D9] bg-white p-6 sm:p-7">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#181715]">
+              <ClipboardList className="h-4.5 w-4.5 text-[#C42026]" />
+              {zh ? '理事会任务与名册' : 'Council Tasks & Roster'}
+            </div>
+            <p className="mt-2.5 text-sm text-[#5E5952]">
+              {zh
+                ? '请理事成员及时更新 Team Roster 通讯名册及年度活动排期表。'
+                : 'Council members: please keep your details updated in the Team Roster and Annual Schedule workbook.'}
+            </p>
+            {cfg.rosterRelPath && (
+              <button
+                type="button"
+                onClick={() => setPreviewRelPath(cfg.rosterRelPath)}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-sm font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
+              >
+                <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
+                {cfg.rosterButtonLabel || cfg.rosterRelPath.split('/').pop()}
+              </button>
+            )}
+          </section>
+        )}
 
         <section className="rounded-2xl border border-[#E6E1D9] bg-white p-6 sm:p-7">
           <div className="flex items-center gap-2 text-sm font-semibold text-[#181715]">
@@ -565,40 +563,43 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
         </section>
       ) : null}
 
-      {/* 2017 Registration Documents Grid */}
-      <section className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-8">
-        <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
-          {zh ? '协会注册与章程文件 (2017–2018)' : 'Registration & Governance Documents (2017–2018)'}
-        </h2>
-        <div className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {REGISTRATION_DOCS.map((doc) => (
-            <button
-              key={doc.relPath}
-              type="button"
-              onClick={() => setPreviewRelPath(doc.relPath)}
-              className="group flex items-start gap-3.5 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-4 text-left hover:border-[#C42026] hover:bg-white transition-colors cursor-pointer"
-            >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FDF2F2] text-[#C42026]">
-                <FileText className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-[#181715] group-hover:text-[#C42026] leading-snug">
-                  {doc.title}
+      {/* Registration Documents Grid */}
+      {cfg.showRegistrationDocs !== false && cfg.registrationDocs.length > 0 && (
+        <section className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-8">
+          <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
+            {zh ? cfg.registrationDocsHeadingZh : cfg.registrationDocsHeadingEn}
+          </h2>
+          <div className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {cfg.registrationDocs.map((doc, idx) => (
+              <button
+                key={`${doc.relPath}-${idx}`}
+                type="button"
+                onClick={() => setPreviewRelPath(doc.relPath)}
+                className="group flex items-start gap-3.5 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-4 text-left hover:border-[#C42026] hover:bg-white transition-colors cursor-pointer"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FDF2F2] text-[#C42026]">
+                  <FileText className="h-5 w-5" />
                 </div>
-                <div className="mt-1 text-xs text-[#7B746B] tabular-nums">PDF · {doc.date}</div>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-[#181715] group-hover:text-[#C42026] leading-snug">
+                    {doc.title}
+                  </div>
+                  <div className="mt-1 text-xs text-[#7B746B] tabular-nums">PDF · {doc.date}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Society Annual Returns */}
-      <section className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-8">
-        <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
-          {zh ? '阿省非营利社团年度申报记录 (Society Annual Returns)' : 'Society Annual Returns (2018–2023)'}
-        </h2>
-        <div className="mt-5 divide-y divide-[#F0ECE5]">
-          {ANNUAL_RETURNS.map((item, idx) => (
+      {cfg.showAnnualReturns !== false && cfg.annualReturns.length > 0 && (
+        <section className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-8">
+          <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
+            {zh ? cfg.annualReturnsHeadingZh : cfg.annualReturnsHeadingEn}
+          </h2>
+          <div className="mt-5 divide-y divide-[#F0ECE5]">
+            {cfg.annualReturns.map((item, idx) => (
             <div key={`${item.year}-${idx}`} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
               <div>
                 <div className="flex items-center gap-2.5">
@@ -647,15 +648,16 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
           ))}
         </div>
       </section>
+      )}
 
-      {/* Government Filing Resources (loaded from orgPresets) */}
-      {FILING_GUIDES.length > 0 && (
+      {/* Government Filing Resources */}
+      {cfg.showFilingGuides !== false && cfg.filingGuides.length > 0 && (
         <section className="rounded-2xl border border-[#E6E1D9] bg-[#FAF6F0] p-7 sm:p-8">
           <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
-            {zh ? FILING_GUIDES_TITLE.zh : FILING_GUIDES_TITLE.en}
+            {zh ? cfg.filingGuidesTitleZh : cfg.filingGuidesTitleEn}
           </h2>
           <div className="mt-5 grid gap-6 lg:grid-cols-2">
-            {FILING_GUIDES.map((guide) => (
+            {cfg.filingGuides.map((guide) => (
               <div key={guide.heading} className="rounded-xl bg-white p-5 ring-1 ring-[#EAE3D9]">
                 <h3 className="text-sm font-semibold text-[#181715]">{guide.heading}</h3>
                 <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-sm text-[#4A4640]">

@@ -36,9 +36,7 @@ export const INTERACTIVE_PAGES: Record<string, InteractivePageMeta> = {
   internalarchive: {
     label: 'Internal Archive',
     description:
-      'Rendered with the restricted Internal Archive (Council Portal), inline document previewer, and Google Drive backup.',
-    manageTo: '/admin/council-access',
-    manageLabel: 'Manage Council Access & Drive',
+      'Rendered with the restricted Internal Archive (Council Portal), inline document previewer, and configurable cards below.',
   },
 };
 

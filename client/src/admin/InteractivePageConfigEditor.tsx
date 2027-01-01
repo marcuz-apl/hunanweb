@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
 import {
   resolveAboutConfig,
+  resolveInternalArchiveConfig,
   resolveJoinConfig,
   resolvePartnersConfig,
   resolveSupportConfig,
   type AboutPageConfig,
+  type InternalArchivePageConfig,
   type JoinPageConfig,
   type PartnersPageConfig,
   type SupportPageConfig,
@@ -978,6 +980,426 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
 
   if (normalized === 'councildir') {
     return <CouncilAdminPage embedded />;
+  }
+
+  if (normalized === 'internalarchive') {
+    const cfg: InternalArchivePageConfig = resolveInternalArchiveConfig(value);
+    const set = (patch: Partial<InternalArchivePageConfig>) => onChange({ ...cfg, ...patch });
+
+    return (
+      <div className="space-y-5">
+        {/* 1. Header & Confidentiality Notice */}
+        <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-4">
+          <h3 className="font-editorial text-lg font-semibold text-[#181715]">Archive Header &amp; Notice</h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">Heading (English)</label>
+              <input type="text" value={cfg.headingEn} onChange={(e) => set({ headingEn: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">Heading (Secondary Language)</label>
+              <input type="text" value={cfg.headingZh} onChange={(e) => set({ headingZh: e.target.value })} className={inputCls} />
+            </div>
+            <div className="flex flex-col">
+              <label className="block text-xs font-medium text-[#4A4640]">Confidentiality Notice (English)</label>
+              <textarea rows={2} value={cfg.subtitleEn} onChange={(e) => set({ subtitleEn: e.target.value })} className={`${inputCls} flex-1`} />
+            </div>
+            <div className="flex flex-col">
+              <label className="block text-xs font-medium text-[#4A4640]">Confidentiality Notice (Secondary Language)</label>
+              <textarea rows={2} value={cfg.subtitleZh} onChange={(e) => set({ subtitleZh: e.target.value })} className={`${inputCls} flex-1`} />
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Council Tasks & Roster Card */}
+        <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-editorial text-lg font-semibold text-[#181715]">Council Tasks &amp; Roster Card</h3>
+            <label className="inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#181715] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={cfg.showRosterCard !== false}
+                onChange={(e) => set({ showRosterCard: e.target.checked })}
+                className="h-3.5 w-3.5 accent-[#C42026] cursor-pointer"
+              />
+              <span>Show on public page</span>
+            </label>
+          </div>
+          {cfg.showRosterCard !== false && (
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Roster Button Label</label>
+                <input
+                  type="text"
+                  value={cfg.rosterButtonLabel}
+                  onChange={(e) => set({ rosterButtonLabel: e.target.value })}
+                  placeholder="Team Roster.xlsx"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">File Path (inside ./media/docs/drive/)</label>
+                <input
+                  type="text"
+                  value={cfg.rosterRelPath}
+                  onChange={(e) => set({ rosterRelPath: e.target.value })}
+                  placeholder="0_Admin/Team_Roster.xlsx"
+                  className={`${inputCls} font-mono text-xs`}
+                />
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* 3. Registration & Governance Documents */}
+        <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-editorial text-lg font-semibold text-[#181715]">Registration &amp; Governance Documents</h3>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label className="inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#181715] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={cfg.showRegistrationDocs !== false}
+                  onChange={(e) => set({ showRegistrationDocs: e.target.checked })}
+                  className="h-3.5 w-3.5 accent-[#C42026] cursor-pointer"
+                />
+                <span>Show on public page</span>
+              </label>
+              {cfg.showRegistrationDocs !== false && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    set({
+                      registrationDocs: [
+                        ...cfg.registrationDocs,
+                        { title: 'New Document', date: new Date().toISOString().slice(0, 10), relPath: '' },
+                      ],
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#DDD7CE] px-3 py-1.5 text-xs font-medium hover:border-[#181715] cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Document
+                </button>
+              )}
+            </div>
+          </div>
+          {cfg.showRegistrationDocs !== false && (
+            <div className="space-y-3">
+              <div className="grid gap-3 md:grid-cols-2">
+                <input
+                  type="text"
+                  value={cfg.registrationDocsHeadingEn}
+                  onChange={(e) => set({ registrationDocsHeadingEn: e.target.value })}
+                  placeholder="Section Heading (English)"
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  value={cfg.registrationDocsHeadingZh}
+                  onChange={(e) => set({ registrationDocsHeadingZh: e.target.value })}
+                  placeholder="Section Heading (Secondary Language)"
+                  className={inputCls}
+                />
+              </div>
+              {cfg.registrationDocs.map((doc, idx) => (
+                <div
+                  key={idx}
+                  className="grid items-center gap-2 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-3 sm:grid-cols-[2fr_1fr_3fr_auto]"
+                >
+                  <input
+                    type="text"
+                    value={doc.title}
+                    onChange={(e) => {
+                      const next = [...cfg.registrationDocs];
+                      next[idx] = { ...doc, title: e.target.value };
+                      set({ registrationDocs: next });
+                    }}
+                    placeholder="Document Title"
+                    className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={doc.date}
+                    onChange={(e) => {
+                      const next = [...cfg.registrationDocs];
+                      next[idx] = { ...doc, date: e.target.value };
+                      set({ registrationDocs: next });
+                    }}
+                    placeholder="YYYY-MM-DD"
+                    className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={doc.relPath}
+                    onChange={(e) => {
+                      const next = [...cfg.registrationDocs];
+                      next[idx] = { ...doc, relPath: e.target.value };
+                      set({ registrationDocs: next });
+                    }}
+                    placeholder="Relative path in ./media/docs/drive/"
+                    className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs"
+                  />
+                  <button
+                    type="button"
+                    title="Delete document"
+                    onClick={() => set({ registrationDocs: cfg.registrationDocs.filter((_, i) => i !== idx) })}
+                    className="justify-self-end rounded-lg p-1.5 text-[#8A8379] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* 4. Society Annual Returns */}
+        <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-editorial text-lg font-semibold text-[#181715]">Society Annual Returns</h3>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label className="inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#181715] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={cfg.showAnnualReturns !== false}
+                  onChange={(e) => set({ showAnnualReturns: e.target.checked })}
+                  className="h-3.5 w-3.5 accent-[#C42026] cursor-pointer"
+                />
+                <span>Show on public page</span>
+              </label>
+              {cfg.showAnnualReturns !== false && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    set({
+                      annualReturns: [
+                        ...cfg.annualReturns,
+                        { year: String(new Date().getFullYear()), label: 'Society Annual Return', note: '', relPath: '' },
+                      ],
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#DDD7CE] px-3 py-1.5 text-xs font-medium hover:border-[#181715] cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Return
+                </button>
+              )}
+            </div>
+          </div>
+          {cfg.showAnnualReturns !== false && (
+            <div className="space-y-3">
+              <div className="grid gap-3 md:grid-cols-2">
+                <input
+                  type="text"
+                  value={cfg.annualReturnsHeadingEn}
+                  onChange={(e) => set({ annualReturnsHeadingEn: e.target.value })}
+                  placeholder="Section Heading (English)"
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  value={cfg.annualReturnsHeadingZh}
+                  onChange={(e) => set({ annualReturnsHeadingZh: e.target.value })}
+                  placeholder="Section Heading (Secondary Language)"
+                  className={inputCls}
+                />
+              </div>
+              {cfg.annualReturns.map((item, idx) => (
+                <div key={idx} className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-3 space-y-2">
+                  <div className="grid items-center gap-2 sm:grid-cols-[80px_1fr_1fr_auto]">
+                    <input
+                      type="text"
+                      value={item.year}
+                      onChange={(e) => {
+                        const next = [...cfg.annualReturns];
+                        next[idx] = { ...item, year: e.target.value };
+                        set({ annualReturns: next });
+                      }}
+                      placeholder="Year"
+                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={item.label}
+                      onChange={(e) => {
+                        const next = [...cfg.annualReturns];
+                        next[idx] = { ...item, label: e.target.value };
+                        set({ annualReturns: next });
+                      }}
+                      placeholder="Label"
+                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={item.note || ''}
+                      onChange={(e) => {
+                        const next = [...cfg.annualReturns];
+                        next[idx] = { ...item, note: e.target.value };
+                        set({ annualReturns: next });
+                      }}
+                      placeholder="Optional note"
+                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      title="Delete annual return"
+                      onClick={() => set({ annualReturns: cfg.annualReturns.filter((_, i) => i !== idx) })}
+                      className="justify-self-end rounded-lg p-1.5 text-[#8A8379] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={item.relPath || ''}
+                      onChange={(e) => {
+                        const next = [...cfg.annualReturns];
+                        next[idx] = { ...item, relPath: e.target.value || undefined };
+                        set({ annualReturns: next });
+                      }}
+                      placeholder="PDF relative path (optional)"
+                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={item.localFolder || ''}
+                      onChange={(e) => {
+                        const next = [...cfg.annualReturns];
+                        next[idx] = { ...item, localFolder: e.target.value || undefined };
+                        set({ annualReturns: next });
+                      }}
+                      placeholder="Local folder path (optional)"
+                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* 5. Government Filing Guides */}
+        <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-editorial text-lg font-semibold text-[#181715]">Filing Guides &amp; Official Forms</h3>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label className="inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#181715] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={cfg.showFilingGuides !== false}
+                  onChange={(e) => set({ showFilingGuides: e.target.checked })}
+                  className="h-3.5 w-3.5 accent-[#C42026] cursor-pointer"
+                />
+                <span>Show on public page</span>
+              </label>
+              {cfg.showFilingGuides !== false && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    set({
+                      filingGuides: [
+                        ...cfg.filingGuides,
+                        { heading: 'New Filing Guide', steps: [{ text: 'Step 1' }], guideLabel: 'Official Guide', guideHref: 'https://' },
+                      ],
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#DDD7CE] px-3 py-1.5 text-xs font-medium hover:border-[#181715] cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Guide
+                </button>
+              )}
+            </div>
+          </div>
+          {cfg.showFilingGuides !== false && (
+            <div className="space-y-3">
+              <div className="grid gap-3 md:grid-cols-2">
+                <input
+                  type="text"
+                  value={cfg.filingGuidesTitleEn}
+                  onChange={(e) => set({ filingGuidesTitleEn: e.target.value })}
+                  placeholder="Section Heading (English)"
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  value={cfg.filingGuidesTitleZh}
+                  onChange={(e) => set({ filingGuidesTitleZh: e.target.value })}
+                  placeholder="Section Heading (Secondary Language)"
+                  className={inputCls}
+                />
+              </div>
+              {cfg.filingGuides.map((guide, idx) => (
+                <div key={idx} className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={guide.heading}
+                      onChange={(e) => {
+                        const next = [...cfg.filingGuides];
+                        next[idx] = { ...guide, heading: e.target.value };
+                        set({ filingGuides: next });
+                      }}
+                      placeholder="Guide Card Heading"
+                      className="flex-1 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs font-semibold"
+                    />
+                    <button
+                      type="button"
+                      title="Delete guide card"
+                      onClick={() => set({ filingGuides: cfg.filingGuides.filter((_, i) => i !== idx) })}
+                      className="rounded-lg p-1.5 text-[#8A8379] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={guide.guideLabel}
+                      onChange={(e) => {
+                        const next = [...cfg.filingGuides];
+                        next[idx] = { ...guide, guideLabel: e.target.value };
+                        set({ filingGuides: next });
+                      }}
+                      placeholder="Footer Link Label"
+                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      type="url"
+                      value={guide.guideHref}
+                      onChange={(e) => {
+                        const next = [...cfg.filingGuides];
+                        next[idx] = { ...guide, guideHref: e.target.value };
+                        set({ filingGuides: next });
+                      }}
+                      placeholder="https://..."
+                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs"
+                    />
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={guide.steps.map((s) => s.text).join('\n')}
+                    onChange={(e) => {
+                      const lines = e.target.value.split('\n');
+                      const next = [...cfg.filingGuides];
+                      next[idx] = {
+                        ...guide,
+                        steps: lines.map((line, si) => ({
+                          text: line,
+                          ...(guide.steps[si]?.links ? { links: guide.steps[si].links } : {}),
+                        })),
+                      };
+                      set({ filingGuides: next });
+                    }}
+                    placeholder="One step per line"
+                    className="w-full rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    );
   }
 
   return null;
