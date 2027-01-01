@@ -204,7 +204,7 @@ export function resolveAboutConfig(raw?: Record<string, unknown> | null): AboutP
     ...r,
     paragraphsEn: Array.isArray(r.paragraphsEn) && r.paragraphsEn.length > 0 ? r.paragraphsEn : DEFAULT_ABOUT_CONFIG.paragraphsEn,
     paragraphsZh: Array.isArray(r.paragraphsZh) && r.paragraphsZh.length > 0 ? r.paragraphsZh : DEFAULT_ABOUT_CONFIG.paragraphsZh,
-    values: Array.isArray(r.values) && r.values.length > 0 ? r.values : DEFAULT_ABOUT_CONFIG.values,
+    values: Array.isArray(r.values) ? r.values : DEFAULT_ABOUT_CONFIG.values,
     patrons: Array.isArray(r.patrons) ? r.patrons : DEFAULT_ABOUT_CONFIG.patrons,
   };
 }

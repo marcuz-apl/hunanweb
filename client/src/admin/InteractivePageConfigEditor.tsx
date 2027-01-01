@@ -82,70 +82,110 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
           </div>
         </section>
 
-        {/* H-U-N-A-N Values */}
+        {/* Core Values (Dynamic Acronym Cards) */}
         <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-4">
-          <h3 className="font-editorial text-lg font-semibold text-[#181715]">H-U-N-A-N Core Values</h3>
-          <div className="space-y-3">
-            {cfg.values.map((v, idx) => (
-              <div key={idx} className="grid gap-2.5 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-3.5 sm:grid-cols-12">
-                <input
-                  type="text"
-                  value={v.letter}
-                  onChange={(e) => {
-                    const next = [...cfg.values];
-                    next[idx] = { ...v, letter: e.target.value.slice(0, 2) };
-                    set({ values: next });
-                  }}
-                  placeholder="H"
-                  className="sm:col-span-1 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-center font-editorial text-lg font-bold text-[#C42026]"
-                />
-                <input
-                  type="text"
-                  value={v.wordEn}
-                  onChange={(e) => {
-                    const next = [...cfg.values];
-                    next[idx] = { ...v, wordEn: e.target.value };
-                    set({ values: next });
-                  }}
-                  placeholder="Word (EN)"
-                  className="sm:col-span-2 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  value={v.wordZh}
-                  onChange={(e) => {
-                    const next = [...cfg.values];
-                    next[idx] = { ...v, wordZh: e.target.value };
-                    set({ values: next });
-                  }}
-                  placeholder="Secondary term"
-                  className="sm:col-span-2 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  value={v.descEn}
-                  onChange={(e) => {
-                    const next = [...cfg.values];
-                    next[idx] = { ...v, descEn: e.target.value };
-                    set({ values: next });
-                  }}
-                  placeholder="Description (EN)"
-                  className="sm:col-span-4 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  value={v.descZh}
-                  onChange={(e) => {
-                    const next = [...cfg.values];
-                    next[idx] = { ...v, descZh: e.target.value };
-                    set({ values: next });
-                  }}
-                  placeholder="Secondary description"
-                  className="sm:col-span-3 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
-                />
-              </div>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-editorial text-lg font-semibold text-[#181715]">
+                {cfg.values.map((v) => v.letter.trim()).filter(Boolean).join('-')
+                  ? `${cfg.values.map((v) => v.letter.trim()).filter(Boolean).join('-')} Core Values`
+                  : 'Core Values'}
+              </h3>
+              <p className="text-xs text-[#7B746B]">
+                Add or remove letters to match your organization&apos;s acronym or core principles.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                set({
+                  values: [...cfg.values, { letter: '', wordEn: '', wordZh: '', descEn: '', descZh: '' }],
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Letter / Value
+            </button>
           </div>
+          {cfg.values.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-[#DDD7CE] bg-[#FAF8F5]/60 px-4 py-5 text-center text-xs text-[#7B746B]">
+              No core value cards configured. Click <strong>Add Letter / Value</strong> above to add one.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {cfg.values.map((v, idx) => (
+                <div key={idx} className="grid items-center gap-2.5 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-3.5 sm:grid-cols-12">
+                  <input
+                    type="text"
+                    value={v.letter}
+                    onChange={(e) => {
+                      const next = [...cfg.values];
+                      next[idx] = { ...v, letter: e.target.value.slice(0, 2) };
+                      set({ values: next });
+                    }}
+                    placeholder="A"
+                    className="sm:col-span-1 rounded-lg border border-[#DDD7CE] bg-white px-2 py-1.5 text-center font-editorial text-lg font-bold text-[#C42026]"
+                  />
+                  <input
+                    type="text"
+                    value={v.wordEn}
+                    onChange={(e) => {
+                      const next = [...cfg.values];
+                      next[idx] = { ...v, wordEn: e.target.value };
+                      set({ values: next });
+                    }}
+                    placeholder="Word (EN)"
+                    className="sm:col-span-2 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={v.wordZh}
+                    onChange={(e) => {
+                      const next = [...cfg.values];
+                      next[idx] = { ...v, wordZh: e.target.value };
+                      set({ values: next });
+                    }}
+                    placeholder="Secondary term"
+                    className="sm:col-span-2 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={v.descEn}
+                    onChange={(e) => {
+                      const next = [...cfg.values];
+                      next[idx] = { ...v, descEn: e.target.value };
+                      set({ values: next });
+                    }}
+                    placeholder="Description (EN)"
+                    className="sm:col-span-3 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={v.descZh}
+                    onChange={(e) => {
+                      const next = [...cfg.values];
+                      next[idx] = { ...v, descZh: e.target.value };
+                      set({ values: next });
+                    }}
+                    placeholder="Secondary description"
+                    className="sm:col-span-3 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  <div className="sm:col-span-1 flex justify-end">
+                    <button
+                      type="button"
+                      title="Remove this value row"
+                      aria-label={`Remove value row ${idx + 1}`}
+                      onClick={() => set({ values: cfg.values.filter((_, i) => i !== idx) })}
+                      className="rounded-lg p-1.5 text-[#8A8379] hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Mission & Patrons */}

@@ -22,29 +22,46 @@ export function WhoWeAreView({ config }: { config?: Record<string, unknown> | nu
         </div>
 
         {/* Signature Acronym Values Strip */}
-        <div className="mt-8 border-t border-[#EFEBE4] pt-8">
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#7B746B]">
-            {zh ? '核心价值' : 'Core Values'}
-          </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {cfg.values.map((v, idx) => (
-              <div
-                key={`${v.letter}-${idx}`}
-                className="rounded-xl border border-[#EDE7DE] bg-[#FAF8F5] p-4 transition-colors hover:border-[#C42026]/40"
-              >
-                <div className="font-editorial text-3xl font-bold leading-none text-[#C42026]">
-                  {v.letter}
-                </div>
-                <div className="mt-2.5 text-sm font-semibold text-[#181715]">
-                  {zh ? v.wordZh : v.wordEn}
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#625D56]">
-                  {zh ? v.descZh : v.descEn}
-                </p>
+        {cfg.values.length > 0 && (() => {
+          const acronym = cfg.values.map((v) => v.letter.trim()).filter(Boolean).join('');
+          const gridCols =
+            cfg.values.length <= 3
+              ? 'lg:grid-cols-3'
+              : cfg.values.length === 4
+                ? 'lg:grid-cols-4'
+                : 'lg:grid-cols-5';
+          return (
+            <div className="mt-8 border-t border-[#EFEBE4] pt-8">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#7B746B]">
+                {acronym
+                  ? zh
+                    ? `${acronym} 精神内涵`
+                    : `What ${acronym} Stands For`
+                  : zh
+                    ? '核心价值'
+                    : 'Core Values'}
               </div>
-            ))}
-          </div>
-        </div>
+              <div className={`mt-4 grid gap-3 sm:grid-cols-2 ${gridCols}`}>
+                {cfg.values.map((v, idx) => (
+                  <div
+                    key={`${v.letter}-${idx}`}
+                    className="rounded-xl border border-[#EDE7DE] bg-[#FAF8F5] p-4 transition-colors hover:border-[#C42026]/40"
+                  >
+                    <div className="font-editorial text-3xl font-bold leading-none text-[#C42026]">
+                      {v.letter}
+                    </div>
+                    <div className="mt-2.5 text-sm font-semibold text-[#181715]">
+                      {zh ? v.wordZh : v.wordEn}
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-[#625D56]">
+                      {zh ? v.descZh : v.descEn}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {/* Two-Column Editorial Split: Mission + Founding Patrons */}
