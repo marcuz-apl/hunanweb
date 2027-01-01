@@ -728,9 +728,40 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
               <label className="block text-xs font-medium text-[#4A4640]">CTA Heading (Secondary Language)</label>
               <input type="text" value={cfg.ctaHeadingZh} onChange={(e) => set({ ctaHeadingZh: e.target.value })} className={inputCls} />
             </div>
+            <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] px-3.5 py-2.5">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#181715] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(cfg.overrideCtaEmail)}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    set({
+                      overrideCtaEmail: checked,
+                      ...(checked ? { ctaEmail: cfg.ctaEmail || siteEmails?.contactEmail || '' } : {}),
+                    });
+                  }}
+                  className="h-3.5 w-3.5 accent-[#C42026] cursor-pointer"
+                />
+                <span>Override CTA Contact Email from Site Settings</span>
+              </label>
+              <span className="text-[11px] text-[#7B746B]">
+                {cfg.overrideCtaEmail
+                  ? 'Using custom email below for Partners only'
+                  : 'Automatically synced from Admin → Site Settings → Official Email Allocation'}
+              </span>
+            </div>
             <div>
-              <label className="block text-xs font-medium text-[#4A4640]">CTA Contact Email</label>
-              <input type="email" value={cfg.ctaEmail} onChange={(e) => set({ ctaEmail: e.target.value })} className={inputCls} />
+              <label className="block text-xs font-medium text-[#4A4640]">
+                CTA Contact Email{' '}
+                {!cfg.overrideCtaEmail && <span className="font-normal text-[#8A8379]">(from Site Settings)</span>}
+              </label>
+              <input
+                type="email"
+                disabled={!cfg.overrideCtaEmail}
+                value={cfg.overrideCtaEmail ? cfg.ctaEmail : siteEmails?.contactEmail || cfg.ctaEmail}
+                onChange={(e) => set({ ctaEmail: e.target.value })}
+                className={`${inputCls} ${!cfg.overrideCtaEmail ? 'opacity-65 cursor-not-allowed bg-[#EFECE6]' : ''}`}
+              />
             </div>
           </div>
         </section>

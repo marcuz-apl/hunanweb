@@ -15,7 +15,9 @@ export function PartnersView({
   const rawCfg = resolvePartnersConfig(config);
   const cfg = {
     ...rawCfg,
-    ctaEmail: applySiteEmails(rawCfg.ctaEmail, emails),
+    ctaEmail: rawCfg.overrideCtaEmail
+      ? rawCfg.ctaEmail
+      : emails?.contactEmail || applySiteEmails(rawCfg.ctaEmail, emails),
     ctaBodyEn: applySiteEmails(rawCfg.ctaBodyEn, emails),
     ctaBodyZh: applySiteEmails(rawCfg.ctaBodyZh, emails),
   };

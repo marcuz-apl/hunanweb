@@ -108,6 +108,7 @@ export interface PartnersPageConfig {
   ctaHeadingZh: string;
   ctaBodyEn: string;
   ctaBodyZh: string;
+  overrideCtaEmail?: boolean;
   ctaEmail: string;
 }
 
@@ -197,6 +198,7 @@ export const DEFAULT_PARTNERS_CONFIG: PartnersPageConfig = {
   ctaBodyEn:
     'We welcome local organizations, educators, and community sponsors to co-host workshops, festivals, and charitable initiatives.',
   ctaBodyZh: '欢迎教育机构、公益社团与本地企业与我们联系，共同举办培训讲座、文化节庆与社区公益活动。',
+  overrideCtaEmail: false,
   ctaEmail: 'info@example.org',
 };
 
@@ -245,6 +247,7 @@ export function resolvePartnersConfig(raw?: Record<string, unknown> | null): Par
   return {
     ...DEFAULT_PARTNERS_CONFIG,
     ...r,
+    overrideCtaEmail: Boolean(r.overrideCtaEmail),
     partners: Array.isArray(r.partners) ? r.partners : DEFAULT_PARTNERS_CONFIG.partners,
   };
 }
