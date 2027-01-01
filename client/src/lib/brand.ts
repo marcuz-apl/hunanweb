@@ -17,6 +17,7 @@ export interface ClientBrand {
   siteDomain: string;
   siteLocation: string;
   siteLocationZh: string;
+  secondaryLang: string;
   contactEmail: string;
   financeEmail: string;
 }
@@ -42,6 +43,7 @@ export const DEFAULT_CLIENT_BRAND: ClientBrand = {
   siteDomain: '',
   siteLocation: 'Canada',
   siteLocationZh: '加拿大',
+  secondaryLang: 'zh',
   contactEmail: 'info@example.org',
   financeEmail: 'finance@example.org',
 };
@@ -70,6 +72,7 @@ export function getClientBrand(settings?: Record<string, string> | null): Client
     siteDomain: pick('site_domain', DEFAULT_CLIENT_BRAND.siteDomain),
     siteLocation: pick('site_location', DEFAULT_CLIENT_BRAND.siteLocation),
     siteLocationZh: pick('site_location_zh', DEFAULT_CLIENT_BRAND.siteLocationZh),
+    secondaryLang: pick('secondary_lang', DEFAULT_CLIENT_BRAND.secondaryLang),
     contactEmail: pick('contact_email', DEFAULT_CLIENT_BRAND.contactEmail),
     financeEmail: pick('finance_email', DEFAULT_CLIENT_BRAND.financeEmail),
   };

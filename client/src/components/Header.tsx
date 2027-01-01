@@ -13,7 +13,7 @@ interface HeaderProps {
 }
 
 export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
-  const { lang, setLang, t, pageLabel } = useI18n();
+  const { lang, setLang, t, pageLabel, secondaryLabel } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const [orgOpen, setOrgOpen] = useState(false);
   const orgRef = useRef<HTMLDivElement>(null);
@@ -163,12 +163,12 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
             </kbd>
           </button>
 
-          {/* Single-Button Bilingual EN ↔ 中文 Toggler */}
+          {/* Single-Button Bilingual EN ↔ Secondary Language Toggler */}
           <button
             type="button"
             onClick={() => setLang(lang === 'en' ? 'zh' : 'en')}
-            title={lang === 'en' ? 'Switch to 中文' : 'Switch to English'}
-            aria-label={lang === 'en' ? 'Switch language to Chinese' : 'Switch language to English'}
+            title={lang === 'en' ? `Switch to ${secondaryLabel}` : 'Switch to English'}
+            aria-label={lang === 'en' ? `Switch language to ${secondaryLabel}` : 'Switch language to English'}
             className={`inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-full border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               lang === 'zh'
                 ? 'border-[#C42026]/30 bg-[#FDF2F2] text-[#C42026] hover:border-[#C42026]'
@@ -176,7 +176,7 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
             }`}
           >
             <Globe className="h-3.5 w-3.5 shrink-0" />
-            <span>{lang === 'en' ? 'EN' : '中文'}</span>
+            <span>{lang === 'en' ? 'EN' : secondaryLabel}</span>
           </button>
 
           <button

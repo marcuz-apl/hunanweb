@@ -26,6 +26,7 @@ export const DEFAULT_BRAND_SETTINGS = {
   site_domain: '',
   site_location: 'Canada',
   site_location_zh: '加拿大',
+  secondary_lang: 'zh',
   contact_email: 'info@example.org',
   finance_email: 'finance@example.org',
 } as const;
@@ -51,6 +52,7 @@ export interface BrandConfig {
   siteDomain: string;
   siteLocation: string;
   siteLocationZh: string;
+  secondaryLang: string;
   contactEmail: string;
   financeEmail: string;
 }
@@ -111,6 +113,7 @@ export function getBrandConfig(db?: DatabaseSync): BrandConfig {
     siteDomain: pick('site_domain', 'SITE_DOMAIN'),
     siteLocation: pick('site_location'),
     siteLocationZh: pick('site_location_zh'),
+    secondaryLang: pick('secondary_lang'),
     contactEmail: pick('contact_email', 'MAIL_TO'),
     financeEmail: pick('finance_email', 'FINANCE_EMAIL'),
   };

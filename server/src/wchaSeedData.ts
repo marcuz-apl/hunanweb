@@ -27,6 +27,7 @@ export const WCHA_SITE_SETTINGS: Record<string, string> = {
   site_domain: 'hunan.ca',
   site_location: 'Calgary, AB, Canada',
   site_location_zh: '加拿大 · 卡尔加里',
+  secondary_lang: 'zh',
   contact_email: 'info@hunan.ca',
   finance_email: 'finance@hunan.ca',
   council_drive_account: 'HunanAsso@gmail.com',

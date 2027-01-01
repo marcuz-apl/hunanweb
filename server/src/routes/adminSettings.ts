@@ -39,6 +39,7 @@ const ALLOWED_SETTING_KEYS = new Set([
   'site_domain',
   'site_location',
   'site_location_zh',
+  'secondary_lang',
   'contact_email',
   'finance_email',
   'auto_backup_frequency',

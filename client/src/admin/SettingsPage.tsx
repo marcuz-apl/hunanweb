@@ -164,7 +164,7 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-3">
             <div>
               <label className="block text-xs font-medium text-[#4A4640]">Location / Map Query (Primary)</label>
               <input
@@ -184,6 +184,19 @@ export function SettingsPage() {
                 placeholder="Secondary language location label"
                 className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
               />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">Secondary Language (Public Toggler)</label>
+              <select
+                value={settings.secondary_lang || 'zh'}
+                onChange={(e) => updateField('secondary_lang', e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none cursor-pointer"
+              >
+                <option value="zh">Chinese (中文)</option>
+                <option value="fr">French (FR · Français)</option>
+                <option value="es">Spanish (ES · Español)</option>
+                <option value="de">German (DE · Deutsch)</option>
+              </select>
             </div>
           </div>
 

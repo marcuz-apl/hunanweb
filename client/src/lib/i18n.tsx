@@ -1,15 +1,19 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  CATEGORY_LABELS,
+  DE_DICT,
+  ES_DICT,
+  FR_DICT,
+  normalizeSecondaryLang,
+  PAGE_LABELS,
+  SECONDARY_LANG_META,
+  type SecondaryLang,
+} from './i18nLocales';
 
 export type Lang = 'en' | 'zh';
+export type { SecondaryLang };
 
 const STORAGE_KEY = 'portal_lang';
-
-const CATEGORY_ZH: Record<string, string> = {
-  events: '社区活动',
-  training: '培训讲座',
-  sharing: '分享交流',
-  uncategorized: '社区综合',
-};
 
 const PAGE_EN: Record<string, string> = {
   about: 'Who We Are',
@@ -18,15 +22,6 @@ const PAGE_EN: Record<string, string> = {
   partners: 'Partners',
   support: 'Support Us',
   internalarchive: 'Internal Archive',
-};
-
-const PAGE_ZH: Record<string, string> = {
-  about: '关于我们',
-  councildir: '理事会名录',
-  members: '加入我们',
-  partners: '合作伙伴',
-  support: '支持我们',
-  internalarchive: '内部档案',
 };
 
 const EN = {
@@ -282,6 +277,9 @@ export type Dict = typeof EN;
 interface I18nContextValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
+  secondaryLang: SecondaryLang;
+  secondaryLabel: string;
+  setSecondaryLang: (raw: string | undefined | null) => void;
   t: Dict;
   catLabel: (slug: string, fallback: string) => string;
   pageLabel: (slug: string, fallback: string) => string;
@@ -302,6 +300,7 @@ function detectInitialLang(): Lang {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(detectInitialLang);
+  const [secondaryLang, setSecondaryLangState] = useState<SecondaryLang>('zh');
 
   const setLang = (next: Lang) => {
     setLangState(next);
@@ -312,24 +311,37 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const setSecondaryLang = (raw: string | undefined | null) => {
+    setSecondaryLangState(normalizeSecondaryLang(raw));
+  };
+
+  const meta = SECONDARY_LANG_META[secondaryLang];
+
   useEffect(() => {
-    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-  }, [lang]);
+    document.documentElement.lang = lang === 'zh' ? meta.bcp47 : 'en';
+  }, [lang, meta.bcp47]);
+
+  const secondaryDict: Dict =
+    secondaryLang === 'fr' ? FR_DICT : secondaryLang === 'es' ? ES_DICT : secondaryLang === 'de' ? DE_DICT : ZH;
 
   const value: I18nContextValue = {
     lang,
     setLang,
-    t: lang === 'zh' ? ZH : EN,
-    catLabel: (slug, fallback) => (lang === 'zh' ? CATEGORY_ZH[slug.toLowerCase()] || fallback : fallback),
+    secondaryLang,
+    secondaryLabel: meta.label,
+    setSecondaryLang,
+    t: lang === 'zh' ? secondaryDict : EN,
+    catLabel: (slug, fallback) =>
+      lang === 'zh' ? CATEGORY_LABELS[secondaryLang][slug.toLowerCase()] || fallback : fallback,
     pageLabel: (slug, fallback) => {
       const key = slug.toLowerCase();
-      return lang === 'zh' ? PAGE_ZH[key] || fallback : PAGE_EN[key] || fallback;
+      return lang === 'zh' ? PAGE_LABELS[secondaryLang][key] || fallback : PAGE_EN[key] || fallback;
     },
     fmtDate: (iso) => {
       if (!iso) return '';
       const d = new Date(iso);
       if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-      return new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : 'en-CA', {
+      return new Intl.DateTimeFormat(lang === 'zh' ? meta.dateLocale : 'en-CA', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
