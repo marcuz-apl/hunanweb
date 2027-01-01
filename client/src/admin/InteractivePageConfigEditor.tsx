@@ -313,68 +313,102 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
         </section>
 
         <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-4">
-          <h3 className="font-editorial text-lg font-semibold text-[#181715]">Membership Fee Tiers</h3>
-          <div className="space-y-3">
-            {cfg.tiers.map((tier, idx) => (
-              <div key={idx} className="grid gap-2.5 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-3.5 sm:grid-cols-5">
-                <input
-                  type="text"
-                  value={tier.labelEn}
-                  onChange={(e) => {
-                    const next = [...cfg.tiers];
-                    next[idx] = { ...tier, labelEn: e.target.value };
-                    set({ tiers: next });
-                  }}
-                  placeholder="Tier (EN)"
-                  className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  value={tier.labelZh}
-                  onChange={(e) => {
-                    const next = [...cfg.tiers];
-                    next[idx] = { ...tier, labelZh: e.target.value };
-                    set({ tiers: next });
-                  }}
-                  placeholder="Label (Secondary Language)"
-                  className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  value={tier.price}
-                  onChange={(e) => {
-                    const next = [...cfg.tiers];
-                    next[idx] = { ...tier, price: e.target.value };
-                    set({ tiers: next });
-                  }}
-                  placeholder="$20"
-                  className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#C42026]"
-                />
-                <input
-                  type="text"
-                  value={tier.unitEn}
-                  onChange={(e) => {
-                    const next = [...cfg.tiers];
-                    next[idx] = { ...tier, unitEn: e.target.value };
-                    set({ tiers: next });
-                  }}
-                  placeholder="/ family · year"
-                  className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  value={tier.unitZh}
-                  onChange={(e) => {
-                    const next = [...cfg.tiers];
-                    next[idx] = { ...tier, unitZh: e.target.value };
-                    set({ tiers: next });
-                  }}
-                  placeholder="/ 家庭 · 年"
-                  className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
-                />
-              </div>
-            ))}
+          <div className="flex items-center justify-between">
+            <h3 className="font-editorial text-lg font-semibold text-[#181715]">Membership Fee Tiers</h3>
+            <button
+              type="button"
+              onClick={() =>
+                set({
+                  tiers: [
+                    ...cfg.tiers,
+                    { labelEn: 'New Tier', labelZh: 'New Tier', price: '$0', unitEn: '/ year', unitZh: '/ year' },
+                  ],
+                })
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-[#DDD7CE] px-3 py-1.5 text-xs font-medium hover:border-[#181715] cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Option
+            </button>
           </div>
+          {cfg.tiers.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-[#DDD7CE] bg-[#FAF8F5]/60 px-4 py-4 text-center text-xs text-[#7B746B]">
+              No membership fee tiers configured. Click <strong>Add Option</strong> above to add one.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {cfg.tiers.map((tier, idx) => (
+                <div
+                  key={idx}
+                  className="grid items-center gap-2.5 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-3.5 sm:grid-cols-[repeat(5,minmax(0,1fr))_auto]"
+                >
+                  <input
+                    type="text"
+                    value={tier.labelEn}
+                    onChange={(e) => {
+                      const next = [...cfg.tiers];
+                      next[idx] = { ...tier, labelEn: e.target.value };
+                      set({ tiers: next });
+                    }}
+                    placeholder="Tier (EN)"
+                    className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={tier.labelZh}
+                    onChange={(e) => {
+                      const next = [...cfg.tiers];
+                      next[idx] = { ...tier, labelZh: e.target.value };
+                      set({ tiers: next });
+                    }}
+                    placeholder="Label (Secondary Language)"
+                    className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={tier.price}
+                    onChange={(e) => {
+                      const next = [...cfg.tiers];
+                      next[idx] = { ...tier, price: e.target.value };
+                      set({ tiers: next });
+                    }}
+                    placeholder="$20"
+                    className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#C42026]"
+                  />
+                  <input
+                    type="text"
+                    value={tier.unitEn}
+                    onChange={(e) => {
+                      const next = [...cfg.tiers];
+                      next[idx] = { ...tier, unitEn: e.target.value };
+                      set({ tiers: next });
+                    }}
+                    placeholder="/ family · year"
+                    className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={tier.unitZh}
+                    onChange={(e) => {
+                      const next = [...cfg.tiers];
+                      next[idx] = { ...tier, unitZh: e.target.value };
+                      set({ tiers: next });
+                    }}
+                    placeholder="Unit (Secondary Language)"
+                    className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    title="Delete tier"
+                    aria-label={`Delete membership tier ${idx + 1}`}
+                    onClick={() => set({ tiers: cfg.tiers.filter((_, i) => i !== idx) })}
+                    className="justify-self-end rounded-lg p-1.5 text-[#8A8379] hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 space-y-4">

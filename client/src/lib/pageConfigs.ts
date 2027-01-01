@@ -218,7 +218,7 @@ export function resolveJoinConfig(raw?: Record<string, unknown> | null): JoinPag
   return {
     ...DEFAULT_JOIN_CONFIG,
     ...r,
-    tiers: Array.isArray(r.tiers) && r.tiers.length > 0 ? r.tiers : DEFAULT_JOIN_CONFIG.tiers,
+    tiers: Array.isArray(r.tiers) ? r.tiers : DEFAULT_JOIN_CONFIG.tiers,
     paymentOptions:
       Array.isArray(r.paymentOptions) && r.paymentOptions.length > 0
         ? r.paymentOptions
