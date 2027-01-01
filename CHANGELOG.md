@@ -61,12 +61,23 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
         ├─► v0.7.4–v0.7.9 (Feat: Poll Post Photo Attachment, CN/FR Bilingual Selector, Poll-Post Lifecycle Sync & `Events, Notices & Polls` Label)
         ├─► v0.8.0–v0.8.5 (Feat: Permanent 1/3 PNG QR Panel, Combined `EN / 中文` Poll Display, Linked Title Sync & Registered Member Personal Ballots)
         ├─► v0.8.6 (Feat: Member Self-Service 2-of-5 Update My Info, Admin 1-Click Update Links & `/page/councildir` · `/page/internalarchive` · `/page/partners` Slugs)
-        └─► v0.8.7–v0.9.0 (Feat: Port `6010`, Digital Member Card QR, Event Door Check-In QR + Live Monitor, Guests Directory, Auto Tier `1`/`2`, Rolling Backups & `eventmgr` RBAC)
+        ├─► v0.8.7–v0.9.0 (Feat: Port `6010`, Digital Member Card QR, Event Door Check-In QR + Live Monitor, Guests Directory, Auto Tier `1`/`2`, Rolling Backups & `eventmgr` RBAC)
+        └─► v0.9.1 (Feat: Multi-Tenant Branding De-Hardcoding, Brand Asset Pickers, Runtime `./public` Mount & `portal_*` Asset Standardization)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.9.1] — 2026-12-31
+**Architecture & Multi-Community Portability: De-Hardcoded Branding, Brand Asset Pickers, Runtime `./public` Mount & `portal_*` Defaults**
+- **Type**: `feat` / `refactor` / `fix`
+- **Scope**: `server/src/brand.ts`, `server/src/wchaSeedData.ts`, `server/src/db.ts`, `server/src/app.ts`, `server/src/index.ts`, `server/src/auth.ts`, `server/src/backup.ts`, `server/src/coverGenerator.ts`, `server/src/mailer.ts`, `server/src/seo.ts`, `server/src/totp.ts`, `server/src/seed.ts`, `server/src/routes/*`, `client/index.html`, `client/src/lib/brand.ts`, `client/src/lib/wchaPresets.ts`, `client/src/lib/pageConfigs.ts`, `client/src/admin/SettingsPage.tsx`, `client/src/admin/InteractivePageConfigEditor.tsx`, `client/src/pages/*`, `public/portal_*`, `Dockerfile`, `docker-compose*.yml`, `.env.example`, `VERSION`, `CHANGELOG.md`, `docs/RELEASE_NOTES.md`
+- **Key Deliverables**:
+  - **Centralized Branding (`site_settings` + `brand.ts`):** Extended `site_settings` with `site_short_name`, `site_legal_name`, `default_author`, `cms_title`, `join_banner_path`, `site_established_year`, `portal_about_en`, `portal_about_zh`, `file_prefix`, and `site_domain`; replaced hardcoded organization strings across server routes/services and client UI with dynamic `getBrandConfig(db)` / `getClientBrand(settings)` lookups and neutral defaults.
+  - **WCHA Seed & Preset Isolation (`wchaSeedData.ts`, `wchaPresets.ts`):** Moved WCHA-specific `site_settings`, `council_terms`, `page_config_json` (`about`, `members`, `support`, `partners`), and Council filing manifests into dedicated seed/preset modules while preserving zero-friction upgrades for existing WCHA SQLite databases via `ensureDefaultBannerLogoPath`.
+  - **Self-Service Brand Assets & Runtime `./public` Mount:** Added Media Library upload/pickers in **Admin → Site Settings** for **Official Banner / Logo**, **Organization Emblem / Icon**, and **Join Us Default Banner**; added `express.static(publicDir)` and `- ./public:/app/public` in Docker Compose; standardized built-in assets to `portal_logo.png`, `portal_icon.png`, and `portal_join_banner.jpg` with automatic `/hawc_*` → `/portal_*` DB migration.
+  - **Flexible Database Path (`resolveDbPath`):** Parameterized `DB_PATH` in `.env` / `.env.example`, falling back to `data/portal.db`, then legacy `data/hunanweb.db` if present.
 
 ### [v0.8.7 – v0.9.0] — 2026-12-31
 **Feature Milestone: Event Door Check-In QR, Non-Member Guests Directory, Digital Member Card, Auto Tier `1`/`2`, Rolling DB Backups & `eventmgr` RBAC**
