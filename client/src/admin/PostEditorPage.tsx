@@ -172,25 +172,22 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
       : null;
 
   const topLeftHeader = (
-    <div className="flex items-center gap-3">
-      <Link
-        to={returnTo}
-        className="rounded-xl border border-[#DDD7CE] bg-white p-2 text-[#4A4640] hover:border-[#181715]"
-        aria-label="Back to list"
-      >
-        <ArrowLeft className="h-4 w-4" />
-      </Link>
-      <div>
-        <h1 className="font-editorial text-2xl font-semibold text-[#181715]">
-          {isEdit ? `Edit ${type === 'page' ? 'Page' : 'Post'}` : `New ${type === 'page' ? 'Page' : 'Post'}`}
-        </h1>
-        {message && <div className="text-xs font-medium text-emerald-700">{message}</div>}
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-3">
+        <Link
+          to={returnTo}
+          className="rounded-xl border border-[#DDD7CE] bg-white p-2 text-[#4A4640] hover:border-[#181715]"
+          aria-label="Back to list"
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </Link>
+        <div>
+          <h1 className="font-editorial text-2xl font-semibold text-[#181715]">
+            {isEdit ? `Edit ${type === 'page' ? 'Page' : 'Post'}` : `New ${type === 'page' ? 'Page' : 'Post'}`}
+          </h1>
+          {message && <div className="text-xs font-medium text-emerald-700">{message}</div>}
+        </div>
       </div>
-    </div>
-  );
-
-  const topActionButtons = (
-    <div className="flex flex-wrap items-center justify-end gap-2 lg:min-w-[340px]">
       {liveHref && status === 'published' && (
         <Link
           to={liveHref}
@@ -201,6 +198,11 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
           <ExternalLink className="h-3.5 w-3.5" />
         </Link>
       )}
+    </div>
+  );
+
+  const topActionButtons = (
+    <div className="flex flex-wrap items-center justify-end gap-2">
       {isEdit && (
         <button
           type="button"
