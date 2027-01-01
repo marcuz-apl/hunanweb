@@ -225,6 +225,90 @@ export function createPublicRouter(db: DatabaseSync): Router {
       )
       .all();
 
+    // Resolve Homepage Hero Slideshow (Dynamic Random Pick or Manual Selection)
+    const heroRows = db
+      .prepare("SELECT key, value FROM site_settings WHERE key IN ('hero_slides_mode', 'hero_random_count', 'hero_slides_json')")
+      .all() as Array<{ key: string; value: string }>;
+    const heroCfg = Object.fromEntries(heroRows.map((r) => [r.key, r.value]));
+    const requestedMode = heroCfg.hero_slides_mode === 'manual' ? 'manual' : 'random';
+    const parsedCount = Number(heroCfg.hero_random_count);
+    const randomCount = Number.isFinite(parsedCount) ? Math.min(12, Math.max(3, Math.round(parsedCount))) : 6;
+
+    type HeroPosition = 'object-center' | 'object-top' | 'object-bottom';
+    interface ResolvedHeroSlide {
+      src: string;
+      captionEn: string;
+      captionZh: string;
+      position: HeroPosition;
+    }
+
+    const normalizePos = (raw: unknown): HeroPosition =>
+      raw === 'object-top' || raw === 'object-bottom' ? raw : 'object-center';
+
+    let heroSlides: ResolvedHeroSlide[] = [];
+    let resolvedMode: 'random' | 'manual' = requestedMode;
+
+    if (requestedMode === 'manual' && heroCfg.hero_slides_json) {
+      try {
+        const parsed = JSON.parse(heroCfg.hero_slides_json);
+        if (Array.isArray(parsed)) {
+          heroSlides = parsed
+            .filter(
+              (item): item is Record<string, unknown> =>
+                Boolean(
+                  item &&
+                    typeof item === 'object' &&
+                    typeof (item as Record<string, unknown>).src === 'string' &&
+                    String((item as Record<string, unknown>).src).trim()
+                )
+            )
+            .slice(0, 20)
+            .map((item) => ({
+              src: String(item.src).trim(),
+              captionEn: String(item.captionEn || '').trim(),
+              captionZh: String(item.captionZh || '').trim(),
+              position: normalizePos(item.position),
+            }));
+        }
+      } catch {
+        heroSlides = [];
+      }
+    }
+
+    if (heroSlides.length === 0) {
+      resolvedMode = 'random';
+      const excludeClauses = [
+        "media_kind = 'image'",
+        "file_path NOT LIKE '/media/docs/%'",
+        "file_path NOT LIKE '/media/images/covers/%'",
+        "lower(file_path) NOT LIKE '%.svg'",
+        "lower(file_path) NOT LIKE '%.poster.%'",
+        "lower(filename) NOT LIKE '%icon%'",
+        "lower(filename) NOT LIKE '%logo%'",
+      ];
+      const excludeParams: Array<string | number> = [];
+      for (const prefix of LEGACY_EXCLUDED_GALLERY_PREFIXES) {
+        excludeClauses.push('filename NOT LIKE ?');
+        excludeParams.push(prefix);
+      }
+      const randomPhotos = db
+        .prepare(
+          `SELECT file_path, title
+           FROM media
+           WHERE ${excludeClauses.join(' AND ')}
+           ORDER BY RANDOM()
+           LIMIT ?`
+        )
+        .all(...excludeParams, randomCount) as Array<{ file_path: string; title: string }>;
+
+      heroSlides = randomPhotos.map((p) => ({
+        src: p.file_path,
+        captionEn: String(p.title || '').trim(),
+        captionZh: String(p.title || '').trim(),
+        position: 'object-center' as HeroPosition,
+      }));
+    }
+
     res.json({
       featured,
       recent: hydrateTaxonomies(db, recentRows),
@@ -232,6 +316,8 @@ export function createPublicRouter(db: DatabaseSync): Router {
       training: byCat('training', 4),
       videos,
       years,
+      heroSlides,
+      heroSlidesMode: resolvedMode,
     });
   });
 
@@ -480,9 +566,30 @@ export function createPublicRouter(db: DatabaseSync): Router {
       );
     }
 
+    const yearExpr = `CASE
+      WHEN m.file_path GLOB '/media/images/[12][0-9][0-9][0-9]/*' THEN substr(m.file_path, 15, 4)
+      WHEN m.file_path GLOB '/media/video/[12][0-9][0-9][0-9]/*' THEN substr(m.file_path, 14, 4)
+      ELSE substr(COALESCE(p.published_at, m.uploaded_at), 1, 4)
+    END`;
+
+    const baseWhereSql = where.join(' AND ');
+    const availableYears = (
+      db
+        .prepare(
+          `SELECT DISTINCT (${yearExpr}) AS year
+           FROM media m
+           LEFT JOIN posts p ON p.id = m.post_id
+           WHERE ${baseWhereSql}
+           ORDER BY year DESC`
+        )
+        .all(...params) as Array<{ year: string | null }>
+    )
+      .map((r) => String(r.year || '').trim())
+      .filter((y) => /^\d{4}$/.test(y));
+
     if (year && /^\d{4}$/.test(year)) {
-      where.push("(substr(COALESCE(p.published_at, m.uploaded_at), 1, 4) = ? OR m.file_path LIKE ?)");
-      params.push(year, `%/${year}/%`);
+      where.push(`(${yearExpr}) = ?`);
+      params.push(year);
     }
 
     const whereSql = where.join(' AND ');
@@ -502,7 +609,7 @@ export function createPublicRouter(db: DatabaseSync): Router {
          FROM media m
          LEFT JOIN posts p ON p.id = m.post_id
          WHERE ${whereSql}
-         ORDER BY COALESCE(p.published_at, m.uploaded_at) DESC, m.id DESC
+         ORDER BY (${yearExpr}) DESC, COALESCE(p.published_at, m.uploaded_at) DESC, m.id DESC
          LIMIT ? OFFSET ?`
       )
       .all(...params, limit, offset);
@@ -513,6 +620,7 @@ export function createPublicRouter(db: DatabaseSync): Router {
       page,
       limit,
       totalPages: Math.max(1, Math.ceil(total / limit)),
+      years: availableYears,
     });
   });
 

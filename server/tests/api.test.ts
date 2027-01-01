@@ -516,4 +516,100 @@ describe('Express REST API integration', () => {
     });
     assert.equal(delCreatedRes.status, 200);
   });
+
+  it('supports dynamic random and manual hero slideshow modes via site_settings', async () => {
+    // 1. Default random mode on GET /api/public/home
+    const defaultHomeRes = await fetch(`${baseUrl}/api/public/home`);
+    assert.equal(defaultHomeRes.status, 200);
+    const defaultHome = (await defaultHomeRes.json()) as {
+      heroSlidesMode: string;
+      heroSlides: Array<{ src: string; captionEn: string; captionZh: string; position: string }>;
+    };
+    assert.equal(defaultHome.heroSlidesMode, 'random');
+    assert.equal(defaultHome.heroSlides.length, 6);
+    for (const slide of defaultHome.heroSlides) {
+      assert.ok(slide.src.startsWith('/media/'), `expected media path, got ${slide.src}`);
+      assert.ok(!slide.src.toLowerCase().endsWith('.svg'), `expected non-svg slide, got ${slide.src}`);
+      assert.ok(!slide.src.toLowerCase().includes('/covers/'), `expected non-cover slide, got ${slide.src}`);
+      assert.ok(!slide.src.toLowerCase().includes('icon'), `expected non-icon slide, got ${slide.src}`);
+    }
+
+    // 2. Random mode with custom count (clamped to 3..12)
+    const setCountRes = await fetch(`${baseUrl}/api/admin/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({ hero_slides_mode: 'random', hero_random_count: '4' }),
+    });
+    assert.equal(setCountRes.status, 200);
+
+    const fourSlidesRes = await fetch(`${baseUrl}/api/public/home`);
+    assert.equal(fourSlidesRes.status, 200);
+    const fourSlidesHome = (await fourSlidesRes.json()) as {
+      heroSlidesMode: string;
+      heroSlides: Array<{ src: string }>;
+    };
+    assert.equal(fourSlidesHome.heroSlidesMode, 'random');
+    assert.equal(fourSlidesHome.heroSlides.length, 4);
+
+    // 3. Manual mode returns exact configured slides, captions, and crop focus
+    const manualSlides = [
+      {
+        src: '/media/images/2018/06/celebrate_the_beginning_of_summer_2018_photo_13.jpg',
+        captionEn: 'Summer Gathering',
+        captionZh: '夏日联谊',
+        position: 'object-top',
+      },
+      {
+        src: '/media/images/2023/07/summer_summons_photo_3.jpg',
+        captionEn: 'Community BBQ',
+        captionZh: '社区烧烤',
+        position: 'object-bottom',
+      },
+    ];
+    const setManualRes = await fetch(`${baseUrl}/api/admin/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({
+        hero_slides_mode: 'manual',
+        hero_slides_json: JSON.stringify(manualSlides),
+      }),
+    });
+    assert.equal(setManualRes.status, 200);
+
+    const manualHomeRes = await fetch(`${baseUrl}/api/public/home`);
+    assert.equal(manualHomeRes.status, 200);
+    const manualHome = (await manualHomeRes.json()) as {
+      heroSlidesMode: string;
+      heroSlides: Array<{ src: string; captionEn: string; captionZh: string; position: string }>;
+    };
+    assert.equal(manualHome.heroSlidesMode, 'manual');
+    assert.deepEqual(manualHome.heroSlides, manualSlides);
+
+    // 4. Manual mode with empty slide list gracefully falls back to random picks
+    const setEmptyManualRes = await fetch(`${baseUrl}/api/admin/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({
+        hero_slides_mode: 'manual',
+        hero_slides_json: '[]',
+      }),
+    });
+    assert.equal(setEmptyManualRes.status, 200);
+
+    const fallbackHomeRes = await fetch(`${baseUrl}/api/public/home`);
+    assert.equal(fallbackHomeRes.status, 200);
+    const fallbackHome = (await fallbackHomeRes.json()) as {
+      heroSlidesMode: string;
+      heroSlides: Array<{ src: string }>;
+    };
+    assert.equal(fallbackHome.heroSlidesMode, 'random');
+    assert.equal(fallbackHome.heroSlides.length, 4);
+
+    // Restore default random setting
+    await fetch(`${baseUrl}/api/admin/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({ hero_slides_mode: 'random', hero_random_count: '6' }),
+    });
+  });
 });

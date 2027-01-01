@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, Film, Pause, Play } from 'lucide-react';
-import { api, type HomeData, type MediaItem, type SiteData } from '../lib/api';
+import { api, type HeroSlide, type HomeData, type MediaItem, type SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { getClientBrand } from '../lib/brand';
 import { PostCard } from '../components/PostCard';
@@ -13,7 +13,7 @@ interface HomePageProps {
   site: SiteData | null;
 }
 
-const HERO_SLIDES = [
+const FALLBACK_HERO_SLIDES: HeroSlide[] = [
   {
     src: '/media/images/2018/06/celebrate_the_beginning_of_summer_2018_photo_13.jpg',
     captionEn: 'Summer Community Gathering',
@@ -53,7 +53,7 @@ const HERO_SLIDES = [
 ];
 
 export function HomePage({ site }: HomePageProps) {
-  const { lang, isZh, t, fmtDate } = useI18n();
+  const { lang, t, fmtDate } = useI18n();
   const location = useLocation();
   const [data, setData] = useState<HomeData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,13 +70,21 @@ export function HomePage({ site }: HomePageProps) {
     }
   }, [location.hash, loading]);
 
+  const slides = data?.heroSlides && data.heroSlides.length > 0 ? data.heroSlides : FALLBACK_HERO_SLIDES;
+  const safeIdx = slides.length > 0 ? slideIdx % slides.length : 0;
+  const activeSlide = slides[safeIdx] || FALLBACK_HERO_SLIDES[0];
+
   useEffect(() => {
-    if (paused) return;
+    setSlideIdx((prev) => (prev >= slides.length ? 0 : prev));
+  }, [slides.length]);
+
+  useEffect(() => {
+    if (paused || slides.length <= 1) return;
     const timer = setInterval(() => {
-      setSlideIdx((i) => (i + 1) % HERO_SLIDES.length);
-    }, 6200);
+      setSlideIdx((i) => (i + 1) % slides.length);
+    }, 4600);
     return () => clearInterval(timer);
-  }, [paused]);
+  }, [paused, slides.length]);
 
   useEffect(() => {
     let active = true;
@@ -116,24 +124,26 @@ export function HomePage({ site }: HomePageProps) {
       <section className="relative flex min-h-[540px] lg:min-h-[620px] w-full items-center justify-center overflow-hidden bg-[#2A221D] text-center text-white">
         {/* Animated Ken Burns Photo Reel Background */}
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          {HERO_SLIDES.map((slide, idx) => {
-            const isActive = idx === slideIdx;
+          {slides.map((slide, idx) => {
+            const isActive = idx === safeIdx;
             const kbClass = idx % 2 === 0 ? 'hero-kb-a' : 'hero-kb-b';
             return (
               <div
-                key={slide.src}
-                className={`absolute inset-0 transition-opacity duration-[1400ms] ease-in-out ${
+                key={`${slide.src}-${idx}`}
+                className={`absolute inset-0 transition-opacity duration-[900ms] ease-in-out ${
                   isActive ? 'opacity-100' : 'opacity-0'
                 }`}
               >
                 <img
                   src={slide.src}
                   alt=""
-                  className={`h-full w-full object-cover brightness-[1.06] saturate-[1.08] ${slide.position} ${isActive && !paused ? kbClass : ''}`}
+                  className={`h-full w-full object-cover brightness-[1.06] saturate-[1.08] ${slide.position || 'object-center'} ${isActive && !paused ? kbClass : ''}`}
                 />
               </div>
             );
           })}
+          {/* Subtle animated warm sunlight glow */}
+          <div className="hero-sun-glow absolute -inset-12 mix-blend-screen" />
           {/* Light warm translucent veil preserving bright sunshine while keeping text crisp */}
           <div className="absolute inset-0 bg-gradient-to-b from-[#2A1D17]/32 via-[#241A15]/24 to-[#1F1612]/50" />
         </div>
@@ -190,7 +200,9 @@ export function HomePage({ site }: HomePageProps) {
                 <span className="font-semibold text-white tabular-nums">{site.stats.videos}</span> {t.hero.videos}
               </div>
               <span className="hidden sm:inline text-white/40">·</span>
-              <div className="tabular-nums text-white/90">2017 – {new Date().getFullYear()}</div>
+              <div className="tabular-nums text-white/90">
+                {site.years && site.years.length > 0 ? site.years[site.years.length - 1].year : '2016'} – {new Date().getFullYear()}
+              </div>
             </div>
           )}
         </div>
@@ -198,18 +210,20 @@ export function HomePage({ site }: HomePageProps) {
         {/* Bottom Slide Controls & Subtle Caption */}
         <div className="absolute inset-x-0 bottom-5 z-10 flex items-center justify-between px-4 sm:px-8 lg:px-14">
           <div className="hidden sm:block text-xs text-white/85 [text-shadow:0_1px_6px_rgba(0,0,0,0.6)] truncate max-w-[260px]">
-            {isZh ? HERO_SLIDES[slideIdx].captionZh : HERO_SLIDES[slideIdx].captionEn}
+            {lang === 'zh'
+              ? activeSlide.captionZh || activeSlide.captionEn
+              : activeSlide.captionEn || activeSlide.captionZh}
           </div>
 
           <div className="mx-auto sm:mx-0 flex items-center gap-2">
-            {HERO_SLIDES.map((s, idx) => (
+            {slides.map((s, idx) => (
               <button
-                key={s.src}
+                key={`${s.src}-${idx}`}
                 type="button"
                 onClick={() => setSlideIdx(idx)}
-                aria-label={`Slide ${idx + 1}: ${isZh ? s.captionZh : s.captionEn}`}
+                aria-label={`Slide ${idx + 1}: ${lang === 'zh' ? s.captionZh || s.captionEn : s.captionEn || s.captionZh}`}
                 className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                  idx === slideIdx ? 'w-8 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'
+                  idx === safeIdx ? 'w-8 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'
                 }`}
               />
             ))}
@@ -225,6 +239,18 @@ export function HomePage({ site }: HomePageProps) {
             {paused ? t.hero.play : t.hero.pause}
           </button>
         </div>
+
+        {/* Live Bottom Slide Progress Bar */}
+        {slides.length > 1 && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[3px] bg-white/15" aria-hidden="true">
+            <div
+              key={`${safeIdx}-${paused ? 'paused' : 'play'}`}
+              className={`h-full w-full bg-gradient-to-r from-[#F6C453] via-white to-[#E63946] ${
+                paused ? 'scale-x-0' : 'hero-progress-bar'
+              }`}
+            />
+          </div>
+        )}
       </section>
 
       {/* Latest Stories — Asymmetric Lead + Responsive Grid */}

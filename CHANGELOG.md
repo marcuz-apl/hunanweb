@@ -64,12 +64,23 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
         ├─► v0.8.7–v0.9.0 (Feat: Port `6010`, Digital Member Card QR, Event Door Check-In QR + Live Monitor, Guests Directory, Auto Tier `1`/`2`, Rolling Backups & `eventmgr` RBAC)
         ├─► v0.9.1 (Feat: Multi-Tenant Branding De-Hardcoding, Brand Asset Pickers, Runtime `./public` Mount & `portal_*` Asset Standardization)
         ├─► v0.9.2 (Feat: Dynamic `site_location` Map, 4-Language `zh`/`fr`/`es`/`de` Public i18n & 1-Click Auto-Translate in Site Settings)
-        └─► v0.9.3 (Feat: Zero-Hardcoding Preset Isolation, Dynamic Page Config Editors, Site-Settings Email Sync & Internal Archive `./media/docs/drive/` Picker)
+        ├─► v0.9.3 (Feat: Zero-Hardcoding Preset Isolation, Dynamic Page Config Editors, Site-Settings Email Sync & Internal Archive `./media/docs/drive/` Picker)
+        └─► v0.9.4 (Feat: Admin-Controllable Homepage Hero Slideshow, Energetic Ken Burns/Sunlight/Progress Animations, Folder-Aware Gallery Years & 2016 Archive Organization)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.9.4] — 2027-01-01
+**Hero Slideshow Studio, Energetic Motion Upgrade & 2016 Archive Organization**
+- **Type**: `feat` / `fix` / `style` / `test`
+- **Scope**: `server/src/routes/adminSettings.ts`, `server/src/routes/public.ts`, `server/tests/api.test.ts`, `server/seed-data/image_manifest.json`, `server/seed-data/posts.json`, `client/src/lib/api.ts`, `client/src/admin/SettingsPage.tsx`, `client/src/pages/HomePage.tsx`, `client/src/pages/GalleryPage.tsx`, `client/src/index.css`, `VERSION`, `README.md`, `CHANGELOG.md`, `docs/RELEASE_NOTES.md`
+- **Key Deliverables**:
+  - **Admin-Controllable Homepage Hero Slideshow (`Site Settings`):** Added `hero_slides_mode`, `hero_random_count`, and `hero_slides_json` in `site_settings` and exposed resolved `heroSlides` + `heroSlidesMode` from `GET /api/public/home`. Admins can switch between **Dynamic / Random Pick** (`3`–`12` random photos per load, default `6`, automatically excluding SVG covers, posters, docs, and icons) and **Manual Selection** (Media Library photo picker, English & Secondary Language captions, crop focus `Center`/`Top`/`Bottom`, reorder Up/Down, and graceful fallback to random picks if empty).
+  - **Energetic Hero Slideshow Animations:** Upgraded `HomePage.tsx` and `index.css` to a `4.6s` cadence, `900ms` crossfade, stronger Ken Burns zoom/pan (`1.02` → `1.14`), subtle animated warm sunlight glow overlay (`.hero-sun-glow`), and a live bottom slide progress bar (`.hero-progress-bar`), all respecting `@media (prefers-reduced-motion: reduce)`.
+  - **Folder-Aware Gallery Year Filters & 2016 Archive Reorganization:** Updated `GET /api/public/gallery` and `GalleryPage.tsx` to resolve each media item's year from `/media/(images|video)/YYYY/` first (returning `years[]` per active tab/scope), moved 27 retrospective 2016 photos into `media/images/2016/<MM>/` subfolders, backdated their 11 retrospective posts in `posts.json` and SQLite, and replaced the hardcoded `2017` hero stat year with the dynamic earliest archive year (`2016 – 2027`).
+  - **Automated Testing:** Added `supports dynamic random and manual hero slideshow modes via site_settings` in `server/tests/api.test.ts` (**21 / 21** tests passing).
 
 ### [v0.9.3] — 2027-01-01
 **Polish & Configurability Milestone: Zero-Hardcoding Cleanup, Dynamic Association Page Editors & Internal Archive File/Folder Picker**

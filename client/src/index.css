@@ -283,33 +283,74 @@
 /* Hero Ken Burns cinematic background motion */
 @keyframes heroKenBurnsA {
   0% {
-    transform: scale(1.0) translate3d(0%, 0%, 0);
+    transform: scale(1.02) translate3d(0%, 0%, 0);
   }
   100% {
-    transform: scale(1.09) translate3d(-1.5%, -1%, 0);
+    transform: scale(1.14) translate3d(-2%, -1.2%, 0);
   }
 }
 
 @keyframes heroKenBurnsB {
   0% {
-    transform: scale(1.08) translate3d(1.5%, 0%, 0);
+    transform: scale(1.02) translate3d(-1.5%, 0%, 0);
   }
   100% {
-    transform: scale(1.0) translate3d(0%, -1%, 0);
+    transform: scale(1.14) translate3d(1.8%, -1.2%, 0);
+  }
+}
+
+@keyframes heroSunGlow {
+  0% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0) scale(1.08);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-1%, 1%, 0) scale(1.03);
+    opacity: 0.65;
+  }
+}
+
+@keyframes heroProgressBar {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
   }
 }
 
 .hero-kb-a {
-  animation: heroKenBurnsA 8.5s ease-out forwards;
+  animation: heroKenBurnsA 5.5s ease-out forwards;
 }
 
 .hero-kb-b {
-  animation: heroKenBurnsB 8.5s ease-out forwards;
+  animation: heroKenBurnsB 5.5s ease-out forwards;
+}
+
+.hero-sun-glow {
+  background: radial-gradient(
+    ellipse 60% 55% at 72% 24%,
+    rgba(255, 224, 154, 0.28) 0%,
+    rgba(255, 186, 108, 0.12) 38%,
+    rgba(255, 186, 108, 0) 72%
+  );
+  animation: heroSunGlow 9s ease-in-out infinite alternate;
+}
+
+.hero-progress-bar {
+  transform-origin: left center;
+  animation: heroProgressBar 4.6s linear forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-kb-a,
-  .hero-kb-b {
+  .hero-kb-b,
+  .hero-sun-glow,
+  .hero-progress-bar {
     animation: none;
   }
 }

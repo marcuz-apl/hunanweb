@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Database, Download, Globe, Image as ImageIcon, Languages, Mail, Save, Trash2 } from 'lucide-react';
-import { api, type RollingBackupFile } from '../lib/api';
+import { ArrowDown, ArrowUp, Database, Download, Globe, Image as ImageIcon, Images, Languages, Mail, Plus, Save, Shuffle, Trash2 } from 'lucide-react';
+import { api, type HeroSlide, type RollingBackupFile } from '../lib/api';
 import { MediaPickerModal } from './MediaPickerModal';
 import { getClientBrand } from '../lib/brand';
 
@@ -11,7 +11,9 @@ export function SettingsPage() {
   const [backingUp, setBackingUp] = useState(false);
   const [backupMsg, setBackupMsg] = useState('');
   const [backupErr, setBackupErr] = useState('');
-  const [pickerField, setPickerField] = useState<'logo_path' | 'favicon_path' | 'join_banner_path' | null>(null);
+  const [pickerTarget, setPickerTarget] = useState<
+    'logo_path' | 'favicon_path' | 'join_banner_path' | 'hero-add' | { heroReplaceIdx: number } | null
+  >(null);
   const [rollingBackups, setRollingBackups] = useState<RollingBackupFile[]>([]);
   const [backupFrequency, setBackupFrequency] = useState('daily');
   const [freqMsg, setFreqMsg] = useState('');
@@ -33,6 +35,33 @@ export function SettingsPage() {
 
   const updateField = (key: string, val: string) =>
     setSettings((prev) => ({ ...prev, [key]: val }));
+
+  const heroMode: 'random' | 'manual' = settings.hero_slides_mode === 'manual' ? 'manual' : 'random';
+  const heroRandomCount = (() => {
+    const n = Number(settings.hero_random_count);
+    return Number.isFinite(n) ? Math.min(12, Math.max(3, Math.round(n))) : 6;
+  })();
+  const heroSlides: HeroSlide[] = (() => {
+    if (!settings.hero_slides_json) return [];
+    try {
+      const parsed = JSON.parse(settings.hero_slides_json);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object' && typeof (x as Record<string, unknown>).src === 'string'))
+        .map((x) => ({
+          src: String(x.src || ''),
+          captionEn: String(x.captionEn || ''),
+          captionZh: String(x.captionZh || ''),
+          position: x.position === 'object-top' || x.position === 'object-bottom' ? x.position : 'object-center',
+        }));
+    } catch {
+      return [];
+    }
+  })();
+
+  const setHeroSlides = (next: HeroSlide[]) => {
+    updateField('hero_slides_json', JSON.stringify(next));
+  };
 
   const autoTranslateSecondary = async () => {
     const targetLang = settings.secondary_lang || 'zh';
@@ -361,7 +390,7 @@ export function SettingsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setPickerField(item.key)}
+                      onClick={() => setPickerTarget(item.key)}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs font-medium hover:border-[#181715] cursor-pointer"
                     >
                       <ImageIcon className="h-3.5 w-3.5" />
@@ -384,6 +413,213 @@ export function SettingsPage() {
               );
             })}
           </div>
+        </section>
+
+        {/* Homepage Hero Slideshow Card */}
+        <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-8 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EFEBE4] pb-4">
+            <div>
+              <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
+                <Images className="h-5 w-5 text-[#C42026]" />
+                Homepage Hero Slideshow
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#6B655D]">
+                Choose whether the homepage hero automatically rotates random community photos from the Media Library
+                or displays a curated manual list with custom captions and crop focus.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => updateField('hero_slides_mode', 'random')}
+              className={`rounded-xl border p-4 text-left transition-colors cursor-pointer ${
+                heroMode === 'random'
+                  ? 'border-[#C42026] bg-[#FDF4F4] ring-1 ring-[#C42026]/20'
+                  : 'border-[#E2DCD2] bg-white hover:border-[#181715]'
+              }`}
+            >
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#181715]">
+                <Shuffle className="h-4 w-4 text-[#C42026]" />
+                Dynamic / Random Pick (Default)
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-[#6B655D]">
+                Automatically picks fresh random photos from your Media Library on every homepage load (excluding
+                auto-generated SVG covers and icons).
+              </p>
+            </button>
+            <button
+              type="button"
+              onClick={() => updateField('hero_slides_mode', 'manual')}
+              className={`rounded-xl border p-4 text-left transition-colors cursor-pointer ${
+                heroMode === 'manual'
+                  ? 'border-[#C42026] bg-[#FDF4F4] ring-1 ring-[#C42026]/20'
+                  : 'border-[#E2DCD2] bg-white hover:border-[#181715]'
+              }`}
+            >
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#181715]">
+                <Images className="h-4 w-4 text-[#C42026]" />
+                Manual Selection
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-[#6B655D]">
+                Pick specific photos from the Media Library, customize bilingual captions, adjust crop focus
+                (Center / Top / Bottom), and control slide order.
+              </p>
+            </button>
+          </div>
+
+          {heroMode === 'random' ? (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] px-4 py-3.5">
+              <div>
+                <div className="text-xs font-semibold text-[#181715]">Number of Random Photos per Load</div>
+                <p className="mt-0.5 text-[11px] text-[#6B655D]">
+                  Select between 3 and 12 photos (default 6). Click <strong>Save Settings</strong> below to apply.
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <input
+                  type="range"
+                  min={3}
+                  max={12}
+                  value={heroRandomCount}
+                  onChange={(e) => updateField('hero_random_count', e.target.value)}
+                  className="w-32 accent-[#C42026] cursor-pointer"
+                />
+                <span className="inline-flex min-w-[42px] justify-center rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1 font-mono text-xs font-semibold text-[#181715] tabular-nums">
+                  {heroRandomCount}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#5E5952]">
+                  {heroSlides.length} slide{heroSlides.length === 1 ? '' : 's'} selected{' '}
+                  {heroSlides.length === 0 && '(empty list falls back to random pick)'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPickerTarget('hero-add')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-1.5 text-xs font-semibold text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Slide from Media Library
+                </button>
+              </div>
+
+              {heroSlides.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[#DDD7CE] bg-[#FAF8F5]/70 px-4 py-6 text-center text-xs text-[#7B746B]">
+                  No manual slides selected yet. Click <strong>Add Slide from Media Library</strong> to add photos.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {heroSlides.map((slide, idx) => (
+                    <div
+                      key={`${slide.src}-${idx}`}
+                      className="flex flex-col gap-3 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-3.5 sm:flex-row sm:items-center"
+                    >
+                      <div className="flex shrink-0 items-center gap-2.5">
+                        <img
+                          src={slide.src}
+                          alt={slide.captionEn || `Slide ${idx + 1}`}
+                          className={`h-16 w-28 rounded-lg object-cover ring-1 ring-black/10 bg-white ${slide.position}`}
+                        />
+                        <div className="flex flex-col gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setPickerTarget({ heroReplaceIdx: idx })}
+                            className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1 text-[11px] font-medium text-[#3A3733] hover:border-[#181715] cursor-pointer"
+                          >
+                            Replace
+                          </button>
+                          <select
+                            aria-label={`Slide ${idx + 1} crop focus`}
+                            value={slide.position}
+                            onChange={(e) => {
+                              const pos = e.target.value as HeroSlide['position'];
+                              const next = [...heroSlides];
+                              next[idx] = { ...slide, position: pos };
+                              setHeroSlides(next);
+                            }}
+                            className="rounded-lg border border-[#DDD7CE] bg-white px-2 py-1 text-[11px] text-[#3A3733] cursor-pointer"
+                          >
+                            <option value="object-center">Crop: Center</option>
+                            <option value="object-top">Crop: Top</option>
+                            <option value="object-bottom">Crop: Bottom</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+                        <input
+                          type="text"
+                          value={slide.captionEn}
+                          onChange={(e) => {
+                            const next = [...heroSlides];
+                            next[idx] = { ...slide, captionEn: e.target.value };
+                            setHeroSlides(next);
+                          }}
+                          placeholder="Caption (English)"
+                          className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs focus:border-[#C42026] focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={slide.captionZh}
+                          onChange={(e) => {
+                            const next = [...heroSlides];
+                            next[idx] = { ...slide, captionZh: e.target.value };
+                            setHeroSlides(next);
+                          }}
+                          placeholder="Caption (Secondary Language)"
+                          className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs focus:border-[#C42026] focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="flex shrink-0 items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          title="Move up"
+                          onClick={() => {
+                            if (idx === 0) return;
+                            const next = [...heroSlides];
+                            [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                            setHeroSlides(next);
+                          }}
+                          className="rounded-lg p-1.5 text-[#5E5952] hover:bg-white hover:text-[#181715] disabled:opacity-30 cursor-pointer"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === heroSlides.length - 1}
+                          title="Move down"
+                          onClick={() => {
+                            if (idx === heroSlides.length - 1) return;
+                            const next = [...heroSlides];
+                            [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+                            setHeroSlides(next);
+                          }}
+                          className="rounded-lg p-1.5 text-[#5E5952] hover:bg-white hover:text-[#181715] disabled:opacity-30 cursor-pointer"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Remove slide"
+                          onClick={() => setHeroSlides(heroSlides.filter((_, i) => i !== idx))}
+                          className="rounded-lg p-1.5 text-[#8A8379] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Official Email Allocation Card */}
@@ -635,12 +871,31 @@ export function SettingsPage() {
       </section>
 
       <MediaPickerModal
-        open={Boolean(pickerField)}
+        open={Boolean(pickerTarget)}
         kind="image"
-        onClose={() => setPickerField(null)}
+        onClose={() => setPickerTarget(null)}
         onSelect={(item) => {
-          if (pickerField) updateField(pickerField, item.file_path);
-          setPickerField(null);
+          if (pickerTarget === 'hero-add') {
+            setHeroSlides([
+              ...heroSlides,
+              {
+                src: item.file_path,
+                captionEn: item.title || '',
+                captionZh: item.title || '',
+                position: 'object-center',
+              },
+            ]);
+          } else if (pickerTarget && typeof pickerTarget === 'object' && 'heroReplaceIdx' in pickerTarget) {
+            const idx = pickerTarget.heroReplaceIdx;
+            const next = [...heroSlides];
+            if (next[idx]) {
+              next[idx] = { ...next[idx], src: item.file_path };
+              setHeroSlides(next);
+            }
+          } else if (typeof pickerTarget === 'string') {
+            updateField(pickerTarget, item.file_path);
+          }
+          setPickerTarget(null);
         }}
       />
     </div>

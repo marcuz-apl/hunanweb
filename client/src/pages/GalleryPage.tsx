@@ -20,7 +20,7 @@ export function GalleryPage({ site }: GalleryPageProps) {
     rawScope === 'quoted' || rawScope === 'unquoted' ? rawScope : 'all';
   const page = Math.max(1, Number(searchParams.get('page') || 1) || 1);
 
-  const [data, setData] = useState<Paginated<MediaItem> | null>(null);
+  const [data, setData] = useState<(Paginated<MediaItem> & { years?: string[] }) | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeVideo, setActiveVideo] = useState<MediaItem | null>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
@@ -57,6 +57,10 @@ export function GalleryPage({ site }: GalleryPageProps) {
   };
 
   const photoItems = tab === 'image' ? data?.items || [] : [];
+  const yearOptions =
+    data?.years && data.years.length > 0
+      ? data.years
+      : (site?.years || []).map((y) => y.year);
 
   return (
     <div className="border-b border-[#E2D8C8] bg-[#EFE7DA] text-[#181715]">
@@ -115,18 +119,18 @@ export function GalleryPage({ site }: GalleryPageProps) {
               >
                 {t.gallery.allYears}
               </button>
-              {(site?.years || []).map((y) => (
+              {yearOptions.map((yr) => (
                 <button
-                  key={y.year}
+                  key={yr}
                   type="button"
-                  onClick={() => setParams({ year: y.year, page: null })}
+                  onClick={() => setParams({ year: yr, page: null })}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer tabular-nums ${
-                    year === y.year
+                    year === yr
                       ? 'bg-[#C42026] text-white'
                       : 'border border-[#DDD3C5] bg-white/90 text-[#4A4640] hover:border-[#181715] hover:text-[#181715]'
                   }`}
                 >
-                  {y.year}
+                  {yr}
                 </button>
               ))}
             </div>

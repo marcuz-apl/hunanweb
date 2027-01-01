@@ -71,6 +71,13 @@ export interface SiteData {
   stats: { posts: number; pages: number; images: number; videos: number };
 }
 
+export interface HeroSlide {
+  src: string;
+  captionEn: string;
+  captionZh: string;
+  position: 'object-center' | 'object-top' | 'object-bottom';
+}
+
 export interface HomeData {
   featured: PostSummary | null;
   recent: PostSummary[];
@@ -78,6 +85,8 @@ export interface HomeData {
   training: PostSummary[];
   videos: MediaItem[];
   years: Array<{ year: string; post_count: number }>;
+  heroSlides?: HeroSlide[];
+  heroSlidesMode?: 'random' | 'manual';
 }
 
 export interface Paginated<T> {
@@ -528,7 +537,7 @@ export const api = {
     if (params.scope && params.scope !== 'all') qs.set('scope', params.scope);
     if (params.page) qs.set('page', String(params.page));
     if (params.limit) qs.set('limit', String(params.limit));
-    return request<Paginated<MediaItem>>(`/api/public/gallery?${qs.toString()}`);
+    return request<Paginated<MediaItem> & { years?: string[] }>(`/api/public/gallery?${qs.toString()}`);
   },
   search: (q: string) =>
     request<{
