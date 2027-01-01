@@ -78,7 +78,7 @@ export function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Site Name (中文)</label>
+              <label className="block text-xs font-medium text-[#4A4640]">Site Name (Secondary Language)</label>
               <input
                 type="text"
                 value={settings.site_name_zh || ''}
@@ -185,7 +185,7 @@ export function SettingsPage() {
               />
             </div>
             <div className="flex flex-col">
-              <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Subtitle (中文)</label>
+              <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Subtitle (Secondary Language)</label>
               <textarea
                 rows={3}
                 value={settings.hero_subtitle_zh || ''}
@@ -206,7 +206,7 @@ export function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Site Tagline (中文)</label>
+              <label className="block text-xs font-medium text-[#4A4640]">Site Tagline (Secondary Language)</label>
               <input
                 type="text"
                 value={settings.site_tagline_zh || ''}
@@ -227,7 +227,7 @@ export function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Footer Attribution (中文)</label>
+              <label className="block text-xs font-medium text-[#4A4640]">Footer Attribution (Secondary Language)</label>
               <input
                 type="text"
                 value={settings.footer_text_zh || ''}
