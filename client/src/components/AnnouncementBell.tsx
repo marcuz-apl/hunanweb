@@ -89,7 +89,8 @@ interface AnnouncementBellProps {
 }
 
 export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
-  const { isZh: zh } = useI18n();
+  const { isZh: zh, lang } = useI18n();
+  const isSec = lang === 'zh';
   const [open, setOpen] = useState(false);
   const [seenIds, setSeenIds] = useState<Set<number>>(() => readIdSet(SEEN_KEY));
   const [polls, setPolls] = useState<PollItem[]>([]);
@@ -206,7 +207,7 @@ export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
           ) : (
             <div className="max-h-[70vh] divide-y divide-[#F0ECE5] overflow-y-auto">
               {polls.map((poll) => {
-                const pTitle = zh ? poll.title_zh || poll.title : poll.title || poll.title_zh;
+                const pTitle = isSec ? poll.title_zh || poll.title : poll.title || poll.title_zh;
                 return (
                   <div key={`poll-${poll.id}`} className="px-4 py-3.5 bg-[#FDF9F5] hover:bg-[#FAF4EC] transition-colors">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -249,10 +250,10 @@ export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
               })}
               {announcements.map((item) => {
                 const cat = getAnnouncementCategoryDisplay(item);
-                const displayTitle = zh ? item.title_zh || item.title : item.title || item.title_zh;
-                const displayBody = zh ? item.body_zh || item.body : item.body || item.body_zh;
+                const displayTitle = isSec ? item.title_zh || item.title : item.title || item.title_zh;
+                const displayBody = isSec ? item.body_zh || item.body : item.body || item.body_zh;
                 const displayLinkLabel =
-                  (zh ? item.link_label_zh || item.link_label : item.link_label || item.link_label_zh) ||
+                  (isSec ? item.link_label_zh || item.link_label : item.link_label || item.link_label_zh) ||
                   (zh ? '查看详情' : 'View Details');
 
                 return (
@@ -349,7 +350,8 @@ interface AnnouncementTopBannerProps {
 }
 
 export function AnnouncementTopBanner({ announcements }: AnnouncementTopBannerProps) {
-  const { isZh: zh } = useI18n();
+  const { isZh: zh, lang } = useI18n();
+  const isSec = lang === 'zh';
   const [dismissedIds, setDismissedIds] = useState<Set<number>>(() => readIdSet(DISMISSED_BANNER_KEY));
 
   const pinned = useMemo(
@@ -360,9 +362,9 @@ export function AnnouncementTopBanner({ announcements }: AnnouncementTopBannerPr
   if (!pinned) return null;
 
   const cat = getAnnouncementCategoryDisplay(pinned);
-  const displayTitle = zh ? pinned.title_zh || pinned.title : pinned.title || pinned.title_zh;
+  const displayTitle = isSec ? pinned.title_zh || pinned.title : pinned.title || pinned.title_zh;
   const displayLinkLabel =
-    (zh ? pinned.link_label_zh || pinned.link_label : pinned.link_label || pinned.link_label_zh) ||
+    (isSec ? pinned.link_label_zh || pinned.link_label : pinned.link_label || pinned.link_label_zh) ||
     (zh ? '了解详情' : 'Learn More');
   const bannerMapLinks = buildMapLinks(pinned.venue_address || '', pinned.venue || '');
 
@@ -452,7 +454,8 @@ interface HeaderRsvpBadgeProps {
 }
 
 export function HeaderRsvpBadge({ announcements }: HeaderRsvpBadgeProps) {
-  const { isZh: zh } = useI18n();
+  const { isZh: zh, lang } = useI18n();
+  const isSec = lang === 'zh';
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -499,7 +502,7 @@ export function HeaderRsvpBadge({ announcements }: HeaderRsvpBadgeProps) {
 
   if (rsvpEvents.length === 1) {
     const ev = rsvpEvents[0];
-    const title = zh ? ev.title_zh || ev.title : ev.title || ev.title_zh;
+    const title = isSec ? ev.title_zh || ev.title : ev.title || ev.title_zh;
     return (
       <Link
         to={`/rsvp/${ev.id}`}
@@ -546,7 +549,7 @@ export function HeaderRsvpBadge({ announcements }: HeaderRsvpBadgeProps) {
           </div>
           <div className="max-h-72 divide-y divide-[#F0ECE5] overflow-y-auto">
             {rsvpEvents.map((ev) => {
-              const title = zh ? ev.title_zh || ev.title : ev.title || ev.title_zh;
+              const title = isSec ? ev.title_zh || ev.title : ev.title || ev.title_zh;
               return (
                 <Link
                   key={ev.id}

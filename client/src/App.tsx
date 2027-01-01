@@ -37,6 +37,12 @@ function PublicShell() {
   }, []);
 
   useEffect(() => {
+    if (!location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
     api
       .getPublicAnnouncements()
       .then((res) => setAnnouncements(res.items || []))

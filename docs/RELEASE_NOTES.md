@@ -1,7 +1,7 @@
-# Release Notes — Community Association Portal (`v0.9.4`)
+# Release Notes — Community Association Portal (`v0.9.5`)
 
 **Release Date:** 2027-01-01  
-**Version:** `v0.9.4`  
+**Version:** `v0.9.5`  
 **Repository:** `marcuz-apl/hunanweb` (**Private**)  
 **Runtime:** Node.js `24+` (native `node:sqlite` + `process.loadEnvFile`) · Default Port `6010`
 
@@ -9,20 +9,19 @@
 
 ## Executive Summary
 
-Release **`v0.9.4`** makes the **Homepage Hero Slideshow** fully admin-controllable from **Admin Panel → Site Settings** (supporting both **Dynamic / Random Pick** and **Manual Selection**), upgrades the Hero motion design with an energetic Ken Burns / sunlight glow / live progress bar choreography, adds folder-aware year filtering to the **Media Gallery**, and organizes the 2016 historical archive cleanly across `media/images/2016/<MM>/` and seed data.
+Release **`v0.9.5`** consolidates a full round of UI polish and reliability fixes following `v0.9.4`: automatic scroll-to-top on navigation, reliable **Venue Door Check-In QR** rendering (including inactive/draft preview and cache-busting), **Contact Us** Google Maps centering, fresh PDF preview frames, secondary-language (`zh`/`fr`/`es`/`de`) event content display, and cleaner public/admin footers.
 
 ---
 
-## Highlights Included in `v0.9.4`
+## Highlights Included in `v0.9.5`
 
-- **Admin-Controllable Homepage Hero Slideshow:** Configure **Dynamic / Random Pick** (`3`–`12` random photos per load, default `6`, excluding auto-generated SVG covers, posters, docs, and icons) or **Manual Selection** (add/replace photos from the Media Library, edit English & Secondary Language captions, choose crop focus `Center` / `Top` / `Bottom`, reorder slides, with graceful fallback to random picks if empty).
-- **Energetic Hero Motion & Progress Bar:** Upgraded to a `4.6s` cadence, `900ms` crossfade, stronger Ken Burns zoom/pan (`1.02` → `1.14`), subtle animated warm sunlight glow, and a live bottom slide progress bar — all honoring `prefers-reduced-motion`.
-- **Folder-Aware Gallery Year Filters:** `GET /api/public/gallery` now derives each photo/video's year from its `/media/(images|video)/YYYY/` folder first and returns the exact `years[]` list for the active Gallery tab, preventing cross-year duplicates and surfacing **2016** automatically.
-- **2016 Archive Organization & Dynamic Year Range:** Organized 27 retrospective 2016 photos into `media/images/2016/<MM>/` subfolders, backdated their 11 retrospective posts in `server/seed-data/posts.json` and SQLite, and made the Homepage hero stats pill dynamically display the earliest archive year (`2016 – 2027`).
-- **Expanded API Integration Tests:** Added end-to-end API coverage for default random hero picks, custom random counts, manual slide configuration, and empty-manual fallback.
+- **Scroll-to-Top on Navigation (`App.tsx`):** Navigating from **Contact (`/#contact`)** back to **Gallery**, **Training**, **Events**, **Stories**, or **Home** now smoothly resets the viewport to the top of the page while preserving `#contact` hash scrolling.
+- **Venue Door Check-In QR Poster Reliability:** Authenticated CMS staff (`admin`, `sitemgr`, `editor`, `eventmgr`) can preview and download `/api/public/events-notices/:id/checkin-qr.png` even while an event is **Inactive / Draft** (public requests remain `404` until active), with `Cache-Control: private, no-cache`, per-open cache-busting, `shrink-0` modal layout protection, an amber Inactive status reminder, and automated regression tests.
+- **Contact Map Centering & PDF Preview Fixes:** Deferred the Contact Google Maps `<iframe>` until `/api/public/site` resolves with `key={locationQuery}` and `iwloc=B` so the configured location centers reliably; keyed `DocumentPreviewModal` PDF iframes by `data.downloadUrl`.
+- **Cleaner Footers & Multi-Language Fixes:** Removed the redundant `ⓘ About` button and `AboutPortalModal.tsx` from both public and Admin footers (keeping the lightweight `v0.9.5` badge), updated secondary-language event/location content to support all 4 secondary languages (`zh`, `fr`, `es`, `de`), and updated the stale `/page/council` hint in `CouncilAccessAdminPage.tsx` to `/page/internalarchive`.
 
 ---
 
-## Verification Status (`v0.9.4`)
+## Verification Status (`v0.9.5`)
 - **Automated Test Suite (`npm test`):** `21` / `21` passing across `3` suites (`0` failures).
 - **Production Build (`npm run build`):** Server (`tsc`) and Client (`tsc -b && vite build`) pass with `0` errors.

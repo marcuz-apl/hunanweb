@@ -8,7 +8,8 @@ import { VenueMapLink } from '../components/VenueMapLink';
 
 export function RsvpPage() {
   const { id } = useParams();
-  const { isZh: zh } = useI18n();
+  const { isZh: zh, lang } = useI18n();
+  const isSec = lang === 'zh';
 
   const [event, setEvent] = useState<Announcement | null>(null);
   const [expired, setExpired] = useState(false);
@@ -112,8 +113,8 @@ export function RsvpPage() {
   }
 
   const cat = getAnnouncementCategoryDisplay(event);
-  const displayTitle = zh ? event.title_zh || event.title : event.title || event.title_zh;
-  const displayBody = zh ? event.body_zh || event.body : event.body || event.body_zh;
+  const displayTitle = isSec ? event.title_zh || event.title : event.title || event.title_zh;
+  const displayBody = isSec ? event.body_zh || event.body : event.body || event.body_zh;
   const isFull = spotsRemaining !== null && spotsRemaining <= 0;
 
   return (

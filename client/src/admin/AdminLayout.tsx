@@ -21,8 +21,6 @@ import {
   X,
 } from 'lucide-react';
 import { api, type AuthUser, type SiteData } from '../lib/api';
-import { AboutPortalModal } from '../components/AboutPortalModal';
-import { getSiteEmails } from '../lib/emails';
 import { getClientBrand } from '../lib/brand';
 
 interface AdminLayoutProps {
@@ -57,7 +55,6 @@ const navItems: Array<{
 export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
-  const [aboutOpen, setAboutOpen] = useState(false);
   const [siteMeta, setSiteMeta] = useState<Pick<SiteData, 'version' | 'stats' | 'settings'> | null>(null);
   const isAdminRole = user.role === 'admin';
   const isEventMgr = user.role === 'eventmgr';
@@ -267,13 +264,7 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
           <span>© {new Date().getFullYear()} {brand.siteName} · {brand.cmsTitle}</span>
           <div className="flex items-center gap-3">
             {siteMeta?.version && (
-              <button
-                type="button"
-                onClick={() => setAboutOpen(true)}
-                className="font-mono hover:text-[#181715] transition-colors cursor-pointer"
-              >
-                {siteMeta.version}
-              </button>
+              <span className="font-mono">{siteMeta.version}</span>
             )}
             <span aria-hidden="true">·</span>
             <Link
@@ -287,13 +278,6 @@ export function AdminLayout({ user, onLogout }: AdminLayoutProps) {
           </div>
         </div>
       </footer>
-      <AboutPortalModal
-        open={aboutOpen}
-        onClose={() => setAboutOpen(false)}
-        version={siteMeta?.version}
-        contactEmail={getSiteEmails(siteMeta?.settings).contactEmail}
-        stats={siteMeta?.stats}
-      />
     </div>
   );
 }

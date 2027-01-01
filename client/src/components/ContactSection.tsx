@@ -188,13 +188,18 @@ export function ContactSection({
         {/* Right Card: Google Maps + Direct Contact Strip (matches Contact Form height cleanly at all widths) */}
         <div className="flex min-w-0 min-h-[360px] flex-col overflow-hidden rounded-2xl border border-[#E6E1D9] bg-white lg:col-span-5">
           <div className="relative min-h-[280px] flex-1 bg-[#EFEBE4]">
-            <iframe
-              title="Location Map"
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(locationQuery)}&t=&z=11&ie=UTF8&iwloc=&output=embed`}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="absolute inset-0 h-full w-full border-0"
-            />
+            {locationQuery.trim() ? (
+              <iframe
+                key={locationQuery}
+                title={`Location Map — ${locationQuery}`}
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(locationQuery)}&z=11&ie=UTF8&iwloc=B&output=embed`}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="absolute inset-0 h-full w-full border-0"
+              />
+            ) : (
+              <div className="absolute inset-0 animate-pulse bg-[#EFEBE4]" />
+            )}
           </div>
 
           <div className="grid shrink-0 gap-4 border-t border-[#EFEBE4] bg-[#FAF8F5] px-6 py-4 sm:grid-cols-2 sm:divide-x sm:divide-[#E8E2D9]">
@@ -204,7 +209,7 @@ export function ContactSection({
                 {zh ? '所在地' : 'Location'}
               </div>
               <div className="mt-1 text-sm font-medium text-[#181715]">
-                {zh ? locationLabelZh : locationQuery}
+                {lang === 'zh' ? locationLabelZh || locationQuery : locationQuery}
               </div>
             </div>
 

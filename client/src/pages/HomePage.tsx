@@ -430,8 +430,8 @@ export function HomePage({ site }: HomePageProps) {
       {/* Contact Us (Form + Location Map) */}
       <ContactSection
         contactEmail={getSiteEmails(site?.settings).contactEmail}
-        locationQuery={brand.siteLocation}
-        locationLabelZh={brand.siteLocationZh}
+        locationQuery={site ? brand.siteLocation : ''}
+        locationLabelZh={site ? brand.siteLocationZh : ''}
       />
 
       <VideoModal video={activeVideo} onClose={() => setActiveVideo(null)} />

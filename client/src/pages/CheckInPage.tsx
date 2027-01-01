@@ -8,7 +8,8 @@ import { VenueMapLink } from '../components/VenueMapLink';
 export function CheckInPage() {
   const { id } = useParams();
   const eventId = Number(id);
-  const { isZh: zh } = useI18n();
+  const { isZh: zh, lang } = useI18n();
+  const isSec = lang === 'zh';
 
   const [event, setEvent] = useState<Announcement | null>(null);
   const [loading, setLoading] = useState(true);
@@ -98,7 +99,7 @@ export function CheckInPage() {
               {zh ? '现场扫码签到 · Door Check-In' : 'Event Door Check-In'}
             </div>
             <h1 className="mt-3 font-editorial text-2xl sm:text-3xl font-semibold text-[#181715]">
-              {zh ? event.title_zh || event.title : event.title || event.title_zh}
+              {isSec ? event.title_zh || event.title : event.title || event.title_zh}
             </h1>
             {event.event_date && (
               <div className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#5E5952]">

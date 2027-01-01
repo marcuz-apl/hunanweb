@@ -170,6 +170,7 @@ export function AnnouncementsAdminPage({
   const [rsvpLoading, setRsvpLoading] = useState(false);
   const [rsvpSearch, setRsvpSearch] = useState('');
   const [showDoorQr, setShowDoorQr] = useState(false);
+  const [doorQrNonce, setDoorQrNonce] = useState(0);
   const [copiedCheckIn, setCopiedCheckIn] = useState(false);
 
   // Auto-refresh RSVP & Check-In status every 4s while the RSVP / Door QR modal is open
@@ -323,6 +324,7 @@ export function AnnouncementsAdminPage({
   const openRsvpModal = async (item: Announcement, withDoorQr = false) => {
     setRsvpTarget(item);
     setShowDoorQr(withDoorQr);
+    setDoorQrNonce((n) => n + 1);
     setRsvpLoading(true);
     try {
       const res = await api.getAdminEventRsvps(item.id);
@@ -1334,7 +1336,12 @@ export function AnnouncementsAdminPage({
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setShowDoorQr((v) => !v)}
+                    onClick={() => {
+                      setShowDoorQr((v) => {
+                        if (!v) setDoorQrNonce((n) => n + 1);
+                        return !v;
+                      });
+                    }}
                     className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors ${
                       showDoorQr
                         ? 'border-[#C42026] bg-[#C42026] text-white'
@@ -1356,9 +1363,10 @@ export function AnnouncementsAdminPage({
             </div>
 
             {showDoorQr && (
-              <div className="flex flex-wrap items-center gap-4 border-b border-[#EFEBE4] bg-[#FDFBF9] px-6 py-4">
+              <div className="shrink-0 flex flex-wrap items-center gap-4 border-b border-[#EFEBE4] bg-[#FDFBF9] px-6 py-4">
                 <img
-                  src={`/api/public/events-notices/${rsvpTarget.id}/checkin-qr.png`}
+                  key={`${rsvpTarget.id}-${rsvpTarget.is_active ? 1 : 0}-${doorQrNonce}`}
+                  src={`/api/public/events-notices/${rsvpTarget.id}/checkin-qr.png?v=${rsvpTarget.is_active ? 1 : 0}&t=${doorQrNonce}`}
                   alt="Venue Door Check-In QR"
                   className="mx-auto sm:mx-0 h-52 w-52 sm:h-56 sm:w-56 shrink-0 rounded-2xl border border-[#E5E0D8] bg-white p-2.5 object-contain shadow-sm"
                 />
@@ -1369,6 +1377,11 @@ export function AnnouncementsAdminPage({
                   <p className="text-[#5E5952]">
                     Print or display this QR code at the venue entrance. Guests scan it with WeChat or their phone camera to check in automatically by Name, WeChat ID, Phone#, or Email.
                   </p>
+                  {!rsvpTarget.is_active && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
+                      This event is currently Inactive — you can preview and print this QR poster now, and guests will be able to check in once the event is activated.
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <a
                       href={`/api/public/events-notices/${rsvpTarget.id}/checkin-qr.png`}

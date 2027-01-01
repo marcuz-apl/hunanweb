@@ -8,8 +8,10 @@ import QRCode from 'qrcode';
 import * as XLSX from 'xlsx';
 import {
   COUNCIL_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
   createCouncilSession,
   deleteCouncilSession,
+  getSessionUser,
   hasCouncilAccess,
   requireAdminRole,
   requireEventOrAdminRole,
@@ -694,7 +696,8 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
     const row = db
       .prepare('SELECT id, is_active, rsvp_enabled FROM announcements WHERE id = ?')
       .get(id) as { id: number; is_active: number; rsvp_enabled: number } | undefined;
-    if (!row || !row.is_active || !row.rsvp_enabled) {
+    const sessionUser = getSessionUser(db, req.cookies?.[SESSION_COOKIE_NAME]);
+    if (!row || !row.rsvp_enabled || (!row.is_active && !sessionUser)) {
       res.status(404).json({ error: 'Event RSVP not found or closed.' });
       return;
     }
@@ -708,7 +711,7 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
         color: { dark: '#181715', light: '#FFFFFF' },
       });
       res.setHeader('Content-Type', 'image/png');
-      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.setHeader('Cache-Control', 'private, no-cache');
       res.send(png);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to generate QR code' });

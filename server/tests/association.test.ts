@@ -1674,6 +1674,36 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     assert.equal(doorQrRes.headers.get('content-type'), 'image/png');
     assert.ok(Buffer.from(await doorQrRes.arrayBuffer()).length > 200);
 
+    // Inactive event: public gets 404, authenticated admin still gets 200 PNG to print poster ahead of time
+    const pauseEvRes = await fetch(`${baseUrl}/api/admin/events-notices/${ev.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ is_active: false }),
+    });
+    assert.equal(pauseEvRes.status, 200);
+
+    const inactivePublicQr = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/checkin-qr.png`);
+    assert.equal(inactivePublicQr.status, 404);
+
+    const inactiveAdminQr = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/checkin-qr.png`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(inactiveAdminQr.status, 200);
+    assert.equal(inactiveAdminQr.headers.get('content-type'), 'image/png');
+    assert.ok(Buffer.from(await inactiveAdminQr.arrayBuffer()).length > 200);
+
+    // Re-activate event and verify public QR works again
+    const reactivateEvRes = await fetch(`${baseUrl}/api/admin/events-notices/${ev.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ is_active: true }),
+    });
+    assert.equal(reactivateEvRes.status, 200);
+
+    const reactivatedPublicQr = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/checkin-qr.png`);
+    assert.equal(reactivatedPublicQr.status, 200);
+    assert.equal(reactivatedPublicQr.headers.get('content-type'), 'image/png');
+
     const rsvp2Res = await fetch(`${baseUrl}/api/public/events-notices/${ev.id}/rsvp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

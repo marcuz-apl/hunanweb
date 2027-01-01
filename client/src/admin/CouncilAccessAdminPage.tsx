@@ -260,7 +260,7 @@ export function CouncilAccessAdminPage() {
         <div className="divide-y divide-[#F0ECE5]">
           {items.length === 0 ? (
             <div className="px-6 py-10 text-center text-sm text-[#7B746B]">
-              No council emails added yet. Add a member&apos;s email above so they can unlock <code>/page/council</code>.
+              No council emails added yet. Add a member&apos;s email above so they can unlock <code>/page/internalarchive</code>.
             </div>
           ) : (
             items.map((item) => (

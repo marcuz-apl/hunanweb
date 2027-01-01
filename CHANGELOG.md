@@ -65,12 +65,23 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
         ├─► v0.9.1 (Feat: Multi-Tenant Branding De-Hardcoding, Brand Asset Pickers, Runtime `./public` Mount & `portal_*` Asset Standardization)
         ├─► v0.9.2 (Feat: Dynamic `site_location` Map, 4-Language `zh`/`fr`/`es`/`de` Public i18n & 1-Click Auto-Translate in Site Settings)
         ├─► v0.9.3 (Feat: Zero-Hardcoding Preset Isolation, Dynamic Page Config Editors, Site-Settings Email Sync & Internal Archive `./media/docs/drive/` Picker)
-        └─► v0.9.4 (Feat: Admin-Controllable Homepage Hero Slideshow, Energetic Ken Burns/Sunlight/Progress Animations, Folder-Aware Gallery Years & 2016 Archive Organization)
+        ├─► v0.9.4 (Feat: Admin-Controllable Homepage Hero Slideshow, Energetic Ken Burns/Sunlight/Progress Animations, Folder-Aware Gallery Years & 2016 Archive Organization)
+        └─► v0.9.5 (Fix: UI Polish, Contact Map Centering, Door Check-In QR Reliability, Scroll-to-Top & Secondary-Language Event Content)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.9.5] — 2027-01-01
+**Polish & Reliability Bundle: Footer Cleanup, Contact Map Centering, Door Check-In QR Reliability, Scroll-to-Top & Multi-Language Fixes**
+- **Type**: `fix` / `refactor` / `test`
+- **Scope**: `client/src/App.tsx`, `client/src/components/Footer.tsx`, `client/src/admin/AdminLayout.tsx`, `client/src/components/AboutPortalModal.tsx` (removed), `client/src/components/ContactSection.tsx`, `client/src/pages/HomePage.tsx`, `client/src/components/DocumentPreviewModal.tsx`, `client/src/admin/CouncilAccessAdminPage.tsx`, `client/src/components/AnnouncementBell.tsx`, `client/src/pages/RsvpPage.tsx`, `client/src/pages/CheckInPage.tsx`, `client/src/admin/AnnouncementsAdminPage.tsx`, `server/src/routes/association.ts`, `server/tests/association.test.ts`, `VERSION`, `README.md`, `CHANGELOG.md`, `docs/RELEASE_NOTES.md`
+- **Key Deliverables**:
+  - **Scroll-to-Top on Route Change (`App.tsx`):** Automatically resets `window.scrollTo(0, 0)` on non-hash client-side navigation so clicking **Gallery**, **Training**, **Events**, **Stories**, or **Home** after visiting **Contact (`/#contact`)** always starts cleanly at the top of the page.
+  - **Venue Door Check-In QR Reliability (`association.ts`, `AnnouncementsAdminPage.tsx`):** Allowed authenticated CMS sessions (`admin`, `sitemgr`, `editor`, `eventmgr`) to preview and download `/api/public/events-notices/:id/checkin-qr.png` even while an event is **Inactive / Draft** (unauthenticated public requests remain `404` until active), switched `Cache-Control` to `private, no-cache`, added a per-open cache-busting nonce + React `key`, added `shrink-0` to the QR container, and added an amber Inactive status reminder + regression test.
+  - **Contact Map Centering & PDF Preview Reliability:** Deferred mounting the Contact Google Maps `<iframe>` until `/api/public/site` resolves with `key={locationQuery}` and `iwloc=B` so `Calgary, AB, Canada` centers reliably; keyed `DocumentPreviewModal` PDF `<iframe>` by `data.downloadUrl` to prevent stale document frames.
+  - **Cleaner Footers & Multi-Language Event Content:** Removed the redundant developer-oriented `ⓘ About` button and `AboutPortalModal.tsx` from both public and Admin footers (keeping the lightweight `v0.9.5` badge), updated user-authored secondary-language event/location fields to support all 4 secondary languages (`zh`, `fr`, `es`, `de`), and fixed the stale `/page/council` hint in `CouncilAccessAdminPage.tsx` to `/page/internalarchive`.
 
 ### [v0.9.4] — 2027-01-01
 **Hero Slideshow Studio, Energetic Motion Upgrade & 2016 Archive Organization**

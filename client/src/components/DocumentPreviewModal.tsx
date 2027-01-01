@@ -194,6 +194,7 @@ export function DocumentPreviewModal({ relPath, onClose }: DocumentPreviewModalP
               </Suspense>
             ) : (
               <iframe
+                key={data.downloadUrl}
                 src={data.downloadUrl}
                 title={data.filename}
                 className="h-full w-full border-0 bg-[#525659]"
