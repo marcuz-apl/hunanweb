@@ -1253,48 +1253,52 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
               </div>
               {cfg.annualReturns.map((item, idx) => (
                 <div key={idx} className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] p-3 space-y-2">
-                  <div className="grid items-center gap-2 sm:grid-cols-[80px_1fr_1fr_auto]">
-                    <input
-                      type="text"
-                      value={item.year}
-                      onChange={(e) => {
-                        const next = [...cfg.annualReturns];
-                        next[idx] = { ...item, year: e.target.value };
-                        set({ annualReturns: next });
-                      }}
-                      placeholder="Year"
-                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs"
-                    />
-                    <input
-                      type="text"
-                      value={item.label}
-                      onChange={(e) => {
-                        const next = [...cfg.annualReturns];
-                        next[idx] = { ...item, label: e.target.value };
-                        set({ annualReturns: next });
-                      }}
-                      placeholder="Label"
-                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
-                    />
-                    <input
-                      type="text"
-                      value={item.note || ''}
-                      onChange={(e) => {
-                        const next = [...cfg.annualReturns];
-                        next[idx] = { ...item, note: e.target.value };
-                        set({ annualReturns: next });
-                      }}
-                      placeholder="Optional note"
-                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
-                    />
-                    <button
-                      type="button"
-                      title="Delete annual return"
-                      onClick={() => set({ annualReturns: cfg.annualReturns.filter((_, i) => i !== idx) })}
-                      className="justify-self-end rounded-lg p-1.5 text-[#8A8379] hover:bg-red-50 hover:text-red-600 cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                  <div className="grid items-center gap-2 sm:grid-cols-2">
+                    <div className="grid items-center gap-2 grid-cols-[80px_1fr]">
+                      <input
+                        type="text"
+                        value={item.year}
+                        onChange={(e) => {
+                          const next = [...cfg.annualReturns];
+                          next[idx] = { ...item, year: e.target.value };
+                          set({ annualReturns: next });
+                        }}
+                        placeholder="Year"
+                        className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={item.label}
+                        onChange={(e) => {
+                          const next = [...cfg.annualReturns];
+                          next[idx] = { ...item, label: e.target.value };
+                          set({ annualReturns: next });
+                        }}
+                        placeholder="Label"
+                        className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                    <div className="grid items-center gap-2 grid-cols-[1fr_auto]">
+                      <input
+                        type="text"
+                        value={item.note || ''}
+                        onChange={(e) => {
+                          const next = [...cfg.annualReturns];
+                          next[idx] = { ...item, note: e.target.value };
+                          set({ annualReturns: next });
+                        }}
+                        placeholder="Optional note"
+                        className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
+                      />
+                      <button
+                        type="button"
+                        title="Delete annual return"
+                        onClick={() => set({ annualReturns: cfg.annualReturns.filter((_, i) => i !== idx) })}
+                        className="justify-self-end rounded-lg p-1.5 text-[#8A8379] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     <input
