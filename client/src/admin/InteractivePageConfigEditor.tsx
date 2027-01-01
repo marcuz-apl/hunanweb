@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FolderOpen, Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
+import { FileText, FolderOpen, Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
 import {
   resolveAboutConfig,
   resolveInternalArchiveConfig,
@@ -1300,52 +1300,84 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
                       </button>
                     </div>
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      value={item.relPath || ''}
-                      onClick={() =>
-                        setDocPicker({
-                          mode: 'file',
-                          title: 'Select Annual Return PDF (./media/docs/drive/)',
-                          onPick: (relPath) => {
+                  {(() => {
+                    const isFolder = item.localFolder !== undefined && !item.relPath;
+                    const currentPath = isFolder ? item.localFolder || '' : item.relPath || '';
+                    return (
+                      <div className="grid items-center gap-2 grid-cols-[80px_1fr]">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={isFolder}
+                          title={isFolder ? 'Folder mode — click to switch to File' : 'File mode — click to switch to Folder'}
+                          onClick={() => {
                             const next = [...cfg.annualReturns];
-                            next[idx] = { ...item, relPath };
+                            if (isFolder) {
+                              next[idx] = { ...item, relPath: item.localFolder || '', localFolder: undefined };
+                            } else {
+                              next[idx] = { ...item, localFolder: item.relPath || '', relPath: undefined };
+                            }
                             set({ annualReturns: next });
-                          },
-                        })
-                      }
-                      onChange={(e) => {
-                        const next = [...cfg.annualReturns];
-                        next[idx] = { ...item, relPath: e.target.value || undefined };
-                        set({ annualReturns: next });
-                      }}
-                      placeholder="Click to pick PDF file (optional)"
-                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs cursor-pointer"
-                    />
-                    <input
-                      type="text"
-                      value={item.localFolder || ''}
-                      onClick={() =>
-                        setDocPicker({
-                          mode: 'folder',
-                          title: 'Select Annual Return Folder (./media/docs/drive/)',
-                          onPick: (localFolder) => {
-                            const next = [...cfg.annualReturns];
-                            next[idx] = { ...item, localFolder };
-                            set({ annualReturns: next });
-                          },
-                        })
-                      }
-                      onChange={(e) => {
-                        const next = [...cfg.annualReturns];
-                        next[idx] = { ...item, localFolder: e.target.value || undefined };
-                        set({ annualReturns: next });
-                      }}
-                      placeholder="Click to pick local folder (optional)"
-                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs cursor-pointer"
-                    />
-                  </div>
+                          }}
+                          className={`relative flex h-7 w-[80px] items-center rounded-full border p-0.5 transition-colors cursor-pointer ${
+                            isFolder
+                              ? 'border-amber-300 bg-amber-50 text-amber-800'
+                              : 'border-[#C42026]/30 bg-[#FDF2F2] text-[#C42026]'
+                          }`}
+                        >
+                          <span
+                            className={`flex h-5.5 w-5.5 items-center justify-center rounded-full shadow-2xs transition-transform ${
+                              isFolder ? 'translate-x-[51px] bg-amber-600 text-white' : 'translate-x-0 bg-[#C42026] text-white'
+                            }`}
+                          >
+                            {isFolder ? <FolderOpen className="h-3 w-3" /> : <FileText className="h-3 w-3" />}
+                          </span>
+                          <span
+                            className={`pointer-events-none absolute text-[10px] font-semibold ${
+                              isFolder ? 'left-2 text-amber-800' : 'right-2.5 text-[#C42026]'
+                            }`}
+                          >
+                            {isFolder ? 'Folder' : 'File'}
+                          </span>
+                        </button>
+
+                        <div className="flex min-w-0 items-center overflow-hidden rounded-lg border border-[#DDD7CE] bg-white focus-within:border-[#C42026]">
+                          <span className="shrink-0 select-none border-r border-[#EFEBE4] bg-[#FAF8F5] px-2.5 py-1.5 font-mono text-[11px] text-[#7B746B]">
+                            ./media/docs/drive/
+                          </span>
+                          <input
+                            type="text"
+                            value={currentPath}
+                            onClick={() =>
+                              setDocPicker({
+                                mode: isFolder ? 'folder' : 'file',
+                                title: isFolder
+                                  ? 'Select Annual Return Folder (./media/docs/drive/)'
+                                  : 'Select Annual Return File (./media/docs/drive/)',
+                                onPick: (picked) => {
+                                  const next = [...cfg.annualReturns];
+                                  next[idx] = isFolder
+                                    ? { ...item, localFolder: picked, relPath: undefined }
+                                    : { ...item, relPath: picked, localFolder: undefined };
+                                  set({ annualReturns: next });
+                                },
+                              })
+                            }
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              const next = [...cfg.annualReturns];
+                              next[idx] = isFolder
+                                ? { ...item, localFolder: val, relPath: undefined }
+                                : { ...item, relPath: val, localFolder: undefined };
+                              set({ annualReturns: next });
+                            }}
+                            placeholder={isFolder ? 'Click to pick a folder...' : 'Click to pick a file...'}
+                            className="min-w-0 flex-1 bg-white px-2.5 py-1.5 font-mono text-xs text-[#181715] focus:outline-none cursor-pointer"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               ))}
             </div>
