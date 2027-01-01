@@ -332,5 +332,96 @@ export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string)
     });
   });
 
+  // 1-Click Auto-Translate helper for Site Settings (admin role only)
+  router.post('/translate', requireAdminRole, async (req, res) => {
+    const rawTarget = String(req.body?.targetLang || 'zh').trim().toLowerCase();
+    const targetMap: Record<string, { gtx: string; deepl: string; mymemory: string }> = {
+      zh: { gtx: 'zh-CN', deepl: 'ZH', mymemory: 'zh-CN' },
+      fr: { gtx: 'fr', deepl: 'FR', mymemory: 'fr' },
+      es: { gtx: 'es', deepl: 'ES', mymemory: 'es' },
+      de: { gtx: 'de', deepl: 'DE', mymemory: 'de' },
+    };
+    const target = targetMap[rawTarget] || targetMap.zh;
+    const rawTexts = req.body?.texts;
+    if (!rawTexts || typeof rawTexts !== 'object' || Array.isArray(rawTexts)) {
+      res.status(400).json({ error: 'texts object is required' });
+      return;
+    }
+
+    const entries = Object.entries(rawTexts as Record<string, unknown>)
+      .map(([k, v]) => [k, String(v ?? '').trim()] as const)
+      .filter(([, v]) => v.length > 0)
+      .slice(0, 20);
+
+    if (entries.length === 0) {
+      res.json({ translations: {}, provider: 'none' });
+      return;
+    }
+
+    const deeplKey = String(process.env.DEEPL_API_KEY || '').trim();
+    const translations: Record<string, string> = {};
+    let provider = 'gtx';
+
+    try {
+      if (deeplKey) {
+        provider = 'deepl';
+        const base = deeplKey.endsWith(':fx') ? 'https://api-free.deepl.com' : 'https://api.deepl.com';
+        const resp = await fetch(`${base}/v2/translate`, {
+          method: 'POST',
+          headers: {
+            Authorization: `DeepL-Auth-Key ${deeplKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            text: entries.map(([, v]) => v),
+            source_lang: 'EN',
+            target_lang: target.deepl,
+          }),
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!resp.ok) throw new Error(`DeepL HTTP ${resp.status}`);
+        const json = (await resp.json()) as { translations?: Array<{ text: string }> };
+        entries.forEach(([k], idx) => {
+          const out = json.translations?.[idx]?.text?.trim();
+          if (out) translations[k] = out;
+        });
+      } else {
+        for (const [k, text] of entries) {
+          let translated = '';
+          try {
+            const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${encodeURIComponent(target.gtx)}&dt=t&q=${encodeURIComponent(text)}`;
+            const gRes = await fetch(gUrl, { signal: AbortSignal.timeout(8000) });
+            if (gRes.ok) {
+              const gJson = (await gRes.json()) as unknown[];
+              const segs = Array.isArray(gJson[0]) ? (gJson[0] as Array<unknown[]>) : [];
+              translated = segs.map((s) => String(s?.[0] ?? '')).join('').trim();
+            }
+          } catch {
+            // fall through to MyMemory
+          }
+          if (!translated) {
+            provider = 'mymemory';
+            const mUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|${encodeURIComponent(target.mymemory)}`;
+            const mRes = await fetch(mUrl, { signal: AbortSignal.timeout(8000) });
+            if (mRes.ok) {
+              const mJson = (await mRes.json()) as { responseData?: { translatedText?: string } };
+              translated = String(mJson.responseData?.translatedText || '').trim();
+            }
+          }
+          if (translated) translations[k] = translated;
+        }
+      }
+
+      if (Object.keys(translations).length === 0) {
+        res.status(502).json({ error: 'Translation service did not return any results. Please try again or enter manually.' });
+        return;
+      }
+
+      res.json({ translations, provider });
+    } catch (err) {
+      res.status(502).json({ error: err instanceof Error ? err.message : 'Translation request failed' });
+    }
+  });
+
   return router;
 }

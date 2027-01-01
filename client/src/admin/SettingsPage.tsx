@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Database, Download, Globe, Image as ImageIcon, Mail, Save, Trash2 } from 'lucide-react';
+import { Database, Download, Globe, Image as ImageIcon, Languages, Mail, Save, Trash2 } from 'lucide-react';
 import { api, type RollingBackupFile } from '../lib/api';
 import { MediaPickerModal } from './MediaPickerModal';
 import { getClientBrand } from '../lib/brand';
@@ -16,6 +16,9 @@ export function SettingsPage() {
   const [backupFrequency, setBackupFrequency] = useState('daily');
   const [freqMsg, setFreqMsg] = useState('');
   const [runningRolling, setRunningRolling] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [translateMsg, setTranslateMsg] = useState('');
+  const [translateErr, setTranslateErr] = useState('');
 
   useEffect(() => {
     api.getAdminSettings().then((res) => setSettings(res.settings)).catch(() => {});
@@ -30,6 +33,33 @@ export function SettingsPage() {
 
   const updateField = (key: string, val: string) =>
     setSettings((prev) => ({ ...prev, [key]: val }));
+
+  const autoTranslateSecondary = async () => {
+    const targetLang = settings.secondary_lang || 'zh';
+    const sourceTexts: Record<string, string> = {};
+    if (settings.site_name?.trim()) sourceTexts.site_name_zh = settings.site_name.trim();
+    if (settings.hero_subtitle?.trim()) sourceTexts.hero_subtitle_zh = settings.hero_subtitle.trim();
+    if (settings.site_tagline?.trim()) sourceTexts.site_tagline_zh = settings.site_tagline.trim();
+    if (settings.footer_text?.trim()) sourceTexts.footer_text_zh = settings.footer_text.trim();
+    if (settings.site_location?.trim()) sourceTexts.site_location_zh = settings.site_location.trim();
+    if (Object.keys(sourceTexts).length === 0) {
+      setTranslateErr('Please fill at least one Primary (English) field first.');
+      return;
+    }
+    setTranslating(true);
+    setTranslateMsg('');
+    setTranslateErr('');
+    try {
+      const res = await api.translateAdminTexts(targetLang, sourceTexts);
+      setSettings((prev) => ({ ...prev, ...res.translations }));
+      const count = Object.keys(res.translations).length;
+      setTranslateMsg(`Auto-translated ${count} field${count === 1 ? '' : 's'} — review and fine-tune below, then click Save Settings.`);
+    } catch (err) {
+      setTranslateErr(err instanceof Error ? err.message : 'Auto-translate failed');
+    } finally {
+      setTranslating(false);
+    }
+  };
 
   const saveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -187,16 +217,34 @@ export function SettingsPage() {
             </div>
             <div>
               <label className="block text-xs font-medium text-[#4A4640]">Secondary Language (Public Toggler)</label>
-              <select
-                value={settings.secondary_lang || 'zh'}
-                onChange={(e) => updateField('secondary_lang', e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none cursor-pointer"
-              >
-                <option value="zh">Chinese (中文)</option>
-                <option value="fr">French (FR · Français)</option>
-                <option value="es">Spanish (ES · Español)</option>
-                <option value="de">German (DE · Deutsch)</option>
-              </select>
+              <div className="mt-1.5 flex items-center gap-2">
+                <select
+                  value={settings.secondary_lang || 'zh'}
+                  onChange={(e) => {
+                    updateField('secondary_lang', e.target.value);
+                    setTranslateMsg('');
+                    setTranslateErr('');
+                  }}
+                  className="min-w-0 flex-1 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none cursor-pointer"
+                >
+                  <option value="zh">Chinese (中文)</option>
+                  <option value="fr">French (FR · Français)</option>
+                  <option value="es">Spanish (ES · Español)</option>
+                  <option value="de">German (DE · Deutsch)</option>
+                </select>
+                <button
+                  type="button"
+                  disabled={translating}
+                  onClick={autoTranslateSecondary}
+                  title="Auto-translate Primary English fields into the selected Secondary Language (draft only — review before saving)"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#C42026]/40 bg-[#FDF2F2] px-3 py-2.5 text-xs font-semibold text-[#C42026] hover:bg-red-100 disabled:opacity-60 transition-colors cursor-pointer"
+                >
+                  <Languages className="h-3.5 w-3.5" />
+                  {translating ? 'Translating...' : 'Auto-Translate'}
+                </button>
+              </div>
+              {translateMsg && <p className="mt-1.5 text-[11px] font-medium text-emerald-700">{translateMsg}</p>}
+              {translateErr && <p className="mt-1.5 text-[11px] font-medium text-red-700">{translateErr}</p>}
             </div>
           </div>
 

@@ -719,6 +719,11 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ settings }),
     }),
+  translateAdminTexts: (targetLang: string, texts: Record<string, string>) =>
+    request<{ translations: Record<string, string>; provider: string }>('/api/admin/translate', {
+      method: 'POST',
+      body: JSON.stringify({ targetLang, texts }),
+    }),
   getAdminRollingBackups: () =>
     request<{ frequency: string; backups: RollingBackupFile[] }>('/api/admin/backup/list'),
   setAdminBackupFrequency: (frequency: string) =>
