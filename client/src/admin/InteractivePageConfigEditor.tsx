@@ -18,12 +18,13 @@ interface InteractivePageConfigEditorProps {
   value: Record<string, unknown> | null;
   onChange: (next: Record<string, unknown>) => void;
   joinBannerPath?: string;
+  siteEmails?: { contactEmail: string; financeEmail: string };
 }
 
 const inputCls =
   'mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm text-[#181715] focus:border-[#C42026] focus:bg-white focus:outline-none';
 
-export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerPath }: InteractivePageConfigEditorProps) {
+export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerPath, siteEmails }: InteractivePageConfigEditorProps) {
   const normalized = slug.trim().toLowerCase();
   const [mediaTarget, setMediaTarget] = useState<string | null>(null);
   const [newPatron, setNewPatron] = useState('');
@@ -521,13 +522,58 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
                 className={`${inputCls} font-mono`}
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">E-transfer Finance Email</label>
-              <input type="email" value={cfg.etransferEmail} onChange={(e) => set({ etransferEmail: e.target.value })} className={inputCls} />
+            <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ECE6DD] bg-[#FAF8F5] px-3.5 py-2.5">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#181715] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(cfg.overrideEmails)}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    set({
+                      overrideEmails: checked,
+                      ...(checked
+                        ? {
+                            etransferEmail: cfg.etransferEmail || siteEmails?.financeEmail || '',
+                            inquiryEmail: cfg.inquiryEmail || siteEmails?.contactEmail || '',
+                          }
+                        : {}),
+                    });
+                  }}
+                  className="h-3.5 w-3.5 accent-[#C42026] cursor-pointer"
+                />
+                <span>Override emails from Site Settings</span>
+              </label>
+              <span className="text-[11px] text-[#7B746B]">
+                {cfg.overrideEmails
+                  ? 'Using custom emails below for Support Us only'
+                  : 'Automatically synced from Admin → Site Settings → Official Email Allocation'}
+              </span>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#4A4640]">General Inquiry Email</label>
-              <input type="email" value={cfg.inquiryEmail} onChange={(e) => set({ inquiryEmail: e.target.value })} className={inputCls} />
+              <label className="block text-xs font-medium text-[#4A4640]">
+                E-transfer Finance Email{' '}
+                {!cfg.overrideEmails && <span className="font-normal text-[#8A8379]">(from Site Settings)</span>}
+              </label>
+              <input
+                type="email"
+                disabled={!cfg.overrideEmails}
+                value={cfg.overrideEmails ? cfg.etransferEmail : siteEmails?.financeEmail || cfg.etransferEmail}
+                onChange={(e) => set({ etransferEmail: e.target.value })}
+                className={`${inputCls} ${!cfg.overrideEmails ? 'opacity-65 cursor-not-allowed bg-[#EFECE6]' : ''}`}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">
+                General Inquiry Email{' '}
+                {!cfg.overrideEmails && <span className="font-normal text-[#8A8379]">(from Site Settings)</span>}
+              </label>
+              <input
+                type="email"
+                disabled={!cfg.overrideEmails}
+                value={cfg.overrideEmails ? cfg.inquiryEmail : siteEmails?.contactEmail || cfg.inquiryEmail}
+                onChange={(e) => set({ inquiryEmail: e.target.value })}
+                className={`${inputCls} ${!cfg.overrideEmails ? 'opacity-65 cursor-not-allowed bg-[#EFECE6]' : ''}`}
+              />
             </div>
           </div>
         </section>

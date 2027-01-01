@@ -67,6 +67,7 @@ export interface SupportPageConfig {
   introZh: string;
   legalName: string;
   corporateAccessNumber: string;
+  overrideEmails?: boolean;
   etransferEmail: string;
   inquiryEmail: string;
   honorRollSubtitleEn: string;
@@ -174,6 +175,7 @@ export const DEFAULT_SUPPORT_CONFIG: SupportPageConfig = {
     '您的每一份企业配捐、个人赞助与志愿服务，都直接助力社区庆典、公益培训与社区项目。',
   legalName: 'Community Association',
   corporateAccessNumber: '',
+  overrideEmails: false,
   etransferEmail: 'finance@example.org',
   inquiryEmail: 'info@example.org',
   honorRollSubtitleEn:
@@ -232,6 +234,7 @@ export function resolveSupportConfig(raw?: Record<string, unknown> | null): Supp
   return {
     ...DEFAULT_SUPPORT_CONFIG,
     ...r,
+    overrideEmails: Boolean(r.overrideEmails),
     donorYears: Array.isArray(r.donorYears) ? r.donorYears : DEFAULT_SUPPORT_CONFIG.donorYears,
   };
 }

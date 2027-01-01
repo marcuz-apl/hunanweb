@@ -44,6 +44,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
   const [publishedLocal, setPublishedLocal] = useState(() => toDateTimeLocal(new Date().toISOString()));
   const [featuredImage, setFeaturedImage] = useState('');
   const [joinBannerPath, setJoinBannerPath] = useState('');
+  const [siteEmails, setSiteEmails] = useState<{ contactEmail: string; financeEmail: string } | undefined>(undefined);
   const [defaultAuthor, setDefaultAuthor] = useState('Editorial Team');
   const [authorName, setAuthorName] = useState('Editorial Team');
   const [isFeatured, setIsFeatured] = useState(false);
@@ -70,6 +71,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
         const da = brand.defaultAuthor;
         setDefaultAuthor(da);
         setJoinBannerPath(brand.joinBannerPath);
+        setSiteEmails({ contactEmail: brand.contactEmail, financeEmail: brand.financeEmail });
         if (!id) setAuthorName(da);
       })
       .catch(() => {});
@@ -305,6 +307,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
                 slug={slug}
                 value={pageConfig}
                 joinBannerPath={joinBannerPath}
+                siteEmails={siteEmails}
                 onChange={(next) => setPageConfig(next)}
               />
             </div>

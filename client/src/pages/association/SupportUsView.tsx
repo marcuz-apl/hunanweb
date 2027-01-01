@@ -17,8 +17,12 @@ export function SupportUsView({
     ...rawCfg,
     introEn: applySiteEmails(rawCfg.introEn, emails),
     introZh: applySiteEmails(rawCfg.introZh, emails),
-    etransferEmail: applySiteEmails(rawCfg.etransferEmail, emails),
-    inquiryEmail: applySiteEmails(rawCfg.inquiryEmail, emails),
+    etransferEmail: rawCfg.overrideEmails
+      ? rawCfg.etransferEmail
+      : emails?.financeEmail || applySiteEmails(rawCfg.etransferEmail, emails),
+    inquiryEmail: rawCfg.overrideEmails
+      ? rawCfg.inquiryEmail
+      : emails?.contactEmail || applySiteEmails(rawCfg.inquiryEmail, emails),
   };
   const [copiedCan, setCopiedCan] = useState(false);
 
