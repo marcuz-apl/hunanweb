@@ -32,6 +32,8 @@ import { DocumentPreviewModal } from '../../components/DocumentPreviewModal';
 import { useI18n } from '../../lib/i18n';
 import {
   PRESET_ANNUAL_RETURNS as ANNUAL_RETURNS,
+  PRESET_FILING_GUIDES as FILING_GUIDES,
+  PRESET_FILING_GUIDES_TITLE as FILING_GUIDES_TITLE,
   PRESET_REGISTRATION_DOCS as REGISTRATION_DOCS,
   PRESET_TEAM_ROSTER_REL_PATH as TEAM_ROSTER_REL_PATH,
 } from '../../lib/orgPresets';
@@ -646,69 +648,49 @@ export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalView
         </div>
       </section>
 
-      {/* Alberta Government Filing Resources */}
-      <section className="rounded-2xl border border-[#E6E1D9] bg-[#FAF6F0] p-7 sm:p-8">
-        <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
-          {zh ? '阿尔伯塔省 Society 申报指南与官方表格' : 'Alberta Society Filing Guides & Official Forms'}
-        </h2>
-        <div className="mt-5 grid gap-6 lg:grid-cols-2">
-          <div className="rounded-xl bg-white p-5 ring-1 ring-[#EAE3D9]">
-            <h3 className="text-sm font-semibold text-[#181715]">1. Filing a Society Annual Return</h3>
-            <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-sm text-[#4A4640]">
-              <li>Hold an Annual General Meeting (AGM) with Council Members.</li>
-              <li>Prepare Financial Balance Sheets per Association Bylaws.</li>
-              <li>
-                Complete{' '}
+      {/* Government Filing Resources (loaded from orgPresets) */}
+      {FILING_GUIDES.length > 0 && (
+        <section className="rounded-2xl border border-[#E6E1D9] bg-[#FAF6F0] p-7 sm:p-8">
+          <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
+            {zh ? FILING_GUIDES_TITLE.zh : FILING_GUIDES_TITLE.en}
+          </h2>
+          <div className="mt-5 grid gap-6 lg:grid-cols-2">
+            {FILING_GUIDES.map((guide) => (
+              <div key={guide.heading} className="rounded-xl bg-white p-5 ring-1 ring-[#EAE3D9]">
+                <h3 className="text-sm font-semibold text-[#181715]">{guide.heading}</h3>
+                <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-sm text-[#4A4640]">
+                  {guide.steps.map((step, i) => (
+                    <li key={i}>
+                      {step.text}
+                      {step.links?.map((lk, li) => (
+                        <span key={lk.href}>
+                          {li > 0 ? ', ' : ''}
+                          <a
+                            href={lk.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium text-[#C42026] hover:underline"
+                          >
+                            {lk.label}
+                          </a>
+                        </span>
+                      ))}
+                    </li>
+                  ))}
+                </ol>
                 <a
-                  href="https://cfr.forms.gov.ab.ca/Form/REG3185.pdf"
+                  href={guide.guideHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-[#C42026] hover:underline"
+                  className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#C42026] hover:underline"
                 >
-                  Society Annual Return Form (REG3185)
+                  {guide.guideLabel} <ExternalLink className="h-3 w-3" />
                 </a>
-                .
-              </li>
-              <li>File at any Alberta Registry office (service fee applies).</li>
-            </ol>
-            <a
-              href="https://www.alberta.ca/corporations-cooperatives-organizations-annual-returns.aspx"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#C42026] hover:underline"
-            >
-              Government of Alberta Annual Returns Guide <ExternalLink className="h-3 w-3" />
-            </a>
+              </div>
+            ))}
           </div>
-
-          <div className="rounded-xl bg-white p-5 ring-1 ring-[#EAE3D9]">
-            <h3 className="text-sm font-semibold text-[#181715]">2. Updating Directors, Address, or Bylaws</h3>
-            <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-sm text-[#4A4640]">
-              <li>Hold a General Meeting with Council Members.</li>
-              <li>
-                Complete applicable forms:{' '}
-                <a href="https://cfr.forms.gov.ab.ca/Form/REG12362.pdf" target="_blank" rel="noopener noreferrer" className="text-[#C42026] hover:underline">
-                  Change of Directors (REG12362)
-                </a>
-                ,{' '}
-                <a href="https://cfr.forms.gov.ab.ca/Form/REG0022.pdf" target="_blank" rel="noopener noreferrer" className="text-[#C42026] hover:underline">
-                  Change of Address (REG0022)
-                </a>
-                , or Bylaws amendment.
-              </li>
-              <li>Mail 2 signed copies to Service Alberta, PO Box 1007 Station Main, Edmonton AB T5J 4W6.</li>
-            </ol>
-            <a
-              href="https://www.alberta.ca/corporations-cooperatives-organizations-change-notices.aspx"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#C42026] hover:underline"
-            >
-              Government of Alberta Change Notices Guide <ExternalLink className="h-3 w-3" />
-            </a>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <DocumentPreviewModal relPath={previewRelPath} onClose={() => setPreviewRelPath(null)} />
     </div>

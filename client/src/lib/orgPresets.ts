@@ -99,3 +99,48 @@ export const PRESET_ANNUAL_RETURNS: AnnualReturnEntry[] = [
     localFolder: '1_Reg-n-Annual-Return/2_Society_Annual_Return_Prep/Year End 2023',
   },
 ];
+
+export interface FilingGuideCard {
+  heading: string;
+  steps: Array<{ text: string; links?: Array<{ label: string; href: string }> }>;
+  guideLabel: string;
+  guideHref: string;
+}
+
+export const PRESET_FILING_GUIDES_TITLE = {
+  en: 'Alberta Society Filing Guides & Official Forms',
+  zh: '阿尔伯塔省 Society 申报指南与官方表格',
+};
+
+export const PRESET_FILING_GUIDES: FilingGuideCard[] = [
+  {
+    heading: '1. Filing a Society Annual Return',
+    steps: [
+      { text: 'Hold an Annual General Meeting (AGM) with Council Members.' },
+      { text: 'Prepare Financial Balance Sheets per Association Bylaws.' },
+      {
+        text: 'Complete ',
+        links: [{ label: 'Society Annual Return Form (REG3185)', href: 'https://cfr.forms.gov.ab.ca/Form/REG3185.pdf' }],
+      },
+      { text: 'File at any Alberta Registry office (service fee applies).' },
+    ],
+    guideLabel: 'Government of Alberta Annual Returns Guide',
+    guideHref: 'https://www.alberta.ca/corporations-cooperatives-organizations-annual-returns.aspx',
+  },
+  {
+    heading: '2. Updating Directors, Address, or Bylaws',
+    steps: [
+      { text: 'Hold a General Meeting with Council Members.' },
+      {
+        text: 'Complete applicable forms: ',
+        links: [
+          { label: 'Change of Directors (REG12362)', href: 'https://cfr.forms.gov.ab.ca/Form/REG12362.pdf' },
+          { label: 'Change of Address (REG0022)', href: 'https://cfr.forms.gov.ab.ca/Form/REG0022.pdf' },
+        ],
+      },
+      { text: 'Mail 2 signed copies to Service Alberta, PO Box 1007 Station Main, Edmonton AB T5J 4W6.' },
+    ],
+    guideLabel: 'Government of Alberta Change Notices Guide',
+    guideHref: 'https://www.alberta.ca/corporations-cooperatives-organizations-change-notices.aspx',
+  },
+];

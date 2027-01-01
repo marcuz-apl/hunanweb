@@ -19,7 +19,7 @@ export function isAppleMobileDevice(): boolean {
 
 /**
  * Build cross-platform navigation links for Google Maps, Apple Maps, and native GPS apps (`geo:`).
- * Accepts either a street address (e.g. "8900 48 Ave NW, Calgary, AB") or GPS coordinates ("51.0972, -114.2185").
+ * Accepts either a street address (e.g. "123 Main St, City, Province") or GPS coordinates ("51.0972, -114.2185").
  */
 export function buildMapLinks(venueAddress: string, venueName?: string): MapLinks | null {
   const addr = venueAddress.trim();

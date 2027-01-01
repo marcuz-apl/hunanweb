@@ -290,7 +290,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             },
             {
               step: '6. Archive AGM & Annual Return',
-              body: 'Save signed AGM minutes and Service Alberta REG3185 filings to ./media/docs/drive/ and Google Drive.',
+              body: 'Save signed AGM minutes and annual society return filings to ./media/docs/drive/ and Google Drive.',
               to: '/page/internalarchive',
             },
           ].map((item) => (
@@ -383,7 +383,7 @@ export function AdminDocsPage({ user }: { user: AuthUser }) {
             <div className="text-sm font-semibold text-[#181715]">Built-In Inline Document Previewer</div>
             <p>
               Clicking files inside <code>/page/internalarchive</code> previews <strong>PDF</strong> (including{' '}
-              <strong>Adobe LiveCycle XFA</strong> government forms such as Alberta <code>REG3185</code>),{' '}
+              <strong>Adobe LiveCycle XFA</strong> government forms),{' '}
               <strong>DOCX</strong>, <strong>XLSX / XLS / CSV</strong> (with sheet tabs), <strong>TXT</strong>,
               images, and <strong>MP4</strong> video privately on the server — zero third-party cloud viewers.
             </p>
