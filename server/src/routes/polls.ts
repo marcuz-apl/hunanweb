@@ -490,9 +490,9 @@ export function createPublicPollsRouter(db: DatabaseSync): Router {
       setPublicCookie = true;
     }
 
-    const rawChannel = String(body.channel || (ballot ? 'email' : 'web')).trim().toLowerCase();
+    const channelInput = String(body.channel || (ballot ? 'email' : 'web')).trim().toLowerCase();
     const channel: 'web' | 'email' | 'post' =
-      rawChannel === 'email' || rawChannel === 'post' ? rawChannel : 'web';
+      channelInput === 'email' || channelInput === 'post' ? channelInput : 'web';
 
     const now = new Date().toISOString();
     const existingVote = db

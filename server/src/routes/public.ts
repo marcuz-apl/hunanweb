@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import { hasCouncilAccess } from '../auth.js';
+import { LEGACY_EXCLUDED_GALLERY_PREFIXES } from '../seedPresets.js';
 
 function readAppVersion(): string {
   try {
@@ -463,7 +464,10 @@ export function createPublicRouter(db: DatabaseSync): Router {
       where.push("m.file_path LIKE '/media/video/%' AND m.file_path LIKE '%.mp4'");
     } else {
       // Exclude tiny site icon/logo duplicates from community photo wall
-      where.push("m.filename NOT LIKE 'cropped-sun_red_white%' AND m.filename NOT LIKE 'hawc_sun_emblem%'");
+      for (const prefix of LEGACY_EXCLUDED_GALLERY_PREFIXES) {
+        where.push('m.filename NOT LIKE ?');
+        params.push(prefix);
+      }
     }
 
     if (scope === 'quoted') {

@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { WCHA_SITE_SETTINGS, seedWchaPageConfigs } from './wchaSeedData.js';
+import { LEGACY_DB_FILENAME, migrateLegacyOrgSettings } from './seedPresets.js';
 
 export function resolveDbPath(rootDir: string): string {
   const envPath = String(process.env.DB_PATH || '').trim();
   if (envPath) return path.resolve(rootDir, envPath);
   const portalDb = path.join(rootDir, 'data', 'portal.db');
   if (fs.existsSync(portalDb)) return portalDb;
-  const legacyDb = path.join(rootDir, 'data', 'hunanweb.db');
+  const legacyDb = path.join(rootDir, 'data', LEGACY_DB_FILENAME);
   if (fs.existsSync(legacyDb)) return legacyDb;
   return portalDb;
 }
@@ -523,58 +523,7 @@ function ensureDefaultBannerLogoPath(db: DatabaseSync): void {
   if (row && row.value.startsWith('/public/')) {
     db.prepare("UPDATE site_settings SET value = ? WHERE key = 'logo_path'").run('/' + row.value.slice('/public/'.length));
   }
-  const updatedLogo = db.prepare("SELECT value FROM site_settings WHERE key = 'logo_path'").get() as
-    | { value: string }
-    | undefined;
-  const legacyLogo = '/hawc_' + 'banner.png';
-  const legacyIcon = '/hawc_' + 'icon.png';
-  const legacyJoin = '/hawc_' + 'join_banner.jpg';
-  if (updatedLogo?.value === legacyLogo) {
-    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'logo_path'").run(WCHA_SITE_SETTINGS.logo_path);
-    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'favicon_path' AND value = ?").run(
-      WCHA_SITE_SETTINGS.favicon_path,
-      legacyIcon
-    );
-    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'join_banner_path' AND value = ?").run(
-      WCHA_SITE_SETTINGS.join_banner_path,
-      legacyJoin
-    );
-    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('join_banner_path', ?)").run(
-      WCHA_SITE_SETTINGS.join_banner_path
-    );
-    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('site_location', ?)").run(
-      WCHA_SITE_SETTINGS.site_location
-    );
-    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('site_location_zh', ?)").run(
-      WCHA_SITE_SETTINGS.site_location_zh
-    );
-    db.prepare(
-      "UPDATE posts SET page_config_json = replace(page_config_json, ?, ?) WHERE type = 'page' AND slug = 'members' AND page_config_json LIKE ?"
-    ).run(legacyJoin, WCHA_SITE_SETTINGS.join_banner_path, `%${legacyJoin}%`);
-    seedWchaPageConfigs(db);
-  } else if (updatedLogo?.value === WCHA_SITE_SETTINGS.logo_path) {
-    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'favicon_path' AND value = ?").run(
-      WCHA_SITE_SETTINGS.favicon_path,
-      legacyIcon
-    );
-    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'join_banner_path' AND value = ?").run(
-      WCHA_SITE_SETTINGS.join_banner_path,
-      legacyJoin
-    );
-    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('join_banner_path', ?)").run(
-      WCHA_SITE_SETTINGS.join_banner_path
-    );
-    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('site_location', ?)").run(
-      WCHA_SITE_SETTINGS.site_location
-    );
-    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('site_location_zh', ?)").run(
-      WCHA_SITE_SETTINGS.site_location_zh
-    );
-    db.prepare(
-      "UPDATE posts SET page_config_json = replace(page_config_json, ?, ?) WHERE type = 'page' AND slug = 'members' AND page_config_json LIKE ?"
-    ).run(legacyJoin, WCHA_SITE_SETTINGS.join_banner_path, `%${legacyJoin}%`);
-    seedWchaPageConfigs(db);
-  }
+  migrateLegacyOrgSettings(db);
 }
 
 function migrateAssociationPageSlugs(db: DatabaseSync): void {

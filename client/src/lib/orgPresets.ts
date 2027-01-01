@@ -12,7 +12,10 @@ export interface AnnualReturnEntry {
   localFolder?: string;
 }
 
-export const WCHA_REGISTRATION_DOCS: FilingDocEntry[] = [
+export const LEGACY_CONTACT_EMAIL_RE = /info@(?:hunan\.ca|example\.org)/gi;
+export const LEGACY_FINANCE_EMAIL_RE = /finance@(?:hunan\.ca|example\.org)/gi;
+
+export const PRESET_REGISTRATION_DOCS: FilingDocEntry[] = [
   {
     title: 'Certificate of Incorporation',
     date: '2017-11-24',
@@ -45,9 +48,9 @@ export const WCHA_REGISTRATION_DOCS: FilingDocEntry[] = [
   },
 ];
 
-export const WCHA_TEAM_ROSTER_REL_PATH = '0_Admin/HAWC Team Roster & Schedule 2020-2025.xlsx';
+export const PRESET_TEAM_ROSTER_REL_PATH = '0_Admin/HAWC Team Roster & Schedule 2020-2025.xlsx';
 
-export const WCHA_ANNUAL_RETURNS: AnnualReturnEntry[] = [
+export const PRESET_ANNUAL_RETURNS: AnnualReturnEntry[] = [
   {
     year: '2018',
     label: 'Society Annual Return — 30 Nov 2018',

@@ -31,10 +31,10 @@ import {
 import { DocumentPreviewModal } from '../../components/DocumentPreviewModal';
 import { useI18n } from '../../lib/i18n';
 import {
-  WCHA_ANNUAL_RETURNS as ANNUAL_RETURNS,
-  WCHA_REGISTRATION_DOCS as REGISTRATION_DOCS,
-  WCHA_TEAM_ROSTER_REL_PATH as TEAM_ROSTER_REL_PATH,
-} from '../../lib/wchaPresets';
+  PRESET_ANNUAL_RETURNS as ANNUAL_RETURNS,
+  PRESET_REGISTRATION_DOCS as REGISTRATION_DOCS,
+  PRESET_TEAM_ROSTER_REL_PATH as TEAM_ROSTER_REL_PATH,
+} from '../../lib/orgPresets';
 
 interface CouncilPortalViewProps {
   access: CouncilPortalStatus;

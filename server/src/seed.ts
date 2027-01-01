@@ -15,7 +15,11 @@ import {
 import { ensureEditorAccount, ensureSiteMgrAccount, hashPassword } from './auth.js';
 import { sanitizeRichHtml } from './sanitize.js';
 import { generateAutoCoverSync } from './coverGenerator.js';
-import { WCHA_SITE_SETTINGS, seedWchaCouncilTerms, seedWchaPageConfigs } from './wchaSeedData.js';
+import {
+  PRESET_SITE_SETTINGS,
+  seedPresetCouncilTerms,
+  seedPresetPageConfigs,
+} from './seedPresets.js';
 
 export interface SeedOptions {
   dbPath: string;
@@ -537,15 +541,15 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
 
     // 2. Site settings
     const defaultSettings: Record<string, string> = {
-      ...WCHA_SITE_SETTINGS,
-      site_name: site.name || WCHA_SITE_SETTINGS.site_name,
+      ...PRESET_SITE_SETTINGS,
+      site_name: site.name || PRESET_SITE_SETTINGS.site_name,
     };
     const upsertSetting = db.prepare('INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)');
     for (const [k, v] of Object.entries(defaultSettings)) {
       upsertSetting.run(k, v);
     }
 
-    seedWchaCouncilTerms(db);
+    seedPresetCouncilTerms(db);
 
     // 3. Categories & Tags
     const upsertCat = db.prepare(`
@@ -765,7 +769,7 @@ export function seedDatabase(options: SeedOptions): SeedSummary {
 
     // 6. Media index from disk
     syncMediaFromDisk(db, options.mediaDir, postMediaLinks, vpTitles);
-    seedWchaPageConfigs(db);
+    seedPresetPageConfigs(db);
 
     db.exec('COMMIT;');
   } catch (err) {

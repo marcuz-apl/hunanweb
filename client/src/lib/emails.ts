@@ -1,3 +1,5 @@
+import { LEGACY_CONTACT_EMAIL_RE, LEGACY_FINANCE_EMAIL_RE } from './orgPresets';
+
 export interface SiteEmails {
   contactEmail: string;
   financeEmail: string;
@@ -16,6 +18,6 @@ export function getSiteEmails(settings?: Record<string, string> | null): SiteEma
 export function applySiteEmails(text: string, emails?: SiteEmails): string {
   if (!text || !emails) return text;
   return text
-    .replace(/info@(?:hunan\.ca|example\.org)/gi, emails.contactEmail)
-    .replace(/finance@(?:hunan\.ca|example\.org)/gi, emails.financeEmail);
+    .replace(LEGACY_CONTACT_EMAIL_RE, emails.contactEmail)
+    .replace(LEGACY_FINANCE_EMAIL_RE, emails.financeEmail);
 }

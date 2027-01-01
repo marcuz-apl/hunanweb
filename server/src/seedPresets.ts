@@ -1,7 +1,14 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { CouncilRoleEntry } from './db.js';
 
-export const WCHA_SITE_SETTINGS: Record<string, string> = {
+export const LEGACY_DB_FILENAME = 'hunanweb.db';
+
+export const LEGACY_EXCLUDED_GALLERY_PREFIXES = [
+  'cropped-sun_red_white%',
+  'hawc_sun_emblem%',
+] as const;
+
+export const PRESET_SITE_SETTINGS: Record<string, string> = {
   site_name: 'Western Canada Hunan Association',
   site_name_zh: '加西湖南同乡会',
   site_short_name: 'HAWC',
@@ -127,7 +134,7 @@ export const WCHA_COUNCIL_TERMS: Array<{
   },
 ];
 
-export function seedWchaCouncilTerms(db: DatabaseSync): void {
+export function seedPresetCouncilTerms(db: DatabaseSync): void {
   const existing = Number((db.prepare('SELECT COUNT(*) AS c FROM council_terms').get() as { c: number }).c);
   if (existing > 0) return;
   const now = new Date().toISOString();
@@ -301,11 +308,46 @@ export const WCHA_PAGE_CONFIGS: Record<string, Record<string, unknown>> = {
   },
 };
 
-export function seedWchaPageConfigs(db: DatabaseSync): void {
+export function seedPresetPageConfigs(db: DatabaseSync): void {
   const stmt = db.prepare(
     `UPDATE posts SET page_config_json = ? WHERE type = 'page' AND slug = ? AND (page_config_json IS NULL OR page_config_json = '')`
   );
   for (const [slug, cfg] of Object.entries(WCHA_PAGE_CONFIGS)) {
     stmt.run(JSON.stringify(cfg), slug);
+  }
+}
+
+export function migrateLegacyOrgSettings(db: DatabaseSync): void {
+  const updatedLogo = db.prepare("SELECT value FROM site_settings WHERE key = 'logo_path'").get() as
+    | { value: string }
+    | undefined;
+  const legacyLogo = '/hawc_banner.png';
+  const legacyIcon = '/hawc_icon.png';
+  const legacyJoin = '/hawc_join_banner.jpg';
+  if (updatedLogo?.value === legacyLogo || updatedLogo?.value === PRESET_SITE_SETTINGS.logo_path) {
+    if (updatedLogo.value === legacyLogo) {
+      db.prepare("UPDATE site_settings SET value = ? WHERE key = 'logo_path'").run(PRESET_SITE_SETTINGS.logo_path);
+    }
+    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'favicon_path' AND value = ?").run(
+      PRESET_SITE_SETTINGS.favicon_path,
+      legacyIcon
+    );
+    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'join_banner_path' AND value = ?").run(
+      PRESET_SITE_SETTINGS.join_banner_path,
+      legacyJoin
+    );
+    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('join_banner_path', ?)").run(
+      PRESET_SITE_SETTINGS.join_banner_path
+    );
+    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('site_location', ?)").run(
+      PRESET_SITE_SETTINGS.site_location
+    );
+    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('site_location_zh', ?)").run(
+      PRESET_SITE_SETTINGS.site_location_zh
+    );
+    db.prepare(
+      "UPDATE posts SET page_config_json = replace(page_config_json, ?, ?) WHERE type = 'page' AND slug = 'members' AND page_config_json LIKE ?"
+    ).run(legacyJoin, PRESET_SITE_SETTINGS.join_banner_path, `%${legacyJoin}%`);
+    seedPresetPageConfigs(db);
   }
 }
