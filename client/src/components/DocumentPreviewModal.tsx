@@ -30,8 +30,7 @@ function previewFileIcon(ext: string) {
 }
 
 export function DocumentPreviewModal({ relPath, onClose }: DocumentPreviewModalProps) {
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
 
   const [data, setData] = useState<CouncilDocPreview | null>(null);
   const [loading, setLoading] = useState(false);

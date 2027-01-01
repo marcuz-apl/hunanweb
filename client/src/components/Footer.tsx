@@ -25,7 +25,7 @@ export function Footer({ site }: FooterProps) {
         <div className="mx-auto grid w-full max-w-[1680px] grid-cols-1 items-center gap-4 px-4 py-6 text-center sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:px-12 lg:text-left xl:px-16">
           {/* Left: Portal Tag */}
           <div className="text-xs font-medium tracking-wide text-[#6B645B] lg:justify-self-start">
-            {lang === 'zh' ? '数字社区门户与档案' : 'Digital Community Portal & Archive'}
+            {t.footer.portalTag}
             {site?.version && (
               <span className="ml-2 rounded-full bg-white/80 px-2 py-0.5 font-mono text-[11px] text-[#7B746B] ring-1 ring-[#DDD5C9]">
                 {site.version}
@@ -57,7 +57,7 @@ export function Footer({ site }: FooterProps) {
               className="inline-flex items-center gap-1.5 rounded-full border border-[#D4CBBF] bg-white px-3.5 py-1.5 text-xs font-medium text-[#33302C] shadow-2xs hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
             >
               <Info className="h-3.5 w-3.5" />
-              {lang === 'zh' ? '关于门户' : 'About'}
+              {t.footer.aboutBtn}
             </button>
             <Link
               to="/admin"

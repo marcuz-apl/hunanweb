@@ -145,6 +145,8 @@ const EN = {
     adminPanel: 'Admin Panel',
     defaultTagline: 'Connecting members, events, stories, and community resources.',
     defaultFooter: 'Community Association · Digital Community Archive & Portal',
+    portalTag: 'Digital Community Portal & Archive',
+    aboutBtn: 'About',
   },
 };
 
@@ -269,6 +271,8 @@ const ZH: typeof EN = {
     adminPanel: '管理后台',
     defaultTagline: '凝聚社区成员、记录活动点滴、共享文化与社区资源。',
     defaultFooter: '社区协会 · 数字社区门户与档案',
+    portalTag: '数字社区门户与档案',
+    aboutBtn: '关于门户',
   },
 };
 
@@ -277,6 +281,7 @@ export type Dict = typeof EN;
 interface I18nContextValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
+  isZh: boolean;
   secondaryLang: SecondaryLang;
   secondaryLabel: string;
   setSecondaryLang: (raw: string | undefined | null) => void;
@@ -327,6 +332,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const value: I18nContextValue = {
     lang,
     setLang,
+    isZh: lang === 'zh' && secondaryLang === 'zh',
     secondaryLang,
     secondaryLabel: meta.label,
     setSecondaryLang,

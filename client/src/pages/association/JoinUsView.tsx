@@ -14,8 +14,7 @@ export function JoinUsView({
   emails?: SiteEmails;
   joinBannerPath?: string;
 }) {
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
   const rawCfg = resolveJoinConfig(config);
   const cfg = {
     ...rawCfg,

@@ -201,6 +201,8 @@ export const FR_DICT: Dict = {
     adminPanel: 'Administration',
     defaultTagline: 'Relier les membres, événements, récits et ressources communautaires.',
     defaultFooter: 'Association communautaire · Portail et archives numériques',
+    portalTag: 'Portail et archives numériques communautaires',
+    aboutBtn: 'À propos',
   },
 };
 
@@ -325,6 +327,8 @@ export const ES_DICT: Dict = {
     adminPanel: 'Panel de administración',
     defaultTagline: 'Conectando miembros, eventos, historias y recursos comunitarios.',
     defaultFooter: 'Asociación comunitaria · Portal y archivo digital',
+    portalTag: 'Portal y archivo digital comunitario',
+    aboutBtn: 'Acerca de',
   },
 };
 
@@ -449,5 +453,7 @@ export const DE_DICT: Dict = {
     adminPanel: 'Admin-Bereich',
     defaultTagline: 'Mitglieder, Veranstaltungen, Berichte und Ressourcen verbinden.',
     defaultFooter: 'Gemeinschaftsverein · Digitales Portal & Archiv',
+    portalTag: 'Digitales Gemeinschaftsportal & Archiv',
+    aboutBtn: 'Über uns',
   },
 };

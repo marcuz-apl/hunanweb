@@ -53,7 +53,7 @@ const HERO_SLIDES = [
 ];
 
 export function HomePage({ site }: HomePageProps) {
-  const { lang, t, fmtDate } = useI18n();
+  const { lang, isZh, t, fmtDate } = useI18n();
   const location = useLocation();
   const [data, setData] = useState<HomeData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -198,7 +198,7 @@ export function HomePage({ site }: HomePageProps) {
         {/* Bottom Slide Controls & Subtle Caption */}
         <div className="absolute inset-x-0 bottom-5 z-10 flex items-center justify-between px-4 sm:px-8 lg:px-14">
           <div className="hidden sm:block text-xs text-white/85 [text-shadow:0_1px_6px_rgba(0,0,0,0.6)] truncate max-w-[260px]">
-            {lang === 'zh' ? HERO_SLIDES[slideIdx].captionZh : HERO_SLIDES[slideIdx].captionEn}
+            {isZh ? HERO_SLIDES[slideIdx].captionZh : HERO_SLIDES[slideIdx].captionEn}
           </div>
 
           <div className="mx-auto sm:mx-0 flex items-center gap-2">
@@ -207,7 +207,7 @@ export function HomePage({ site }: HomePageProps) {
                 key={s.src}
                 type="button"
                 onClick={() => setSlideIdx(idx)}
-                aria-label={`Slide ${idx + 1}: ${lang === 'zh' ? s.captionZh : s.captionEn}`}
+                aria-label={`Slide ${idx + 1}: ${isZh ? s.captionZh : s.captionEn}`}
                 className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
                   idx === slideIdx ? 'w-8 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'
                 }`}

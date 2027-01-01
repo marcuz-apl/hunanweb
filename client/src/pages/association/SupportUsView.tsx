@@ -11,8 +11,7 @@ export function SupportUsView({
   config?: Record<string, unknown> | null;
   emails?: SiteEmails;
 }) {
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
   const rawCfg = resolveSupportConfig(config);
   const cfg = {
     ...rawCfg,

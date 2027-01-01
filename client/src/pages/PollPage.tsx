@@ -6,8 +6,7 @@ import { useI18n } from '../lib/i18n';
 export function PollPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
 
   const pollId = Number(id);
   const ballotToken = searchParams.get('ballot') || '';

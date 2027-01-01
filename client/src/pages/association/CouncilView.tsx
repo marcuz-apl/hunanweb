@@ -4,8 +4,7 @@ import { api, type CouncilTerm } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 
 export function CouncilView() {
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
   const [terms, setTerms] = useState<CouncilTerm[]>([]);
   const [loading, setLoading] = useState(true);
 

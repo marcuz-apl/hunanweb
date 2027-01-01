@@ -8,8 +8,7 @@ import { VenueMapLink } from '../components/VenueMapLink';
 
 export function RsvpPage() {
   const { id } = useParams();
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
 
   const [event, setEvent] = useState<Announcement | null>(null);
   const [expired, setExpired] = useState(false);

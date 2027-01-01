@@ -14,8 +14,7 @@ interface AboutPortalModalProps {
 }
 
 export function AboutPortalModal({ open, onClose, version, contactEmail, stats, settings }: AboutPortalModalProps) {
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
   const brand = getClientBrand(settings);
   const resolvedEmail = contactEmail || brand.contactEmail;
   const currentYear = new Date().getFullYear();

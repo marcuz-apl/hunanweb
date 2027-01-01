@@ -11,8 +11,7 @@ export function PartnersView({
   config?: Record<string, unknown> | null;
   emails?: SiteEmails;
 }) {
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
   const rawCfg = resolvePartnersConfig(config);
   const cfg = {
     ...rawCfg,

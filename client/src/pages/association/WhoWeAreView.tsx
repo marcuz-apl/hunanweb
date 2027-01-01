@@ -4,8 +4,7 @@ import { useI18n } from '../../lib/i18n';
 import { resolveAboutConfig } from '../../lib/pageConfigs';
 
 export function WhoWeAreView({ config }: { config?: Record<string, unknown> | null }) {
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
   const cfg = resolveAboutConfig(config);
   const paragraphs = zh ? cfg.paragraphsZh : cfg.paragraphsEn;
 

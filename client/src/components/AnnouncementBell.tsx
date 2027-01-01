@@ -89,8 +89,7 @@ interface AnnouncementBellProps {
 }
 
 export function AnnouncementBell({ announcements }: AnnouncementBellProps) {
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
   const [open, setOpen] = useState(false);
   const [seenIds, setSeenIds] = useState<Set<number>>(() => readIdSet(SEEN_KEY));
   const [polls, setPolls] = useState<PollItem[]>([]);
@@ -350,8 +349,7 @@ interface AnnouncementTopBannerProps {
 }
 
 export function AnnouncementTopBanner({ announcements }: AnnouncementTopBannerProps) {
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
   const [dismissedIds, setDismissedIds] = useState<Set<number>>(() => readIdSet(DISMISSED_BANNER_KEY));
 
   const pinned = useMemo(
@@ -454,8 +452,7 @@ interface HeaderRsvpBadgeProps {
 }
 
 export function HeaderRsvpBadge({ announcements }: HeaderRsvpBadgeProps) {
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 

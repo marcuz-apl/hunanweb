@@ -77,8 +77,7 @@ interface PollWidgetProps {
 }
 
 export function PollWidget({ pollId, ballotToken = '', initialPickId = null, embedded = false }: PollWidgetProps) {
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
 
   const [poll, setPoll] = useState<PollItem | null>(null);
   const [loading, setLoading] = useState(true);

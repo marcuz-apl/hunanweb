@@ -12,8 +12,7 @@ export function ContactSection({
   locationQuery?: string;
   locationLabelZh?: string;
 }) {
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh, lang } = useI18n();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

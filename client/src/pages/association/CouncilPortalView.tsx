@@ -83,8 +83,7 @@ function fileIcon(ext?: string) {
 }
 
 export function CouncilPortalView({ access, onAccessChanged }: CouncilPortalViewProps) {
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
   const [email, setEmail] = useState('');
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState('');

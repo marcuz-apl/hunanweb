@@ -8,8 +8,7 @@ import { VenueMapLink } from '../components/VenueMapLink';
 export function CheckInPage() {
   const { id } = useParams();
   const eventId = Number(id);
-  const { lang } = useI18n();
-  const zh = lang === 'zh';
+  const { isZh: zh } = useI18n();
 
   const [event, setEvent] = useState<Announcement | null>(null);
   const [loading, setLoading] = useState(true);
