@@ -213,7 +213,7 @@ npm start
 ```bash
 # Build & push from WSL for Synology NAS (avoids BuildKit attestation manifest issues)
 docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
-  -t <your-registry>/hunanweb:v0.9.2 -t <your-registry>/hunanweb:latest --push .
+  -t <your-registry>/hunanweb:v0.9.3 -t <your-registry>/hunanweb:latest --push .
 
 # Deploy or upgrade on Synology NAS via SSH
 docker-compose pull && docker-compose up -d

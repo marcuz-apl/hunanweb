@@ -63,12 +63,25 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
         ├─► v0.8.6 (Feat: Member Self-Service 2-of-5 Update My Info, Admin 1-Click Update Links & `/page/councildir` · `/page/internalarchive` · `/page/partners` Slugs)
         ├─► v0.8.7–v0.9.0 (Feat: Port `6010`, Digital Member Card QR, Event Door Check-In QR + Live Monitor, Guests Directory, Auto Tier `1`/`2`, Rolling Backups & `eventmgr` RBAC)
         ├─► v0.9.1 (Feat: Multi-Tenant Branding De-Hardcoding, Brand Asset Pickers, Runtime `./public` Mount & `portal_*` Asset Standardization)
-        └─► v0.9.2 (Feat: Dynamic `site_location` Map, 4-Language `zh`/`fr`/`es`/`de` Public i18n & 1-Click Auto-Translate in Site Settings)
+        ├─► v0.9.2 (Feat: Dynamic `site_location` Map, 4-Language `zh`/`fr`/`es`/`de` Public i18n & 1-Click Auto-Translate in Site Settings)
+        └─► v0.9.3 (Feat: Zero-Hardcoding Preset Isolation, Dynamic Page Config Editors, Site-Settings Email Sync & Internal Archive `./media/docs/drive/` Picker)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.9.3] — 2027-01-01
+**Polish & Configurability Milestone: Zero-Hardcoding Cleanup, Dynamic Association Page Editors & Internal Archive File/Folder Picker**
+- **Type**: `feat` / `refactor` / `style` / `fix`
+- **Scope**: `server/src/seedPresets.ts`, `server/src/db.ts`, `server/src/seed.ts`, `server/src/routes/public.ts`, `server/src/routes/polls.ts`, `client/src/lib/orgPresets.ts`, `client/src/lib/emails.ts`, `client/src/lib/pageConfigs.ts`, `client/src/lib/maps.ts`, `client/src/admin/InteractivePageConfigEditor.tsx`, `client/src/admin/CouncilDocPickerModal.tsx`, `client/src/admin/PostEditorPage.tsx`, `client/src/admin/AdminDocsPage.tsx`, `client/src/admin/interactivePages.ts`, `client/src/pages/StaticPage.tsx`, `client/src/pages/association/WhoWeAreView.tsx`, `client/src/pages/association/SupportUsView.tsx`, `client/src/pages/association/PartnersView.tsx`, `client/src/pages/association/CouncilPortalView.tsx`, `VERSION`, `README.md`, `CHANGELOG.md`, `docs/RELEASE_NOTES.md`, `docs/ADMIN_GUIDE.md`
+- **Key Deliverables**:
+  - **Zero-Match Hardcoding Cleanup:** Moved all remaining legacy hooks and jurisdiction filing guides into neutral `server/src/seedPresets.ts` and `client/src/lib/orgPresets.ts` modules, achieving `0` hardcoded org/location matches across all non-preset application files.
+  - **Who We Are — Dynamic Acronym & Visibility Toggle:** Added **+ Add Letter / Value**, per-row delete, live dynamic acronym heading (`H-U-N-A-N` / `H-U-B-E-I` / etc.), and a **Show on public page** checkbox (`showValues`).
+  - **Join Us — Dynamic Membership Fee Tiers:** Added **+ Add Option** and per-row delete icons to **Membership Fee Tiers**, matching **Registration Form & Payment Options**.
+  - **Support Us & Partners — Site Settings Email Sync + Override:** Defaulted Support Us (`etransferEmail` / `inquiryEmail`) and Partners (`ctaEmail`) to live **Site Settings → Official Email Allocation** values, unlocked only when the opt-in **Override emails from Site Settings** checkbox is checked.
+  - **Internal Archive Visual Card Editor & `./media/docs/drive/` Picker:** Added full visual editing + **Show on public page** toggles for every Internal Archive card (**Header**, **Roster**, **Registration Docs**, **Annual Returns**, **Filing Guides**), removed legacy `/page/council` redirect, added `CouncilDocPickerModal` click-to-browse picker, and replaced Annual Returns path boxes with an `80px` **File / Folder** slider + full-width `./media/docs/drive/` path box.
+  - **Editor Layout & Council Drive Backfill:** Aligned the right **Publishing** sidecar flush with the **Delete** button in `PostEditorPage.tsx`, aligned Annual Returns row 1/row 2 columns, and backfilled `council_drive_url` & `council_drive_account` for existing WCHA databases.
 
 ### [v0.9.2] — 2026-12-31
 **Feature Milestone: Dynamic Location Map, 4-Language Public i18n (`zh` / `fr` / `es` / `de`) & 1-Click Auto-Translate**
