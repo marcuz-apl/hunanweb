@@ -24,6 +24,8 @@ export const DEFAULT_BRAND_SETTINGS = {
     '本门户是一个自主托管的双语社区网站与数字档案平台，完整保存社区故事、活动照片、视频、讲座与治理文档。',
   file_prefix: 'portal',
   site_domain: '',
+  site_location: 'Canada',
+  site_location_zh: '加拿大',
   contact_email: 'info@example.org',
   finance_email: 'finance@example.org',
 } as const;
@@ -47,6 +49,8 @@ export interface BrandConfig {
   portalAboutZh: string;
   filePrefix: string;
   siteDomain: string;
+  siteLocation: string;
+  siteLocationZh: string;
   contactEmail: string;
   financeEmail: string;
 }
@@ -105,6 +109,8 @@ export function getBrandConfig(db?: DatabaseSync): BrandConfig {
     portalAboutZh: pick('portal_about_zh'),
     filePrefix: sanitizeFilePrefix(pick('file_prefix', 'FILE_PREFIX'), DEFAULT_BRAND_SETTINGS.file_prefix),
     siteDomain: pick('site_domain', 'SITE_DOMAIN'),
+    siteLocation: pick('site_location'),
+    siteLocationZh: pick('site_location_zh'),
     contactEmail: pick('contact_email', 'MAIL_TO'),
     financeEmail: pick('finance_email', 'FINANCE_EMAIL'),
   };

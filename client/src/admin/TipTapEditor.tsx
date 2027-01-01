@@ -97,7 +97,7 @@ export function TipTapEditor({ value, onChange }: TipTapEditorProps) {
       Image.configure({ inline: false }),
       VideoNode,
       LinkExt.configure({ openOnClick: false }),
-      Placeholder.configure({ placeholder: 'Write your story here (English or 中文)...' }),
+      Placeholder.configure({ placeholder: 'Write your story here (Primary or Secondary Language)...' }),
       Table.configure({ resizable: false }),
       TableRow,
       TableHeader,
@@ -600,7 +600,7 @@ export function TipTapEditor({ value, onChange }: TipTapEditorProps) {
               onChange={(e) => handleMarkdownChange(e.target.value)}
               onKeyDown={handleMarkdownKeyDown}
               rows={20}
-              placeholder="# Write in Markdown (English or 中文)..."
+              placeholder="# Write in Markdown (Primary or Secondary Language)..."
               className="min-h-[420px] w-full flex-1 resize-y bg-[#FAF8F5]/40 p-4 font-mono text-sm leading-relaxed text-[#181715] focus:bg-white focus:outline-none"
             />
           </div>

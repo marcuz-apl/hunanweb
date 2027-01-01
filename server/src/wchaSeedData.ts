@@ -25,6 +25,8 @@ export const WCHA_SITE_SETTINGS: Record<string, string> = {
     '本门户是一个自主托管的双语社区网站与数字档案平台，完整保存自 2017 年以来加西湖南同乡会的社区故事、活动照片、高清视频、培训讲座与理事会治理文档。',
   file_prefix: 'hunanweb',
   site_domain: 'hunan.ca',
+  site_location: 'Calgary, AB, Canada',
+  site_location_zh: '加拿大 · 卡尔加里',
   contact_email: 'info@hunan.ca',
   finance_email: 'finance@hunan.ca',
   council_drive_account: 'HunanAsso@gmail.com',

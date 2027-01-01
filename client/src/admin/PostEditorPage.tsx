@@ -258,7 +258,7 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Title (English or 中文)..."
+            placeholder="Title (Primary or Secondary Language)..."
             className="w-full rounded-2xl border border-[#DDD7CE] bg-white px-5 py-3.5 font-editorial text-2xl font-semibold text-[#181715] placeholder:text-[#A39C92] focus:border-[#C42026] focus:outline-none"
           />
 

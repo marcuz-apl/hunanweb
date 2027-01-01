@@ -37,6 +37,8 @@ const ALLOWED_SETTING_KEYS = new Set([
   'portal_about_zh',
   'file_prefix',
   'site_domain',
+  'site_location',
+  'site_location_zh',
   'contact_email',
   'finance_email',
   'auto_backup_frequency',

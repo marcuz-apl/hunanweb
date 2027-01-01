@@ -3,7 +3,15 @@ import { CheckCircle2, Mail, MapPin, Send } from 'lucide-react';
 import { api } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 
-export function ContactSection({ contactEmail = 'info@example.org' }: { contactEmail?: string }) {
+export function ContactSection({
+  contactEmail = 'info@example.org',
+  locationQuery = 'Canada',
+  locationLabelZh = '加拿大',
+}: {
+  contactEmail?: string;
+  locationQuery?: string;
+  locationLabelZh?: string;
+}) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
 
@@ -183,7 +191,7 @@ export function ContactSection({ contactEmail = 'info@example.org' }: { contactE
           <div className="relative min-h-[280px] flex-1 bg-[#EFEBE4]">
             <iframe
               title="Location Map"
-              src="https://maps.google.com/maps?q=Calgary,%20AB,%20Canada&t=&z=11&ie=UTF8&iwloc=&output=embed"
+              src={`https://maps.google.com/maps?q=${encodeURIComponent(locationQuery)}&t=&z=11&ie=UTF8&iwloc=&output=embed`}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
               className="absolute inset-0 h-full w-full border-0"
@@ -197,7 +205,7 @@ export function ContactSection({ contactEmail = 'info@example.org' }: { contactE
                 {zh ? '所在地' : 'Location'}
               </div>
               <div className="mt-1 text-sm font-medium text-[#181715]">
-                {zh ? '加拿大 · 卡尔加里' : 'Calgary, Alberta'}
+                {zh ? locationLabelZh : locationQuery}
               </div>
             </div>
 

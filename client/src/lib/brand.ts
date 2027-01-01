@@ -15,6 +15,8 @@ export interface ClientBrand {
   portalAboutZh: string;
   filePrefix: string;
   siteDomain: string;
+  siteLocation: string;
+  siteLocationZh: string;
   contactEmail: string;
   financeEmail: string;
 }
@@ -38,6 +40,8 @@ export const DEFAULT_CLIENT_BRAND: ClientBrand = {
     '本门户是一个自主托管的双语社区网站与数字档案平台，完整保存社区故事、活动照片、视频、讲座与治理文档。',
   filePrefix: 'portal',
   siteDomain: '',
+  siteLocation: 'Canada',
+  siteLocationZh: '加拿大',
   contactEmail: 'info@example.org',
   financeEmail: 'finance@example.org',
 };
@@ -64,6 +68,8 @@ export function getClientBrand(settings?: Record<string, string> | null): Client
     portalAboutZh: pick('portal_about_zh', DEFAULT_CLIENT_BRAND.portalAboutZh),
     filePrefix: pick('file_prefix', DEFAULT_CLIENT_BRAND.filePrefix),
     siteDomain: pick('site_domain', DEFAULT_CLIENT_BRAND.siteDomain),
+    siteLocation: pick('site_location', DEFAULT_CLIENT_BRAND.siteLocation),
+    siteLocationZh: pick('site_location_zh', DEFAULT_CLIENT_BRAND.siteLocationZh),
     contactEmail: pick('contact_email', DEFAULT_CLIENT_BRAND.contactEmail),
     financeEmail: pick('finance_email', DEFAULT_CLIENT_BRAND.financeEmail),
   };

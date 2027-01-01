@@ -44,7 +44,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
               <input type="text" value={cfg.headingEn} onChange={(e) => set({ headingEn: e.target.value })} className={inputCls} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Heading (中文)</label>
+              <label className="block text-xs font-medium text-[#4A4640]">Heading (Secondary Language)</label>
               <input type="text" value={cfg.headingZh} onChange={(e) => set({ headingZh: e.target.value })} className={inputCls} />
             </div>
             <div className="flex flex-col">
@@ -64,7 +64,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
               />
             </div>
             <div className="flex flex-col">
-              <label className="block text-xs font-medium text-[#4A4640]">Story Paragraphs (中文，空行分段)</label>
+              <label className="block text-xs font-medium text-[#4A4640]">Story Paragraphs (Secondary Language, blank line between paragraphs)</label>
               <textarea
                 rows={5}
                 value={cfg.paragraphsZh.join('\n\n')}
@@ -118,7 +118,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
                     next[idx] = { ...v, wordZh: e.target.value };
                     set({ values: next });
                   }}
-                  placeholder="中文词"
+                  placeholder="Secondary term"
                   className="sm:col-span-2 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
                 />
                 <input
@@ -140,7 +140,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
                     next[idx] = { ...v, descZh: e.target.value };
                     set({ values: next });
                   }}
-                  placeholder="中文说明"
+                  placeholder="Secondary description"
                   className="sm:col-span-3 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
                 />
               </div>
@@ -157,7 +157,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
               <textarea rows={3} value={cfg.missionEn} onChange={(e) => set({ missionEn: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
             <div className="flex flex-col">
-              <label className="block text-xs font-medium text-[#4A4640]">我们的使命 (中文)</label>
+              <label className="block text-xs font-medium text-[#4A4640]">Mission Statement (Secondary Language)</label>
               <textarea rows={3} value={cfg.missionZh} onChange={(e) => set({ missionZh: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
           </div>
@@ -240,7 +240,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
               <input type="text" value={cfg.heroTitleEn} onChange={(e) => set({ heroTitleEn: e.target.value })} className={inputCls} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Hero Title (中文)</label>
+              <label className="block text-xs font-medium text-[#4A4640]">Hero Title (Secondary Language)</label>
               <input type="text" value={cfg.heroTitleZh} onChange={(e) => set({ heroTitleZh: e.target.value })} className={inputCls} />
             </div>
             <div className="flex flex-col">
@@ -248,7 +248,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
               <textarea rows={2} value={cfg.heroSubtitleEn} onChange={(e) => set({ heroSubtitleEn: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
             <div className="flex flex-col">
-              <label className="block text-xs font-medium text-[#4A4640]">Hero Subtitle (中文)</label>
+              <label className="block text-xs font-medium text-[#4A4640]">Hero Subtitle (Secondary Language)</label>
               <textarea rows={2} value={cfg.heroSubtitleZh} onChange={(e) => set({ heroSubtitleZh: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
           </div>
@@ -278,7 +278,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
                     next[idx] = { ...tier, labelZh: e.target.value };
                     set({ tiers: next });
                   }}
-                  placeholder="名称 (中文)"
+                  placeholder="Label (Secondary Language)"
                   className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
                 />
                 <input
@@ -343,7 +343,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
               <input type="text" value={cfg.formSubtitleEn} onChange={(e) => set({ formSubtitleEn: e.target.value })} className={inputCls} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Form Subtitle (中文)</label>
+              <label className="block text-xs font-medium text-[#4A4640]">Form Subtitle (Secondary Language)</label>
               <input type="text" value={cfg.formSubtitleZh} onChange={(e) => set({ formSubtitleZh: e.target.value })} className={inputCls} />
             </div>
           </div>
@@ -369,7 +369,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
                     next[idx] = { ...opt, zh: e.target.value };
                     set({ paymentOptions: next });
                   }}
-                  placeholder="中文标签"
+                  placeholder="Secondary label"
                   className="flex-1 min-w-[200px] rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs"
                 />
                 {cfg.paymentOptions.length > 1 && (
@@ -413,7 +413,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
               <textarea rows={2} value={cfg.introEn} onChange={(e) => set({ introEn: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
             <div className="flex flex-col">
-              <label className="block text-xs font-medium text-[#4A4640]">Intro (中文)</label>
+              <label className="block text-xs font-medium text-[#4A4640]">Intro (Secondary Language)</label>
               <textarea rows={2} value={cfg.introZh} onChange={(e) => set({ introZh: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
             <div>
@@ -579,7 +579,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
               <textarea rows={2} value={cfg.introEn} onChange={(e) => set({ introEn: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
             <div className="flex flex-col">
-              <label className="block text-xs font-medium text-[#4A4640]">Intro (中文)</label>
+              <label className="block text-xs font-medium text-[#4A4640]">Intro (Secondary Language)</label>
               <textarea rows={2} value={cfg.introZh} onChange={(e) => set({ introZh: e.target.value })} className={`${inputCls} flex-1`} />
             </div>
             <div>
@@ -587,7 +587,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
               <input type="text" value={cfg.ctaHeadingEn} onChange={(e) => set({ ctaHeadingEn: e.target.value })} className={inputCls} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#4A4640]">CTA Heading (中文)</label>
+              <label className="block text-xs font-medium text-[#4A4640]">CTA Heading (Secondary Language)</label>
               <input type="text" value={cfg.ctaHeadingZh} onChange={(e) => set({ ctaHeadingZh: e.target.value })} className={inputCls} />
             </div>
             <div>
@@ -690,7 +690,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
                       next[idx] = { ...partner, nameZh: e.target.value };
                       set({ partners: next });
                     }}
-                    placeholder="伙伴名称 (中文)"
+                    placeholder="Partner Name (Secondary Language)"
                     className="rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs font-medium"
                   />
                   <input
@@ -712,7 +712,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
                       next[idx] = { ...partner, taglineZh: e.target.value };
                       set({ partners: next });
                     }}
-                    placeholder="副标题 (中文)"
+                    placeholder="Tagline (Secondary Language)"
                     className="rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs"
                   />
                   <textarea
@@ -734,7 +734,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
                       next[idx] = { ...partner, descriptionZh: e.target.value };
                       set({ partners: next });
                     }}
-                    placeholder="简介 (中文)"
+                    placeholder="Description (Secondary Language)"
                     className="h-full w-full rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs"
                   />
                   <input
@@ -756,7 +756,7 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
                       next[idx] = { ...partner, collaborationZh: e.target.value };
                       set({ partners: next });
                     }}
-                    placeholder="合作项目说明 (中文，可选)"
+                    placeholder="Collaboration Note (Secondary Language, optional)"
                     className="rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs"
                   />
                   <input

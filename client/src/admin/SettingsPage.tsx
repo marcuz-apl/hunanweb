@@ -164,6 +164,29 @@ export function SettingsPage() {
             </div>
           </div>
 
+          <div className="grid gap-5 md:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">Location / Map Query (Primary)</label>
+              <input
+                type="text"
+                value={settings.site_location || ''}
+                onChange={(e) => updateField('site_location', e.target.value)}
+                placeholder="City, Province/State, Country"
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4A4640]">Location Label (Secondary Language)</label>
+              <input
+                type="text"
+                value={settings.site_location_zh || ''}
+                onChange={(e) => updateField('site_location_zh', e.target.value)}
+                placeholder="Secondary language location label"
+                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Headline</label>
             <input

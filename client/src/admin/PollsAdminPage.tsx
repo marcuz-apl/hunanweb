@@ -916,7 +916,7 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4640]">Question (中文)</label>
+                  <label className="block text-xs font-medium text-[#4A4640]">Question (Secondary Language)</label>
                   <input
                     type="text"
                     value={form.title_zh}
@@ -939,7 +939,7 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4640]">Description / Context (中文)</label>
+                  <label className="block text-xs font-medium text-[#4A4640]">Description / Context (Secondary Language)</label>
                   <textarea
                     rows={2}
                     value={form.description_zh}
@@ -989,7 +989,7 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
                           next[idx] = { ...next[idx], label_zh: e.target.value };
                           setForm({ ...form, options: next });
                         }}
-                        placeholder={`选项 ${idx + 1} (中文)`}
+                        placeholder={`Option ${idx + 1} (Secondary Language)`}
                         className="flex-1 min-w-0 rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-sm focus:border-[#C42026] focus:outline-none"
                       />
                       {form.options.length > 2 && (

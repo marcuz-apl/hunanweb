@@ -60,7 +60,7 @@ const EN = {
     allStories: 'All stories',
     communityEvents: 'Community Events',
     browseEvents: 'Browse Events →',
-    eventsDesc: 'Spring Festival galas, summer lamb BBQs, ice lantern festivals, and cultural gatherings across Calgary.',
+    eventsDesc: 'Cultural galas, summer BBQs, holiday festivals, and community gatherings.',
     trainingWebinars: 'Training & Webinars',
     browseTraining: 'Browse Training →',
     trainingDesc: 'Youth Python workshops, annual tax and financial planning seminars, and community learning sessions.',

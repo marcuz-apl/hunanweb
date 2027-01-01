@@ -542,6 +542,12 @@ function ensureDefaultBannerLogoPath(db: DatabaseSync): void {
     db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('join_banner_path', ?)").run(
       WCHA_SITE_SETTINGS.join_banner_path
     );
+    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('site_location', ?)").run(
+      WCHA_SITE_SETTINGS.site_location
+    );
+    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('site_location_zh', ?)").run(
+      WCHA_SITE_SETTINGS.site_location_zh
+    );
     db.prepare(
       "UPDATE posts SET page_config_json = replace(page_config_json, ?, ?) WHERE type = 'page' AND slug = 'members' AND page_config_json LIKE ?"
     ).run(legacyJoin, WCHA_SITE_SETTINGS.join_banner_path, `%${legacyJoin}%`);
@@ -557,6 +563,12 @@ function ensureDefaultBannerLogoPath(db: DatabaseSync): void {
     );
     db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('join_banner_path', ?)").run(
       WCHA_SITE_SETTINGS.join_banner_path
+    );
+    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('site_location', ?)").run(
+      WCHA_SITE_SETTINGS.site_location
+    );
+    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('site_location_zh', ?)").run(
+      WCHA_SITE_SETTINGS.site_location_zh
     );
     db.prepare(
       "UPDATE posts SET page_config_json = replace(page_config_json, ?, ?) WHERE type = 'page' AND slug = 'members' AND page_config_json LIKE ?"

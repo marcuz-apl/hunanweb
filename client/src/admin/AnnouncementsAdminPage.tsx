@@ -891,7 +891,7 @@ export function AnnouncementsAdminPage({
                       type="text"
                       value={inlineCatForm.label_zh}
                       onChange={(e) => setInlineCatForm({ ...inlineCatForm, label_zh: e.target.value })}
-                      placeholder="中文名称 (例如：文体活动)"
+                      placeholder="Secondary language category name"
                       className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs focus:border-[#C42026] focus:outline-none"
                     />
                     <select
@@ -942,7 +942,7 @@ export function AnnouncementsAdminPage({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4640]">Title (中文)</label>
+                  <label className="block text-xs font-medium text-[#4A4640]">Title (Secondary Language)</label>
                   <input
                     type="text"
                     value={form.title_zh}
@@ -965,7 +965,7 @@ export function AnnouncementsAdminPage({
                   />
                 </div>
                 <div className="flex flex-col">
-                  <label className="block text-xs font-medium text-[#4A4640]">Message / Details (中文)</label>
+                  <label className="block text-xs font-medium text-[#4A4640]">Message / Details (Secondary Language)</label>
                   <textarea
                     rows={3}
                     value={form.body_zh}
@@ -1002,7 +1002,7 @@ export function AnnouncementsAdminPage({
                         type="text"
                         value={form.venue_address}
                         onChange={(e) => setForm({ ...form, venue_address: e.target.value })}
-                        placeholder="e.g., 8900 48 Ave NW, Calgary, AB or 51.0972, -114.2185"
+                        placeholder="e.g., 123 Main St, City, Province or 51.0972, -114.2185"
                         className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-white px-3 py-2 text-sm focus:border-[#C42026] focus:outline-none"
                       />
                     </div>
@@ -1051,7 +1051,7 @@ export function AnnouncementsAdminPage({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4640]">Link Label (中文, Optional)</label>
+                  <label className="block text-xs font-medium text-[#4A4640]">Link Label (Secondary Language, Optional)</label>
                   <input
                     type="text"
                     value={form.link_label_zh}
@@ -1205,7 +1205,7 @@ export function AnnouncementsAdminPage({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#4A4640]">Name (中文)</label>
+                  <label className="block text-[11px] font-medium text-[#4A4640]">Name (Secondary Language)</label>
                   <input
                     type="text"
                     value={newCatForm.label_zh}

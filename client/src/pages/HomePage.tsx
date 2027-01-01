@@ -16,8 +16,8 @@ interface HomePageProps {
 const HERO_SLIDES = [
   {
     src: '/media/images/2018/06/celebrate_the_beginning_of_summer_2018_photo_13.jpg',
-    captionEn: 'Summer Gathering in Calgary',
-    captionZh: '卡尔加里夏日乡亲联谊',
+    captionEn: 'Summer Community Gathering',
+    captionZh: '夏日乡亲联谊',
     position: 'object-center',
   },
   {
@@ -28,8 +28,8 @@ const HERO_SLIDES = [
   },
   {
     src: '/media/images/2023/07/summer_summons_photo_3.jpg',
-    captionEn: 'Summer BBQ & Community Gathering · Calgary',
-    captionZh: '夏日烧烤聚会 · 卡尔加里',
+    captionEn: 'Summer BBQ & Community Gathering',
+    captionZh: '夏日烧烤聚会',
     position: 'object-center',
   },
   {
@@ -401,8 +401,12 @@ export function HomePage({ site }: HomePageProps) {
         </section>
       )}
 
-      {/* Contact Us (Form + Calgary Map) */}
-      <ContactSection contactEmail={getSiteEmails(site?.settings).contactEmail} />
+      {/* Contact Us (Form + Location Map) */}
+      <ContactSection
+        contactEmail={getSiteEmails(site?.settings).contactEmail}
+        locationQuery={brand.siteLocation}
+        locationLabelZh={brand.siteLocationZh}
+      />
 
       <VideoModal video={activeVideo} onClose={() => setActiveVideo(null)} />
     </div>
