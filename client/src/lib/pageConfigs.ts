@@ -11,6 +11,7 @@ export interface AboutPageConfig {
   headingZh: string;
   paragraphsEn: string[];
   paragraphsZh: string[];
+  showValues?: boolean;
   values: AboutValueItem[];
   missionEn: string;
   missionZh: string;
@@ -120,6 +121,7 @@ export const DEFAULT_ABOUT_CONFIG: AboutPageConfig = {
     '本会是一个致力于服务本地家庭与社区成员的公益组织，通过社区故事、文化交流、学习讲座与共同传统，将不同背景的朋友紧密联结在一起。',
     '我们积极推动文化交流与社区互助，努力为本地社区带来积极影响，成为每一位成员温暖的大家庭。',
   ],
+  showValues: true,
   values: [
     { letter: 'H', wordEn: 'Hope', wordZh: '希望', descEn: 'Inspiring optimism for every generation.', descZh: '面向未来的热忱与希望' },
     { letter: 'U', wordEn: 'Unity', wordZh: '团结', descEn: 'Standing together as one community family.', descZh: '同心协力，守望相助' },
@@ -204,6 +206,7 @@ export function resolveAboutConfig(raw?: Record<string, unknown> | null): AboutP
     ...r,
     paragraphsEn: Array.isArray(r.paragraphsEn) && r.paragraphsEn.length > 0 ? r.paragraphsEn : DEFAULT_ABOUT_CONFIG.paragraphsEn,
     paragraphsZh: Array.isArray(r.paragraphsZh) && r.paragraphsZh.length > 0 ? r.paragraphsZh : DEFAULT_ABOUT_CONFIG.paragraphsZh,
+    showValues: r.showValues !== undefined ? Boolean(r.showValues) : true,
     values: Array.isArray(r.values) ? r.values : DEFAULT_ABOUT_CONFIG.values,
     patrons: Array.isArray(r.patrons) ? r.patrons : DEFAULT_ABOUT_CONFIG.patrons,
   };

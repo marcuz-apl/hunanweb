@@ -22,7 +22,7 @@ export function WhoWeAreView({ config }: { config?: Record<string, unknown> | nu
         </div>
 
         {/* Signature Acronym Values Strip */}
-        {cfg.values.length > 0 && (() => {
+        {cfg.showValues !== false && cfg.values.length > 0 && (() => {
           const acronym = cfg.values.map((v) => v.letter.trim()).filter(Boolean).join('');
           const gridCols =
             cfg.values.length <= 3

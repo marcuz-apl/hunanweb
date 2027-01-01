@@ -95,20 +95,38 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
                 Add or remove letters to match your organization&apos;s acronym or core principles.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                set({
-                  values: [...cfg.values, { letter: '', wordEn: '', wordZh: '', descEn: '', descZh: '' }],
-                })
-              }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Letter / Value
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex items-center gap-2 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#181715] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={cfg.showValues !== false}
+                  onChange={(e) => set({ showValues: e.target.checked })}
+                  className="h-3.5 w-3.5 accent-[#C42026] cursor-pointer"
+                />
+                <span>Show on public page</span>
+              </label>
+              {cfg.showValues !== false && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    set({
+                      values: [...cfg.values, { letter: '', wordEn: '', wordZh: '', descEn: '', descZh: '' }],
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Letter / Value
+                </button>
+              )}
+            </div>
           </div>
-          {cfg.values.length === 0 ? (
+          {cfg.showValues === false ? (
+            <p className="rounded-xl border border-dashed border-[#DDD7CE] bg-[#FAF8F5]/60 px-4 py-4 text-xs text-[#7B746B]">
+              Core Values section is currently hidden on the public <strong>Who We Are</strong> page. Check{' '}
+              <strong>Show on public page</strong> above to enable it.
+            </p>
+          ) : cfg.values.length === 0 ? (
             <p className="rounded-xl border border-dashed border-[#DDD7CE] bg-[#FAF8F5]/60 px-4 py-5 text-center text-xs text-[#7B746B]">
               No core value cards configured. Click <strong>Add Letter / Value</strong> above to add one.
             </p>
