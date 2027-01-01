@@ -62,12 +62,23 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
         ├─► v0.8.0–v0.8.5 (Feat: Permanent 1/3 PNG QR Panel, Combined `EN / 中文` Poll Display, Linked Title Sync & Registered Member Personal Ballots)
         ├─► v0.8.6 (Feat: Member Self-Service 2-of-5 Update My Info, Admin 1-Click Update Links & `/page/councildir` · `/page/internalarchive` · `/page/partners` Slugs)
         ├─► v0.8.7–v0.9.0 (Feat: Port `6010`, Digital Member Card QR, Event Door Check-In QR + Live Monitor, Guests Directory, Auto Tier `1`/`2`, Rolling Backups & `eventmgr` RBAC)
-        └─► v0.9.1 (Feat: Multi-Tenant Branding De-Hardcoding, Brand Asset Pickers, Runtime `./public` Mount & `portal_*` Asset Standardization)
+        ├─► v0.9.1 (Feat: Multi-Tenant Branding De-Hardcoding, Brand Asset Pickers, Runtime `./public` Mount & `portal_*` Asset Standardization)
+        └─► v0.9.2 (Feat: Dynamic `site_location` Map, 4-Language `zh`/`fr`/`es`/`de` Public i18n & 1-Click Auto-Translate in Site Settings)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.9.2] — 2026-12-31
+**Feature Milestone: Dynamic Location Map, 4-Language Public i18n (`zh` / `fr` / `es` / `de`) & 1-Click Auto-Translate**
+- **Type**: `feat` / `fix` / `docs`
+- **Scope**: `server/src/brand.ts`, `server/src/db.ts`, `server/src/wchaSeedData.ts`, `server/src/routes/adminSettings.ts`, `client/src/App.tsx`, `client/src/lib/api.ts`, `client/src/lib/brand.ts`, `client/src/lib/i18n.tsx`, `client/src/lib/i18nLocales.ts`, `client/src/components/Header.tsx`, `client/src/components/Footer.tsx`, `client/src/components/ContactSection.tsx`, `client/src/admin/SettingsPage.tsx`, `client/src/admin/*.tsx`, `client/src/pages/*.tsx`, `VERSION`, `README.md`, `CHANGELOG.md`, `docs/RELEASE_NOTES.md`, `docs/ADMIN_GUIDE.md`
+- **Key Deliverables**:
+  - **Dynamic Location & Map (`site_location`, `site_location_zh`):** Parameterized the Contact Us Google Map query and location badge via Site Settings, replacing remaining `Calgary` strings across UI chrome and Admin placeholders.
+  - **4-Option Secondary Language (`zh` / `fr` / `es` / `de`):** Added `secondary_lang` selector in **Site Settings**, full `FR_DICT` / `ES_DICT` / `DE_DICT` translations in `i18nLocales.ts`, dynamic Header language toggler (`EN` ↔ `中文` / `FR` / `ES` / `DE`), and `isZh` guarding across public components so Chinese UI chrome never leaks into French/Spanish/German portals.
+  - **1-Click Auto-Translate (`POST /api/admin/translate`):** Added an Admin-only translation helper in **Site Settings** to translate primary English brand fields into the selected secondary language as an editable draft before saving.
+  - **Generalized Admin Labels:** Replaced remaining hardcoded `(中文)` field labels in Admin editors with `(Secondary Language)`.
 
 ### [v0.9.1] — 2026-12-31
 **Architecture & Multi-Community Portability: De-Hardcoded Branding, Brand Asset Pickers, Runtime `./public` Mount & `portal_*` Defaults**

@@ -142,7 +142,8 @@ Copy-Item .env.example .env
 | --- | --- | --- |
 | `HOST` | `127.0.0.1` | Bind address (`0.0.0.0` behind reverse proxy if needed) |
 | `PORT` | `6010` | HTTP server port |
-| `DB_PATH` | `./data/hunanweb.db` | Optional custom SQLite database file path |
+| `DB_PATH` | `./data/portal.db` *(or legacy `hunanweb.db`)* | Optional custom SQLite database file path |
+| `DEEPL_API_KEY` | *(optional)* | Optional DeepL key for Site Settings **Auto-Translate** (falls back to free endpoint when unset) |
 | `ADMIN_PASSWORD` | *(initial seed only)* | Initial password for `admin` on fresh DB creation |
 | `SITEMGR_PASSWORD` | *(initial seed only)* | Initial password for `sitemgr` on fresh DB creation |
 | `EDITOR_PASSWORD` | *(initial seed only)* | Initial password for `editor` on fresh DB creation |
@@ -206,13 +207,13 @@ npm start
 ### Docker Deployment (`Dockerfile`, `docker-compose.yml` & `docker-compose.synology.yml`)
 - Base image: **`node:24-alpine`** (multi-stage build; uses built-in `node:sqlite`, zero native C++ build deps).
 - Health check: polls `http://127.0.0.1:6010/api/public/site` every 30 seconds.
-- Mapped host volumes: `./data:/app/data` (SQLite DB) and `./media:/app/media` (images, videos, Council Portal `docs/drive/`). Loads host `.env` automatically via `env_file`.
+- Mapped host volumes: `./data:/app/data` (SQLite DB), `./media:/app/media` (images, videos, Council Portal `docs/drive/`), and optional `./public:/app/public` (override `portal_logo.png`, `portal_icon.png`, `portal_join_banner.jpg` without rebuilding). Loads host `.env` automatically via `env_file`.
 - **Synology NAS Pull-Only Template:** Use `docker-compose.synology.yml` (copied to the NAS as `docker-compose.yml` alongside `.env`, `data/`, and `media/` — no source code or `Dockerfile` needed on the NAS).
 
 ```bash
 # Build & push from WSL for Synology NAS (avoids BuildKit attestation manifest issues)
 docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
-  -t <your-registry>/hunanweb:v0.8.5 -t <your-registry>/hunanweb:latest --push .
+  -t <your-registry>/hunanweb:v0.9.2 -t <your-registry>/hunanweb:latest --push .
 
 # Deploy or upgrade on Synology NAS via SSH
 docker-compose pull && docker-compose up -d
