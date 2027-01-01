@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
+import { FolderOpen, Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
 import {
   resolveAboutConfig,
   resolveInternalArchiveConfig,
@@ -13,6 +13,7 @@ import {
   type SupportPageConfig,
 } from '../lib/pageConfigs';
 import { MediaPickerModal } from './MediaPickerModal';
+import { CouncilDocPickerModal } from './CouncilDocPickerModal';
 import { CouncilAdminPage } from './CouncilAdminPage';
 
 interface InteractivePageConfigEditorProps {
@@ -29,6 +30,11 @@ const inputCls =
 export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerPath, siteEmails }: InteractivePageConfigEditorProps) {
   const normalized = slug.trim().toLowerCase();
   const [mediaTarget, setMediaTarget] = useState<string | null>(null);
+  const [docPicker, setDocPicker] = useState<{
+    mode: 'file' | 'folder';
+    title: string;
+    onPick: (relPath: string) => void;
+  } | null>(null);
   const [newPatron, setNewPatron] = useState('');
   const [newDonorYear, setNewDonorYear] = useState(String(new Date().getFullYear()));
 
@@ -1039,13 +1045,44 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
               </div>
               <div>
                 <label className="block text-xs font-medium text-[#4A4640]">File Path (inside ./media/docs/drive/)</label>
-                <input
-                  type="text"
-                  value={cfg.rosterRelPath}
-                  onChange={(e) => set({ rosterRelPath: e.target.value })}
-                  placeholder="0_Admin/Team_Roster.xlsx"
-                  className={`${inputCls} font-mono text-xs`}
-                />
+                <div className="mt-1 flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={cfg.rosterRelPath}
+                    onClick={() =>
+                      setDocPicker({
+                        mode: 'file',
+                        title: 'Select Roster File (./media/docs/drive/)',
+                        onPick: (relPath) =>
+                          set({
+                            rosterRelPath: relPath,
+                            rosterButtonLabel: cfg.rosterButtonLabel || relPath.split('/').pop() || '',
+                          }),
+                      })
+                    }
+                    onChange={(e) => set({ rosterRelPath: e.target.value })}
+                    placeholder="Click to browse ./media/docs/drive/"
+                    className="w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 font-mono text-xs text-[#181715] focus:border-[#C42026] focus:bg-white focus:outline-none cursor-pointer"
+                  />
+                  <button
+                    type="button"
+                    title="Browse ./media/docs/drive/"
+                    onClick={() =>
+                      setDocPicker({
+                        mode: 'file',
+                        title: 'Select Roster File (./media/docs/drive/)',
+                        onPick: (relPath) =>
+                          set({
+                            rosterRelPath: relPath,
+                            rosterButtonLabel: cfg.rosterButtonLabel || relPath.split('/').pop() || '',
+                          }),
+                      })
+                    }
+                    className="shrink-0 rounded-xl border border-[#DDD7CE] bg-white p-2 text-[#5E5952] hover:border-[#C42026] hover:text-[#C42026] cursor-pointer"
+                  >
+                    <FolderOpen className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -1131,13 +1168,24 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
                   <input
                     type="text"
                     value={doc.relPath}
+                    onClick={() =>
+                      setDocPicker({
+                        mode: 'file',
+                        title: 'Select Registration Document (./media/docs/drive/)',
+                        onPick: (relPath) => {
+                          const next = [...cfg.registrationDocs];
+                          next[idx] = { ...doc, relPath };
+                          set({ registrationDocs: next });
+                        },
+                      })
+                    }
                     onChange={(e) => {
                       const next = [...cfg.registrationDocs];
                       next[idx] = { ...doc, relPath: e.target.value };
                       set({ registrationDocs: next });
                     }}
-                    placeholder="Relative path in ./media/docs/drive/"
-                    className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs"
+                    placeholder="Click to browse ./media/docs/drive/"
+                    className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs cursor-pointer"
                   />
                   <button
                     type="button"
@@ -1252,24 +1300,46 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
                     <input
                       type="text"
                       value={item.relPath || ''}
+                      onClick={() =>
+                        setDocPicker({
+                          mode: 'file',
+                          title: 'Select Annual Return PDF (./media/docs/drive/)',
+                          onPick: (relPath) => {
+                            const next = [...cfg.annualReturns];
+                            next[idx] = { ...item, relPath };
+                            set({ annualReturns: next });
+                          },
+                        })
+                      }
                       onChange={(e) => {
                         const next = [...cfg.annualReturns];
                         next[idx] = { ...item, relPath: e.target.value || undefined };
                         set({ annualReturns: next });
                       }}
-                      placeholder="PDF relative path (optional)"
-                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs"
+                      placeholder="Click to pick PDF file (optional)"
+                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs cursor-pointer"
                     />
                     <input
                       type="text"
                       value={item.localFolder || ''}
+                      onClick={() =>
+                        setDocPicker({
+                          mode: 'folder',
+                          title: 'Select Annual Return Folder (./media/docs/drive/)',
+                          onPick: (localFolder) => {
+                            const next = [...cfg.annualReturns];
+                            next[idx] = { ...item, localFolder };
+                            set({ annualReturns: next });
+                          },
+                        })
+                      }
                       onChange={(e) => {
                         const next = [...cfg.annualReturns];
                         next[idx] = { ...item, localFolder: e.target.value || undefined };
                         set({ annualReturns: next });
                       }}
-                      placeholder="Local folder path (optional)"
-                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs"
+                      placeholder="Click to pick local folder (optional)"
+                      className="rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 font-mono text-xs cursor-pointer"
                     />
                   </div>
                 </div>
@@ -1398,6 +1468,16 @@ export function InteractivePageConfigEditor({ slug, value, onChange, joinBannerP
             </div>
           )}
         </section>
+        <CouncilDocPickerModal
+          open={Boolean(docPicker)}
+          mode={docPicker?.mode || 'file'}
+          title={docPicker?.title}
+          onClose={() => setDocPicker(null)}
+          onSelect={(relPath) => {
+            docPicker?.onPick(relPath);
+            setDocPicker(null);
+          }}
+        />
       </div>
     );
   }
