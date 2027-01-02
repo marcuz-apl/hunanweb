@@ -12,9 +12,9 @@ export const INTERACTIVE_PAGES: Record<string, InteractivePageMeta> = {
       'Rendered with the custom bilingual Who We Are page (history, mission, and community overview).',
   },
   councildir: {
-    label: 'Council Directory',
+    label: 'Serving Committee',
     description:
-      'Rendered with interactive Council Directory / Council term cards — add, edit, reorder, or delete Council Cards directly below.',
+      'Rendered with interactive Serving Committee term cards — add, edit, reorder, or delete Committee Cards directly below.',
   },
   members: {
     label: 'Join Us',
@@ -34,9 +34,9 @@ export const INTERACTIVE_PAGES: Record<string, InteractivePageMeta> = {
       'Rendered with the custom bilingual Support & E-Transfer guide (uses the Finance Email configured in Site Settings).',
   },
   internalarchive: {
-    label: 'Internal Archive',
+    label: 'Council Portal',
     description:
-      'Rendered with the restricted Internal Archive (Council Portal), inline document previewer, and configurable cards below.',
+      'Rendered with the restricted Council Portal, inline document previewer, and configurable cards below.',
   },
 };
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Globe, Lock, Menu, Search, X } from 'lucide-react';
+import { ChevronDown, Globe, Lock, Menu, Search, UserCheck, X } from 'lucide-react';
 import type { Announcement, SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { getClientBrand } from '../lib/brand';
@@ -54,7 +54,7 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
   const siteNameZh = brand.siteNameZh;
   const logoPath = brand.logoPath;
   const assocPages = site?.pages || [];
-  const isAssocActive = location.pathname.startsWith('/page/');
+  const isAssocActive = location.pathname.startsWith('/page/') || location.pathname === '/member';
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `px-1.5 xl:px-2.5 py-1.5 text-[14px] xl:text-[16px] font-medium rounded-full whitespace-nowrap transition-colors ${
@@ -125,19 +125,46 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
               </button>
               {orgOpen && (
                 <div className="absolute right-0 mt-2 w-56 rounded-xl border border-[#E6E1D9] bg-white py-1.5 shadow-lg shadow-black/5">
-                  {assocPages.map((pg) => {
-                    const isRestricted = pg.slug.toLowerCase() === 'internalarchive';
-                    return (
+                  {(() => {
+                    const hasMembers = assocPages.some((p) => p.slug.toLowerCase() === 'members');
+                    const memberLink = (
                       <Link
-                        key={pg.id}
-                        to={`/page/${encodeURIComponent(pg.slug)}`}
-                        className="flex items-center justify-between gap-2 px-4 py-2 text-sm text-[#2E2B28] hover:bg-[#FAF8F5] hover:text-[#C42026] transition-colors"
+                        key="member-portal"
+                        to="/member"
+                        className={`flex items-center justify-between gap-2 px-4 py-2 text-sm font-medium transition-colors ${
+                          location.pathname === '/member'
+                            ? 'bg-[#FDF2F2] text-[#C42026]'
+                            : 'text-[#0B4F8A] hover:bg-[#EFF6FF] hover:text-[#083B68]'
+                        }`}
                       >
-                        <span>{pageLabel(pg.slug, pg.title)}</span>
-                        {isRestricted && <Lock className="h-3.5 w-3.5 shrink-0 text-[#8A8379]" aria-label="Restricted" />}
+                        <span>{lang === 'zh' ? '会员自助中心' : 'Member Portal'}</span>
+                        <UserCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       </Link>
                     );
-                  })}
+                    return (
+                      <>
+                        {assocPages.map((pg) => {
+                          const slugLower = pg.slug.toLowerCase();
+                          const isRestricted = slugLower === 'internalarchive';
+                          return (
+                            <div key={pg.id}>
+                              <Link
+                                to={`/page/${encodeURIComponent(pg.slug)}`}
+                                className="flex items-center justify-between gap-2 px-4 py-2 text-sm text-[#2E2B28] hover:bg-[#FAF8F5] hover:text-[#C42026] transition-colors"
+                              >
+                                <span>{pageLabel(pg.slug, pg.title)}</span>
+                                {isRestricted && (
+                                  <Lock className="h-3.5 w-3.5 shrink-0 text-[#8A8379]" aria-label="Restricted" />
+                                )}
+                              </Link>
+                              {slugLower === 'members' && memberLink}
+                            </div>
+                          );
+                        })}
+                        {!hasMembers && memberLink}
+                      </>
+                    );
+                  })()}
                 </div>
               )}
             </div>
@@ -201,12 +228,37 @@ export function Header({ site, announcements, onOpenSearch }: HeaderProps) {
               { to: '/category/training', label: t.nav.training },
               { to: '/gallery', label: t.nav.photoVideoGallery },
               { to: '/#contact', label: t.nav.contact, isContact: true },
-              ...assocPages.map((pg) => ({
-                to: `/page/${encodeURIComponent(pg.slug)}`,
-                label: pageLabel(pg.slug, pg.title),
-                isContact: false,
-                isRestricted: pg.slug.toLowerCase() === 'internalarchive',
-              })),
+              ...assocPages.flatMap((pg) => {
+                const slugLower = pg.slug.toLowerCase();
+                const entry = {
+                  to: `/page/${encodeURIComponent(pg.slug)}`,
+                  label: pageLabel(pg.slug, pg.title),
+                  isContact: false,
+                  isRestricted: slugLower === 'internalarchive',
+                };
+                if (slugLower === 'members') {
+                  return [
+                    entry,
+                    {
+                      to: '/member',
+                      label: lang === 'zh' ? '会员自助中心' : 'Member Portal',
+                      isContact: false,
+                      isRestricted: false,
+                    },
+                  ];
+                }
+                return [entry];
+              }),
+              ...(!assocPages.some((p) => p.slug.toLowerCase() === 'members')
+                ? [
+                    {
+                      to: '/member',
+                      label: lang === 'zh' ? '会员自助中心' : 'Member Portal',
+                      isContact: false,
+                      isRestricted: false,
+                    },
+                  ]
+                : []),
             ].map((item) =>
               'isContact' in item && item.isContact ? (
                 <a

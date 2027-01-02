@@ -13,6 +13,8 @@ import { createAdminSettingsRouter } from './routes/adminSettings.js';
 import { createAdminAssociationRouter, createPublicAssociationRouter } from './routes/association.js';
 import { createAdminVisitorsRouter, createPublicVisitorsRouter } from './routes/visitors.js';
 import { createAdminPollsRouter, createPublicPollsRouter } from './routes/polls.js';
+import { createAdminPaymentsRouter, createPublicPaymentsRouter } from './routes/payments.js';
+import { createAdminNewslettersRouter, createPublicMemberPortalRouter } from './routes/memberPortal.js';
 import { createSeoHandlers } from './seo.js';
 
 export interface AppOptions {
@@ -56,6 +58,8 @@ export function createApp({ db, mediaDir, publicDir, clientDistDir, envFilePath,
   app.use('/api/public', createPublicAssociationRouter(db, mediaDir));
   app.use('/api/public', createPublicVisitorsRouter(db));
   app.use('/api/public', createPublicPollsRouter(db));
+  app.use('/api/public', createPublicPaymentsRouter(db));
+  app.use('/api/public', createPublicMemberPortalRouter(db));
   app.use('/api/auth', createAuthRouter(db));
 
   const authGuard = requireAuth(db);
@@ -71,6 +75,8 @@ export function createApp({ db, mediaDir, publicDir, clientDistDir, envFilePath,
   app.use('/api/admin', authGuard, createAdminAssociationRouter(db, mediaDir, envFilePath));
   app.use('/api/admin', authGuard, createAdminVisitorsRouter(db));
   app.use('/api/admin', authGuard, createAdminPollsRouter(db, mediaDir));
+  app.use('/api/admin', authGuard, createAdminPaymentsRouter(db));
+  app.use('/api/admin', authGuard, createAdminNewslettersRouter(db));
 
   // Dynamic SEO endpoints (robots.txt + sitemap.xml)
   const seo = createSeoHandlers(db, clientDistDir);

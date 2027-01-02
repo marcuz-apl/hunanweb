@@ -420,6 +420,25 @@ describe('Express REST API integration', () => {
     // Once enrolled, sitemgr regains full /api/admin/* access
     const allowedStats = await fetch(`${baseUrl}/api/admin/stats`, { headers: { Cookie: smCookie } });
     assert.equal(allowedStats.status, 200);
+    const statsBody = (await allowedStats.json()) as {
+      stats: { publishedPosts: number; membersTotal: number; visitsTotal: number };
+      charts: {
+        visitorLocationsByRegion: Array<{ label: string; count: number }>;
+        visitorLocationsByCountry: Array<{ label: string; count: number }>;
+        visitorTrend: Array<{ date: string; visits: number; pageViews: number }>;
+        memberBreakdown: Array<{ label: string; count: number }>;
+        postsByYear: Array<{ year: string; count: number }>;
+        mediaByKind: Array<{ kind: string; label: string; count: number; bytes: number }>;
+      };
+    };
+    assert.equal(typeof statsBody.stats.membersTotal, 'number');
+    assert.equal(typeof statsBody.stats.visitsTotal, 'number');
+    assert.ok(Array.isArray(statsBody.charts.visitorLocationsByRegion));
+    assert.ok(Array.isArray(statsBody.charts.visitorLocationsByCountry));
+    assert.ok(Array.isArray(statsBody.charts.visitorTrend));
+    assert.equal(statsBody.charts.memberBreakdown.length, 3);
+    assert.ok(Array.isArray(statsBody.charts.postsByYear));
+    assert.equal(statsBody.charts.mediaByKind.length, 3);
 
     // sitemgr cannot disable their own MFA while forced by admin (403)
     const smSelfDisable = await fetch(`${baseUrl}/api/auth/mfa/disable`, {

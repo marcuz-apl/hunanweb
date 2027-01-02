@@ -15,6 +15,7 @@ import { GalleryPage } from './pages/GalleryPage';
 import { RsvpPage } from './pages/RsvpPage';
 import { CheckInPage } from './pages/CheckInPage';
 import { PollPage } from './pages/PollPage';
+import { MemberPortalPage } from './pages/MemberPortalPage';
 
 const AdminRoutes = lazy(() => import('./admin/AdminRoutes'));
 
@@ -78,6 +79,7 @@ function PublicShell() {
           <Route path="/rsvp/:id" element={<RsvpPage />} />
           <Route path="/checkin/:id" element={<CheckInPage />} />
           <Route path="/poll/:id" element={<PollPage />} />
+          <Route path="/member" element={<MemberPortalPage site={site} />} />
           <Route path="*" element={<HomePage site={site} />} />
         </Routes>
       </main>

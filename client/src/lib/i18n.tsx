@@ -17,11 +17,11 @@ const STORAGE_KEY = 'portal_lang';
 
 const PAGE_EN: Record<string, string> = {
   about: 'Who We Are',
-  councildir: 'Council Directory',
+  councildir: 'Serving Committee',
   members: 'Join Us',
   partners: 'Partners',
   support: 'Support Us',
-  internalarchive: 'Internal Archive',
+  internalarchive: 'Council Portal',
 };
 
 const EN = {

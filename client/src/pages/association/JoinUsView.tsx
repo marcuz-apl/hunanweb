@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CheckCircle2, HeartHandshake, Mail, Save, Send, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react';
 import { api, type PublicMemberProfile } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
@@ -269,38 +270,15 @@ export function JoinUsView({
             >
               {zh ? '新会员登记' : 'New Registration'}
             </button>
-            <button
-              type="button"
-              onClick={() => setMode('update')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                mode === 'update'
-                  ? 'bg-[#0B4F8A] text-white shadow-xs'
-                  : 'bg-[#E6F0FA] text-[#0B4F8A] ring-1 ring-[#0B4F8A]/30 hover:bg-[#0B4F8A] hover:text-white'
-              }`}
+            <Link
+              to="/member"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#0B4F8A] px-4 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-[#083B68] transition-colors"
             >
               <UserCog className="h-3.5 w-3.5" />
               {zh ? '更新我的资料' : 'Update My Info'}
-            </button>
+            </Link>
           </div>
         </div>
-
-        {mode === 'register' && !submittedId && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-xs">
-            <span className="font-medium text-[#1E3A5F]">
-              {zh
-                ? '已是老会员？请勿重复登记！点击「更新我的资料 / 电子会员卡」验证任意 2 项信息即可保留原有会员编号并更新资料。'
-                : 'Already registered before? No need to re-register — click Update My Info to keep your original Membership ID, view your Digital Member Card, and update your details.'}
-            </span>
-            <button
-              type="button"
-              onClick={() => setMode('update')}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0B4F8A] px-4 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-[#083B68] transition-colors cursor-pointer"
-            >
-              <UserCog className="h-3.5 w-3.5" />
-              {zh ? '更新资料 / 电子会员卡 →' : 'Update My Info / Digital Card →'}
-            </button>
-          </div>
-        )}
 
         {mode === 'update' ? (
           loadedProfile ? (

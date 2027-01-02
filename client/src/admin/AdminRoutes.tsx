@@ -18,6 +18,8 @@ import { MessagesAdminPage } from './MessagesAdminPage';
 import { EventsNoticesWorkspace } from './EventsNoticesWorkspace';
 import { CouncilAccessAdminPage } from './CouncilAccessAdminPage';
 import { ActivityLogsPage } from './ActivityLogsPage';
+import { PaymentsAdminPage } from './PaymentsAdminPage';
+import { NewslettersAdminPage } from './NewslettersAdminPage';
 
 export default function AdminRoutes() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -100,6 +102,8 @@ export default function AdminRoutes() {
               <>
                 <Route path="council" element={<CouncilAdminPage />} />
                 <Route path="registrations" element={<RegistrationsAdminPage />} />
+                <Route path="payments" element={<PaymentsAdminPage />} />
+                <Route path="newsletters" element={<NewslettersAdminPage />} />
                 <Route path="messages" element={<MessagesAdminPage />} />
                 <Route path="activity" element={<ActivityLogsPage />} />
                 <Route path="visitors" element={<Navigate to="/admin/activity?tab=visitors" replace />} />

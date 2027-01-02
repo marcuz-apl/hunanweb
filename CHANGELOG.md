@@ -67,12 +67,24 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
         ├─► v0.9.3 (Feat: Zero-Hardcoding Preset Isolation, Dynamic Page Config Editors, Site-Settings Email Sync & Internal Archive `./media/docs/drive/` Picker)
         ├─► v0.9.4 (Feat: Admin-Controllable Homepage Hero Slideshow, Energetic Ken Burns/Sunlight/Progress Animations, Folder-Aware Gallery Years & 2016 Archive Organization)
         ├─► v0.9.5 (Fix: UI Polish, Contact Map Centering, Door Check-In QR Reliability, Scroll-to-Top & Secondary-Language Event Content)
-        └─► v0.9.6 (Feat: Duplicate Member Merge Studio, Azure Update My Info, Reg Year & 10/Page Tables, Compact Activity KPI Bar & Cloudflare GeoIP Fix)
+        ├─► v0.9.6 (Feat: Duplicate Member Merge Studio, Azure Update My Info, Reg Year & 10/Page Tables, Compact Activity KPI Bar & Cloudflare GeoIP Fix)
+        └─► v0.9.7 (Feat: Payments & Renewals Ledger, Member Self-Service Portal, Segmented Newsletters, Compact Site Settings & One-Page Vivid Analytics Dashboard)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.9.7] — 2027-01-02
+**Payments & Renewals, Member Self-Service Portal, Segmented Newsletters, Compact Site Settings & Vivid One-Page Analytics Dashboard**
+- **Type**: `feat` / `style` / `test`
+- **Scope**: `server/src/payments.ts`, `server/src/routes/payments.ts`, `server/src/routes/memberPortal.ts`, `server/src/routes/adminSettings.ts`, `server/src/routes/association.ts`, `server/src/routes/public.ts`, `server/src/app.ts`, `server/src/db.ts`, `server/tests/api.test.ts`, `server/tests/association.test.ts`, `client/src/App.tsx`, `client/src/lib/api.ts`, `client/src/admin/AdminLayout.tsx`, `client/src/admin/AdminRoutes.tsx`, `client/src/admin/DashboardCharts.tsx`, `client/src/admin/DashboardPage.tsx`, `client/src/admin/PaymentsAdminPage.tsx`, `client/src/admin/NewslettersAdminPage.tsx`, `client/src/admin/AnnouncementsAdminPage.tsx`, `client/src/admin/SettingsPage.tsx`, `client/src/admin/SecurityPage.tsx`, `client/src/pages/MemberPortalPage.tsx`, `client/src/pages/RsvpPage.tsx`, `VERSION`, `README.md`, `CHANGELOG.md`, `docs/RELEASE_NOTES.md`
+- **Key Deliverables**:
+  - **Payments, Paid Events & Membership Renewals (`/admin/payments`, `server/src/payments.ts`, `server/src/routes/payments.ts`):** Added full Payments & Dues ledger (`payment_transactions`), optional Stripe Checkout integration with strict secret isolation (`payment_secret_stripe_key` never exposed to public or general settings), printable Heritage Crimson HTML receipts (`/api/public/receipts/:receiptNo/print`), CSV export, paid event tickets (`ticket_price_cents` / `ticket_currency`) on RSVP events, and membership renewal lifecycle (`membership_expires_at`, Expiring Members queue, and 1-click renewal + receipt).
+  - **Member Self-Service Portal (`/member`) & Segmented Email Newsletters (`/admin/newsletters`):** Added dedicated Member Self-Service Portal with 2-of-5 verification, Digital Member Card + QR, payment & receipt history, RSVP history, newsletter preference toggle, and 1-click unsubscribe links; added Admin Segmented Email Newsletters (`All Opted-In`, `Active Paid`, `Expiring / Unpaid`, `Council / VIP`) with broadcast history logging.
+  - **Vivid One-Page Tabbed Analytics Dashboard (`/admin`, `DashboardPage.tsx`, `DashboardCharts.tsx`, `GET /api/admin/stats`):** Redesigned the Admin Dashboard into a single-screen, zero-scroll cockpit with **`Overview & Charts`** and **`Recent Content`** tabs, slim 4-card KPI strip, and zero-dependency interactive SVG charts: **Visitor Locations** Donut + Ranked Bars (`City / Region` & `Country` toggle), **Visitor Traffic Trend** Area/Line Chart (`14d` / `30d` / `All`), **Members & Dues** Donut, **Posts by Year** Bar Chart, and **Media & Storage** Donut.
+  - **Compact Site Settings & Streamlined Security Workspace (`SettingsPage.tsx`, `SecurityPage.tsx`):** Reorganized Site Settings with Secondary Language + Auto-Translate at the top, balanced 4-column & 2-column identity rows, grouped Homepage Hero & Brand Assets sub-sections, and Backup File Prefix integrated directly into the Database Backup card; arranged the Security tab's lower 3 cards (**Two-Factor Authentication**, **Change Password**, **Active Sessions**) side by side (`lg:grid-cols-3`) and removed the developer-oriented **Emergency Host Recovery Scripts** box from the UI (kept in `docs/ADMIN_GUIDE.md`).
+  - **Automated Testing:** Expanded integration suites to **24 / 24** passing tests across Payments/Renewals/Receipts/Stripe isolation, Member Self-Service Portal/Newsletters/Unsubscribe, and enriched `/api/admin/stats` chart payloads.
 
 ### [v0.9.6] — 2027-01-01
 **Member Governance & Admin Studio Ergonomics: Duplicate Member Merge, Azure Update My Info, 10/Page Tables, Compact Activity KPIs & Cloudflare GeoIP Fix**

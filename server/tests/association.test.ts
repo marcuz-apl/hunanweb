@@ -2166,4 +2166,186 @@ describe('Association modules: Council cards, Member Registrations, and Council 
     await fetch(`${baseUrl}/api/admin/registrations/${recB.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
     await fetch(`${baseUrl}/api/admin/registrations/${recC.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
   });
+
+  it('supports Phase 3 Payments, Receipts, Paid Events, Membership Renewals, and Stripe secret isolation', async () => {
+    // 1. Payment Settings (secret key never leaked to /api/public/site or /api/admin/settings)
+    const paySetRes = await fetch(`${baseUrl}/api/admin/payments/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        currency: 'CAD',
+        stripeEnabled: false,
+        stripePublishableKey: 'pk_test_12345',
+        stripeSecretKey: 'sk_test_super_secret_key',
+        defaultMembershipFeeCents: 2500,
+      }),
+    });
+    assert.equal(paySetRes.status, 200);
+    const paySet = ((await paySetRes.json()) as { settings: { currency: string; hasStripeSecretKey: boolean; stripeSecretKey?: string } }).settings;
+    assert.equal(paySet.currency, 'CAD');
+    assert.equal(paySet.hasStripeSecretKey, true);
+    assert.equal(paySet.stripeSecretKey, undefined);
+
+    const pubSite = (await (await fetch(`${baseUrl}/api/public/site`)).json()) as { settings: Record<string, string> };
+    assert.equal(pubSite.settings.payment_secret_stripe_key, undefined);
+
+    // 2. Create member & verify expiring list + 1-click renewal with official receipt
+    const memRes = await fetch(`${baseUrl}/api/admin/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ name: 'Renewal Member', email: 'renew@example.org', payment_status: 'pending' }),
+    });
+    assert.equal(memRes.status, 201);
+    const mem = ((await memRes.json()) as { item: { id: number } }).item;
+
+    const expRes = await fetch(`${baseUrl}/api/admin/registrations/expiring`, { headers: { Cookie: adminCookie } });
+    assert.equal(expRes.status, 200);
+    const expData = (await expRes.json()) as { items: Array<{ id: number; renewal_state: string }> };
+    assert.ok(expData.items.some((m) => m.id === mem.id));
+
+    const renewRes = await fetch(`${baseUrl}/api/admin/registrations/${mem.id}/renew`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ amount_cents: 2500, provider: 'etransfer', expires_at: '2028-12-31' }),
+    });
+    assert.equal(renewRes.status, 200);
+    const renewData = (await renewRes.json()) as {
+      ok: boolean;
+      item: { membership_expires_at: string; payment_status: string; tier: number };
+      transaction: { receipt_number: string; amount_cents: number };
+    };
+    assert.equal(renewData.item.membership_expires_at, '2028-12-31');
+    assert.equal(renewData.item.payment_status, 'paid');
+    assert.equal(renewData.item.tier, 1);
+    assert.ok(renewData.transaction.receipt_number.startsWith('RCP-'));
+
+    // 3. Printable HTML receipt + Payments ledger + CSV export
+    const printRes = await fetch(`${baseUrl}/api/public/receipts/${encodeURIComponent(renewData.transaction.receipt_number)}/print`);
+    assert.equal(printRes.status, 200);
+    const printHtml = await printRes.text();
+    assert.ok(printHtml.includes(renewData.transaction.receipt_number));
+    assert.ok(printHtml.includes('$25.00 CAD'));
+
+    const listPayRes = await fetch(`${baseUrl}/api/admin/payments`, { headers: { Cookie: adminCookie } });
+    assert.equal(listPayRes.status, 200);
+    const listPay = (await listPayRes.json()) as { items: Array<{ receipt_number: string }>; stats: { totalCollectedCents: number } };
+    assert.ok(listPay.stats.totalCollectedCents >= 2500);
+    assert.ok(listPay.items.some((t) => t.receipt_number === renewData.transaction.receipt_number));
+
+    const csvRes = await fetch(`${baseUrl}/api/admin/payments/export.csv`, { headers: { Cookie: adminCookie } });
+    assert.equal(csvRes.status, 200);
+    assert.ok((await csvRes.text()).includes(renewData.transaction.receipt_number));
+
+    // 4. Paid Event ticket price support
+    const paidEvRes = await fetch(`${baseUrl}/api/admin/events-notices`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        category: 'event',
+        audience: 'public',
+        title: 'Annual Gala Dinner',
+        rsvp_enabled: true,
+        rsvp_capacity: 100,
+        ticket_price_cents: 3500,
+        ticket_currency: 'CAD',
+      }),
+    });
+    assert.equal(paidEvRes.status, 201);
+    const paidEv = ((await paidEvRes.json()) as { item: { id: number; ticket_price_cents: number } }).item;
+    assert.equal(paidEv.ticket_price_cents, 3500);
+
+    // Cleanup
+    await fetch(`${baseUrl}/api/admin/events-notices/${paidEv.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
+    await fetch(`${baseUrl}/api/admin/registrations/${mem.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
+  });
+
+  it('supports Phase 4 Member Self-Service Portal, 1-click Newsletter Unsubscribe, and Segmented Broadcasts', async () => {
+    // 1. Create a registered member + payment receipt + event RSVP
+    const memRes = await fetch(`${baseUrl}/api/admin/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        name: 'Portal Member',
+        email: 'portal.member@example.org',
+        phone: '403-555-7788',
+        payment_status: 'paid',
+        member_status: 'registered',
+      }),
+    });
+    assert.equal(memRes.status, 201);
+    const mem = ((await memRes.json()) as { item: { id: number } }).item;
+
+    await fetch(`${baseUrl}/api/admin/payments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        kind: 'membership',
+        provider: 'etransfer',
+        amount_cents: 2000,
+        payer_name: 'Portal Member',
+        payer_email: 'portal.member@example.org',
+        member_id: mem.id,
+      }),
+    });
+
+    // 2. Verify member via 2-of-5 self-verification and fetch Member Portal overview
+    const verifyRes = await fetch(`${baseUrl}/api/public/registrations/verify-self`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Portal Member', email: 'portal.member@example.org' }),
+    });
+    assert.equal(verifyRes.status, 200);
+    const { token } = (await verifyRes.json()) as { token: string };
+    assert.ok(token);
+
+    const overviewRes = await fetch(`${baseUrl}/api/public/member-portal/overview?token=${encodeURIComponent(token)}`);
+    assert.equal(overviewRes.status, 200);
+    const overview = (await overviewRes.json()) as {
+      member: { name: string; email_opt_out: boolean };
+      receipts: Array<{ receipt_number: string }>;
+      cardQrUrl: string;
+    };
+    assert.equal(overview.member.name, 'Portal Member');
+    assert.equal(overview.member.email_opt_out, false);
+    assert.ok(overview.receipts.length >= 1);
+    assert.ok(overview.cardQrUrl.includes('card-qr.png'));
+    const cardQrRes = await fetch(`${baseUrl}${overview.cardQrUrl}`);
+    assert.equal(cardQrRes.status, 200);
+    assert.ok((cardQrRes.headers.get('content-type') || '').includes('image/png'));
+
+    // 3. Admin sends segmented newsletter broadcast (skipped count > 0 when SMTP provider is none)
+    const nlRes = await fetch(`${baseUrl}/api/admin/newsletters/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        subject: 'Spring Community Update',
+        body_text: 'Welcome to our spring newsletter!',
+        audience: 'all_members',
+      }),
+    });
+    assert.equal(nlRes.status, 201);
+    const nlData = (await nlRes.json()) as {
+      campaign: { id: number; recipient_count: number; skipped_count: number };
+    };
+    assert.ok(nlData.campaign.recipient_count >= 1);
+
+    // 4. Member toggles newsletter opt-out -> excluded from future broadcasts
+    const prefRes = await fetch(`${baseUrl}/api/public/member-portal/preferences`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, email_opt_out: true }),
+    });
+    assert.equal(prefRes.status, 200);
+    assert.equal(((await prefRes.json()) as { email_opt_out: boolean }).email_opt_out, true);
+
+    const listNlRes = await fetch(`${baseUrl}/api/admin/newsletters`, { headers: { Cookie: adminCookie } });
+    assert.equal(listNlRes.status, 200);
+    const listNl = (await listNlRes.json()) as { items: Array<{ id: number }>; optedOutCount: number };
+    assert.ok(listNl.optedOutCount >= 1);
+    assert.ok(listNl.items.some((c) => c.id === nlData.campaign.id));
+
+    // Cleanup
+    await fetch(`${baseUrl}/api/admin/newsletters/${nlData.campaign.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
+    await fetch(`${baseUrl}/api/admin/registrations/${mem.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
+  });
 });

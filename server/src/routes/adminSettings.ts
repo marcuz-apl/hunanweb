@@ -67,17 +67,169 @@ export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string)
       .all()
       .map((r) => ({ ...(r as Record<string, unknown>), is_featured: Boolean((r as Record<string, unknown>).is_featured) }));
 
+    // Visitor analytics
+    const visitSummary = db
+      .prepare(
+        `SELECT COUNT(*) AS visits,
+                COALESCE(SUM(page_views), 0) AS page_views,
+                COUNT(DISTINCT ip_address) AS unique_ips
+         FROM visitor_logs`
+      )
+      .get() as { visits: number; page_views: number; unique_ips: number };
+
+    const collapseTop = (rows: Array<{ label: string; count: number }>, maxSlices = 6) => {
+      if (rows.length <= maxSlices) return rows;
+      const top = rows.slice(0, maxSlices);
+      const rest = rows.slice(maxSlices).reduce((sum, r) => sum + r.count, 0);
+      return rest > 0 ? [...top, { label: 'Other', count: rest }] : top;
+    };
+
+    const rawRegionRows = db
+      .prepare(
+        `SELECT
+           CASE
+             WHEN TRIM(city) != '' AND TRIM(region) != '' THEN TRIM(city) || ', ' || TRIM(region)
+             WHEN TRIM(city) != '' AND TRIM(country) != '' THEN TRIM(city) || ', ' || TRIM(country)
+             WHEN TRIM(region) != '' THEN TRIM(region)
+             WHEN TRIM(country) != '' THEN TRIM(country)
+             ELSE 'Unknown'
+           END AS label,
+           COUNT(*) AS c
+         FROM visitor_logs
+         GROUP BY label
+         ORDER BY c DESC, label ASC`
+      )
+      .all() as Array<{ label: string; c: number }>;
+
+    const rawCountryRows = db
+      .prepare(
+        `SELECT
+           CASE WHEN TRIM(country) != '' THEN TRIM(country) ELSE 'Unknown' END AS label,
+           COUNT(*) AS c
+         FROM visitor_logs
+         GROUP BY label
+         ORDER BY c DESC, label ASC`
+      )
+      .all() as Array<{ label: string; c: number }>;
+
+    const visitorTrend = (
+      db
+        .prepare(
+          `SELECT substr(visited_at, 1, 10) AS date,
+                  COUNT(*) AS visits,
+                  COALESCE(SUM(page_views), 0) AS pageViews
+           FROM visitor_logs
+           WHERE length(visited_at) >= 10
+           GROUP BY date
+           ORDER BY date ASC`
+        )
+        .all() as Array<{ date: string; visits: number; pageViews: number }>
+    ).map((r) => ({
+      date: String(r.date),
+      visits: Number(r.visits),
+      pageViews: Number(r.pageViews),
+    }));
+
+    // Member analytics (mutually exclusive buckets: Active/Paid, Expiring/Expired, Pending)
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const soonIso = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
+    const memberRows = db
+      .prepare(
+        `SELECT payment_status, member_status, membership_expires_at
+         FROM member_registrations`
+      )
+      .all() as Array<{ payment_status: string; member_status: string; membership_expires_at: string | null }>;
+
+    let membersPaid = 0;
+    let membersExpiring = 0;
+    let membersPending = 0;
+    for (const m of memberRows) {
+      const exp = (m.membership_expires_at || '').trim();
+      const isPaidOrApproved = m.payment_status === 'paid' || m.member_status === 'approved';
+      if (exp && exp <= soonIso && (exp < todayIso || isPaidOrApproved)) {
+        membersExpiring += 1;
+      } else if (isPaidOrApproved) {
+        membersPaid += 1;
+      } else {
+        membersPending += 1;
+      }
+    }
+
+    // Archive posts by year
+    const postsByYear = (
+      db
+        .prepare(
+          `SELECT substr(published_at, 1, 4) AS year, COUNT(*) AS c
+           FROM posts
+           WHERE type = 'post' AND status = 'published' AND length(published_at) >= 4
+           GROUP BY year
+           ORDER BY year ASC`
+        )
+        .all() as Array<{ year: string; c: number }>
+    )
+      .filter((r) => /^\d{4}$/.test(r.year))
+      .map((r) => ({ year: r.year, count: Number(r.c) }));
+
+    // Media & storage breakdown by kind
+    const mediaGroups = db
+      .prepare(
+        `SELECT
+           CASE
+             WHEN media_kind = 'image' THEN 'image'
+             WHEN media_kind = 'video' THEN 'video'
+             ELSE 'document'
+           END AS kind,
+           COUNT(*) AS c,
+           COALESCE(SUM(size_bytes), 0) AS bytes
+         FROM media
+         GROUP BY kind`
+      )
+      .all() as Array<{ kind: string; c: number; bytes: number }>;
+
+    const mediaKindMap = new Map(mediaGroups.map((g) => [g.kind, { count: Number(g.c), bytes: Number(g.bytes) }]));
+    const mediaByKind = [
+      { kind: 'image', label: 'Photos', ...(mediaKindMap.get('image') || { count: 0, bytes: 0 }) },
+      { kind: 'video', label: 'Videos', ...(mediaKindMap.get('video') || { count: 0, bytes: 0 }) },
+      { kind: 'document', label: 'Documents', ...(mediaKindMap.get('document') || { count: 0, bytes: 0 }) },
+    ];
+
     res.json({
       stats: {
         publishedPosts: count("SELECT COUNT(*) AS c FROM posts WHERE type = 'post' AND status = 'published'"),
         draftPosts: count("SELECT COUNT(*) AS c FROM posts WHERE type = 'post' AND status = 'draft'"),
         pages: count("SELECT COUNT(*) AS c FROM posts WHERE type = 'page'"),
         mediaTotal: count('SELECT COUNT(*) AS c FROM media'),
-        imagesTotal: count("SELECT COUNT(*) AS c FROM media WHERE media_kind = 'image'"),
-        videosTotal: count("SELECT COUNT(*) AS c FROM media WHERE media_kind = 'video'"),
+        imagesTotal: mediaKindMap.get('image')?.count || 0,
+        videosTotal: mediaKindMap.get('video')?.count || 0,
+        docsTotal: mediaKindMap.get('document')?.count || 0,
         categoriesTotal: count('SELECT COUNT(*) AS c FROM categories'),
         commentsTotal: count('SELECT COUNT(*) AS c FROM comments'),
         storageBytes,
+        membersTotal: memberRows.length,
+        membersPaid,
+        membersPending,
+        membersExpiring,
+        visitsTotal: Number(visitSummary.visits || 0),
+        pageViewsTotal: Number(visitSummary.page_views || 0),
+        uniqueVisitorsTotal: Number(visitSummary.unique_ips || 0),
+      },
+      charts: {
+        visitorLocationsByRegion: collapseTop(
+          rawRegionRows.map((r) => ({ label: r.label, count: Number(r.c) })),
+          6
+        ),
+        visitorLocationsByCountry: collapseTop(
+          rawCountryRows.map((r) => ({ label: r.label, count: Number(r.c) })),
+          6
+        ),
+        visitorTrend,
+        memberBreakdown: [
+          { label: 'Active / Paid', count: membersPaid },
+          { label: 'Pending', count: membersPending },
+          { label: 'Expiring / Due', count: membersExpiring },
+        ],
+        postsByYear,
+        mediaByKind,
       },
       recentPosts,
     });
@@ -90,7 +242,7 @@ export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string)
     }>;
     const settings: Record<string, string> = {};
     for (const r of rows) {
-      if (r.key.startsWith('council_') || r.key.startsWith('mail_')) continue;
+      if (r.key.startsWith('council_') || r.key.startsWith('mail_') || r.key.startsWith('payment_secret_')) continue;
       settings[r.key] = r.value;
     }
     res.json({ settings });
@@ -120,7 +272,7 @@ export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string)
     }>;
     const settings: Record<string, string> = {};
     for (const r of rows) {
-      if (r.key.startsWith('council_') || r.key.startsWith('mail_')) continue;
+      if (r.key.startsWith('council_') || r.key.startsWith('mail_') || r.key.startsWith('payment_secret_')) continue;
       settings[r.key] = r.value;
     }
     const changedKeys = Object.keys(updates).filter((k) => ALLOWED_SETTING_KEYS.has(k));

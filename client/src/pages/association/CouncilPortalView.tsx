@@ -185,7 +185,7 @@ export function CouncilPortalView({ config, access, onAccessChanged }: CouncilPo
             <Lock className="h-6 w-6" />
           </div>
           <h1 className="mt-4 font-editorial text-3xl font-semibold text-[#181715]">
-            {zh ? '内部档案' : 'Internal Archive'}
+            {zh ? '理事专页' : 'Council Portal'}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[#5E5952]">
             {zh
@@ -238,7 +238,7 @@ export function CouncilPortalView({ config, access, onAccessChanged }: CouncilPo
             className="flex w-full items-center justify-center gap-2 rounded-full bg-[#C42026] px-6 py-3 text-sm font-medium text-white hover:bg-[#9E181D] disabled:opacity-60 transition-colors cursor-pointer"
           >
             <ShieldCheck className="h-4 w-4" />
-            {submitting ? (zh ? '验证中...' : 'Verifying...') : zh ? '进入内部档案' : 'Unlock Internal Archive'}
+            {submitting ? (zh ? '验证中...' : 'Verifying...') : zh ? '进入理事专页' : 'Unlock Council Portal'}
           </button>
         </form>
 

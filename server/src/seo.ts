@@ -181,7 +181,7 @@ function resolvePageMeta(db: DatabaseSync, req: Request): ResolvedMeta {
     const slug = decodeURIComponent(pageMatch[1]);
     if (slug === 'internalarchive' || slug === 'council') {
       return {
-        title: `Internal Archive — ${siteName}`,
+        title: `Council Portal — ${siteName}`,
         description: 'Authorized Council Committee internal document archive.',
         image: defaultImg,
         url: `${origin}/page/internalarchive`,

@@ -63,6 +63,7 @@ interface FormState {
   is_active: boolean;
   rsvp_enabled: boolean;
   rsvp_capacity: string;
+  ticket_price_dollars: string;
   starts_at: string;
   expires_at: string;
 }
@@ -84,6 +85,7 @@ const EMPTY_FORM: FormState = {
   is_active: true,
   rsvp_enabled: false,
   rsvp_capacity: '',
+  ticket_price_dollars: '',
   starts_at: '',
   expires_at: '',
 };
@@ -256,6 +258,10 @@ export function AnnouncementsAdminPage({
       is_active: item.is_active,
       rsvp_enabled: Boolean(item.rsvp_enabled),
       rsvp_capacity: item.rsvp_capacity && item.rsvp_capacity > 0 ? String(item.rsvp_capacity) : '',
+      ticket_price_dollars:
+        item.ticket_price_cents && item.ticket_price_cents > 0
+          ? (item.ticket_price_cents / 100).toFixed(2)
+          : '',
       starts_at: toDateTimeLocal(item.starts_at),
       expires_at: toDateTimeLocal(item.expires_at),
     });
@@ -405,6 +411,9 @@ export function AnnouncementsAdminPage({
         is_active: form.is_active,
         rsvp_enabled: form.rsvp_enabled,
         rsvp_capacity: form.rsvp_enabled ? Math.max(0, Number(form.rsvp_capacity) || 0) : 0,
+        ticket_price_cents: form.rsvp_enabled
+          ? Math.max(0, Math.round((parseFloat(form.ticket_price_dollars || '0') || 0) * 100))
+          : 0,
         starts_at: fromDateTimeLocal(form.starts_at),
         expires_at: fromDateTimeLocal(form.expires_at),
       };
@@ -1139,19 +1148,34 @@ export function AnnouncementsAdminPage({
                 </div>
 
                 {form.rsvp_enabled && (
-                  <div className="flex flex-wrap items-center gap-3 border-t border-[#E6E0D6] pt-3">
-                    <label className="text-xs font-medium text-[#4A4640]">
-                      Max Seat Capacity (leave blank or 0 for unlimited):
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={10000}
-                      value={form.rsvp_capacity}
-                      onChange={(e) => setForm({ ...form, rsvp_capacity: e.target.value })}
-                      placeholder="Unlimited"
-                      className="w-32 rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs tabular-nums focus:border-[#C42026] focus:outline-none"
-                    />
+                  <div className="flex flex-wrap items-center gap-4 border-t border-[#E6E0D6] pt-3">
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs font-medium text-[#4A4640]">
+                        Max Seat Capacity (0 = unlimited):
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={10000}
+                        value={form.rsvp_capacity}
+                        onChange={(e) => setForm({ ...form, rsvp_capacity: e.target.value })}
+                        placeholder="Unlimited"
+                        className="w-28 rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs tabular-nums focus:border-[#C42026] focus:outline-none"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs font-medium text-[#4A4640]">Ticket Price ($):</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min={0}
+                        max={10000}
+                        value={form.ticket_price_dollars}
+                        onChange={(e) => setForm({ ...form, ticket_price_dollars: e.target.value })}
+                        placeholder="0.00 (Free)"
+                        className="w-28 rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs tabular-nums focus:border-[#C42026] focus:outline-none"
+                      />
+                    </div>
                   </div>
                 )}
               </div>

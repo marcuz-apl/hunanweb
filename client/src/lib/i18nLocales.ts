@@ -48,35 +48,35 @@ export const CATEGORY_LABELS: Record<SecondaryLang, Record<string, string>> = {
 export const PAGE_LABELS: Record<SecondaryLang, Record<string, string>> = {
   zh: {
     about: '关于我们',
-    councildir: '理事会名录',
+    councildir: '本届执委会',
     members: '加入我们',
     partners: '合作伙伴',
     support: '支持我们',
-    internalarchive: '内部档案',
+    internalarchive: '理事专页',
   },
   fr: {
     about: 'Qui sommes-nous',
-    councildir: 'Conseil d’administration',
+    councildir: 'Comité en exercice',
     members: 'Adhésion',
     partners: 'Partenaires',
     support: 'Nous soutenir',
-    internalarchive: 'Archives internes',
+    internalarchive: 'Portail du conseil',
   },
   es: {
     about: 'Quiénes somos',
-    councildir: 'Junta Directiva',
+    councildir: 'Comité en ejercicio',
     members: 'Únete',
     partners: 'Socios',
     support: 'Apóyanos',
-    internalarchive: 'Archivo interno',
+    internalarchive: 'Portal del consejo',
   },
   de: {
     about: 'Über uns',
-    councildir: 'Vorstand',
+    councildir: 'Amtskomitee',
     members: 'Mitglied werden',
     partners: 'Partner',
     support: 'Unterstützen',
-    internalarchive: 'Internes Archiv',
+    internalarchive: 'Ratsportal',
   },
 };
 

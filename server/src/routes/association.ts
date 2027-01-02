@@ -428,6 +428,8 @@ interface AnnouncementRow {
   is_active: number;
   rsvp_enabled: number;
   rsvp_capacity: number;
+  ticket_price_cents?: number;
+  ticket_currency?: string;
   starts_at: string;
   expires_at: string;
   created_at: string;
@@ -478,6 +480,8 @@ function formatAnnouncement(
     is_active: Boolean(row.is_active),
     rsvp_enabled: Boolean(row.rsvp_enabled),
     rsvp_capacity: Number(row.rsvp_capacity || 0),
+    ticket_price_cents: Number(row.ticket_price_cents || 0),
+    ticket_currency: row.ticket_currency || 'CAD',
     rsvp_count: rsvpStats?.count ?? 0,
     rsvp_guests: rsvpStats?.guests ?? 0,
     starts_at: row.starts_at,
@@ -2550,6 +2554,8 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
     const isActive = body.is_active === false ? 0 : 1;
     const rsvpEnabled = body.rsvp_enabled ? 1 : 0;
     const rsvpCapacity = Math.max(0, Math.min(10000, Math.round(Number(body.rsvp_capacity || 0) || 0)));
+    const ticketPriceCents = Math.max(0, Math.min(1000000, Math.round(Number(body.ticket_price_cents || 0) || 0)));
+    const ticketCurrency = String(body.ticket_currency || 'CAD').trim().toUpperCase().slice(0, 3) || 'CAD';
     const startsAt = String(body.starts_at || '').trim();
     const expiresAt = String(body.expires_at || '').trim();
     const now = new Date().toISOString();
@@ -2559,8 +2565,8 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
         `INSERT INTO announcements
          (category, audience, title, title_zh, body, body_zh, event_date, venue, venue_address,
           link_url, link_label, link_label_zh,
-          is_banner, is_active, rsvp_enabled, rsvp_capacity, starts_at, expires_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          is_banner, is_active, rsvp_enabled, rsvp_capacity, ticket_price_cents, ticket_currency, starts_at, expires_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         category,
@@ -2579,6 +2585,8 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
         isActive,
         rsvpEnabled,
         rsvpCapacity,
+        ticketPriceCents,
+        ticketCurrency,
         startsAt,
         expiresAt,
         now,
@@ -2651,6 +2659,14 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
       body.rsvp_capacity !== undefined
         ? Math.max(0, Math.min(10000, Math.round(Number(body.rsvp_capacity || 0) || 0)))
         : Number(existing.rsvp_capacity || 0);
+    const ticketPriceCents =
+      body.ticket_price_cents !== undefined
+        ? Math.max(0, Math.min(1000000, Math.round(Number(body.ticket_price_cents || 0) || 0)))
+        : Number(existing.ticket_price_cents || 0);
+    const ticketCurrency =
+      body.ticket_currency !== undefined
+        ? String(body.ticket_currency || 'CAD').trim().toUpperCase().slice(0, 3) || 'CAD'
+        : existing.ticket_currency || 'CAD';
     const startsAt = body.starts_at !== undefined ? String(body.starts_at).trim() : existing.starts_at;
     const expiresAt = body.expires_at !== undefined ? String(body.expires_at).trim() : existing.expires_at;
     const now = new Date().toISOString();
@@ -2660,7 +2676,7 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
        SET category = ?, audience = ?, title = ?, title_zh = ?, body = ?, body_zh = ?, event_date = ?,
            venue = ?, venue_address = ?,
            link_url = ?, link_label = ?, link_label_zh = ?, is_banner = ?, is_active = ?,
-           rsvp_enabled = ?, rsvp_capacity = ?, starts_at = ?, expires_at = ?, updated_at = ?
+           rsvp_enabled = ?, rsvp_capacity = ?, ticket_price_cents = ?, ticket_currency = ?, starts_at = ?, expires_at = ?, updated_at = ?
        WHERE id = ?`
     ).run(
       category,
@@ -2679,6 +2695,8 @@ ${customNote ? `<p style="font-size:13px;color:#444;">${customNote}</p>` : ''}
       isActive,
       rsvpEnabled,
       rsvpCapacity,
+      ticketPriceCents,
+      ticketCurrency,
       startsAt,
       expiresAt,
       now,

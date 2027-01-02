@@ -21,7 +21,7 @@ export function CouncilView() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
-              {zh ? '理事会名录' : 'Council Directory'}
+              {zh ? '本届执委会' : 'Serving Committee'}
             </h1>
             <p className="mt-2 text-sm sm:text-base text-[#5E5952]">
               {zh

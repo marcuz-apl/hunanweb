@@ -11,7 +11,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smartphone,
-  Terminal,
   Trash2,
   UserCog,
   UserPlus,
@@ -584,9 +583,9 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
       </section>
 
       {/* Main 2-Column Security Workspace */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Left: Two-Factor Authentication (TOTP MFA) */}
-        <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-5">
+      <div className="grid gap-5 lg:grid-cols-3 items-stretch">
+        {/* Column 1: Two-Factor Authentication (TOTP MFA) */}
+        <section className="flex flex-col rounded-2xl border border-[#E5E0D8] bg-white p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
@@ -863,12 +862,15 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
           )}
         </section>
 
-        {/* Right: Change Password + Active Sessions */}
-        <div className="space-y-6">
-          <form onSubmit={handlePasswordChange} className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7 space-y-4">
+        {/* Column 2: Change Password */}
+        <form
+          onSubmit={handlePasswordChange}
+          className="flex flex-col justify-between rounded-2xl border border-[#E5E0D8] bg-white p-5 sm:p-6 space-y-4"
+        >
+          <div className="space-y-3.5">
             <div>
-              <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
-                <KeyRound className="h-5 w-5 text-[#C42026]" />
+              <h2 className="flex items-center gap-2 font-editorial text-lg font-semibold text-[#181715]">
+                <KeyRound className="h-4.5 w-4.5 text-[#C42026]" />
                 Change Password ({user.username})
               </h2>
               <p className="mt-1 text-xs text-[#6B655D]">
@@ -876,8 +878,8 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
               </p>
             </div>
 
-            {pwErr && <div className="rounded-xl bg-red-50 px-3.5 py-2 text-sm text-red-700">{pwErr}</div>}
-            {pwMsg && <div className="rounded-xl bg-emerald-50 px-3.5 py-2 text-sm text-emerald-700">{pwMsg}</div>}
+            {pwErr && <div className="rounded-xl bg-red-50 px-3.5 py-2 text-xs text-red-700">{pwErr}</div>}
+            {pwMsg && <div className="rounded-xl bg-emerald-50 px-3.5 py-2 text-xs text-emerald-700">{pwMsg}</div>}
 
             <div>
               <label className="block text-xs font-medium text-[#4A4640]">Current Password</label>
@@ -887,105 +889,77 @@ export function SecurityPage({ user, onUserRefresh }: SecurityPageProps) {
                 autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-medium text-[#4A4640]">New Password (min 6 chars)</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#4A4640]">Confirm New Password</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-1">
-              <button
-                type="submit"
-                disabled={pwSaving}
-                className="rounded-xl bg-[#181715] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#C42026] disabled:opacity-60 transition-colors cursor-pointer"
-              >
-                {pwSaving ? 'Updating...' : 'Update Password'}
-              </button>
-            </div>
-          </form>
-
-          {/* Active Sessions */}
-          <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-7">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
-                  <LogOut className="h-5 w-5 text-[#C42026]" />
-                  Active Sessions
-                </h2>
-                <p className="mt-1 text-xs text-[#6B655D]">
-                  Account <strong className="text-[#181715]">{user.username}</strong> currently has{' '}
-                  <strong className="text-[#181715] tabular-nums">{myAccount?.active_sessions ?? 1}</strong> active
-                  browser session{(myAccount?.active_sessions ?? 1) === 1 ? '' : 's'}.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleRevokeOtherSessions}
-                className="rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2 text-xs font-semibold text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
-              >
-                Sign Out Other Devices
-              </button>
-            </div>
-            {sessionMsg && <p className="mt-3 text-xs font-medium text-emerald-700">{sessionMsg}</p>}
-          </section>
-        </div>
-      </div>
-
-      {/* Host CLI Emergency Recovery Reference (Primary Admin Only — Full Width) */}
-      {canManageOtherAdmins && (
-        <section className="rounded-2xl border border-[#E5E0D8] bg-[#FAF8F5] p-6 sm:p-7 space-y-4">
-          <div>
-            <h2 className="flex items-center gap-2 font-editorial text-lg font-semibold text-[#181715]">
-              <Terminal className="h-4.5 w-4.5 text-[#C42026]" />
-              Emergency Host Recovery Scripts (admin)
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#5E5952]">
-              Visible to the primary <strong>admin</strong> account only. If <strong>admin</strong> ever forgets their
-              password or loses their cellphone &amp; recovery codes, run these commands directly on the server host
-              from the project root:
-            </p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2 text-xs">
             <div>
-              <div className="text-[11px] font-medium text-[#6B655D]">Reset admin password (clears sessions):</div>
-              <code className="mt-1 block overflow-x-auto rounded-lg border border-[#E2DCD2] bg-white px-3.5 py-2.5 font-mono text-[#181715]">
-                npm run admin:reset-password -- YourNewPassword123!
-              </code>
+              <label className="block text-xs font-medium text-[#4A4640]">New Password (min 6 chars)</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
             </div>
+
             <div>
-              <div className="text-[11px] font-medium text-[#6B655D]">Revoke admin 2FA (lost phone):</div>
-              <code className="mt-1 block overflow-x-auto rounded-lg border border-[#E2DCD2] bg-white px-3.5 py-2.5 font-mono text-[#181715]">
-                npm run admin:reset-mfa
-              </code>
+              <label className="block text-xs font-medium text-[#4A4640]">Confirm New Password</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+              />
             </div>
           </div>
+
+          <div className="flex justify-end pt-1">
+            <button
+              type="submit"
+              disabled={pwSaving}
+              className="w-full rounded-xl bg-[#181715] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#C42026] disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              {pwSaving ? 'Updating...' : 'Update Password'}
+            </button>
+          </div>
+        </form>
+
+        {/* Column 3: Active Sessions */}
+        <section className="flex flex-col justify-between rounded-2xl border border-[#E5E0D8] bg-white p-5 sm:p-6 space-y-4">
+          <div className="space-y-3">
+            <div>
+              <h2 className="flex items-center gap-2 font-editorial text-lg font-semibold text-[#181715]">
+                <LogOut className="h-4.5 w-4.5 text-[#C42026]" />
+                Active Sessions
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#6B655D]">
+                Account <strong className="text-[#181715]">{user.username}</strong> currently has{' '}
+                <strong className="text-[#181715] tabular-nums">{myAccount?.active_sessions ?? 1}</strong> active
+                browser session{(myAccount?.active_sessions ?? 1) === 1 ? '' : 's'}.
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#EFEBE4] bg-[#FAF8F5] px-4 py-3 text-xs text-[#5E5952]">
+              Revoking other sessions immediately signs out any other browsers or devices logged in as{' '}
+              <strong className="text-[#181715]">{user.username}</strong> while keeping your current session active.
+            </div>
+            {sessionMsg && <p className="text-xs font-medium text-emerald-700">{sessionMsg}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={handleRevokeOtherSessions}
+            className="w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-4 py-2.5 text-xs font-semibold text-[#181715] hover:border-[#C42026] hover:text-[#C42026] transition-colors cursor-pointer"
+          >
+            Sign Out Other Devices
+          </button>
         </section>
-      )}
+      </div>
 
       {/* Peer-Admin Action Modal */}
       {peerModal && (

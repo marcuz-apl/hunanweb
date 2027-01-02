@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { Calendar, Lock } from 'lucide-react';
+import { Calendar, Lock, UserCheck } from 'lucide-react';
 import { api, type CouncilPortalStatus, type PostDetail, type SiteData } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { applySiteEmails, getSiteEmails } from '../lib/emails';
@@ -14,7 +14,7 @@ import { SupportUsView } from './association/SupportUsView';
 import { CouncilPortalView } from './association/CouncilPortalView';
 
 export function StaticPage({ site }: { site?: SiteData | null }) {
-  const { t, pageLabel, fmtDate } = useI18n();
+  const { lang, t, pageLabel, fmtDate } = useI18n();
   const emails = getSiteEmails(site?.settings);
   const { slug } = useParams();
   const [page, setPage] = useState<(PostDetail & { locked?: boolean }) | null>(null);
@@ -121,26 +121,47 @@ export function StaticPage({ site }: { site?: SiteData | null }) {
               {t.page.sidebarTitle}
             </h2>
             <nav className="space-y-1">
-              {pages.map((pg) => {
-                const active = pg.slug.toLowerCase() === normalizedSlug;
-                const isRestricted = pg.slug.toLowerCase() === 'internalarchive';
-                return (
+              {(() => {
+                const hasMembers = pages.some((p) => p.slug.toLowerCase() === 'members');
+                const memberPortalItem = (
                   <Link
-                    key={pg.id}
-                    to={`/page/${encodeURIComponent(pg.slug)}`}
-                    className={`flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                      active
-                        ? 'bg-[#C42026]/10 text-[#C42026]'
-                        : 'text-[#3A3733] hover:bg-[#FAF8F5] hover:text-[#181715]'
-                    }`}
+                    key="member-portal"
+                    to="/member"
+                    className="flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#0B4F8A] hover:bg-[#EFF6FF] hover:text-[#083B68] transition-colors"
                   >
-                    <span>{pageLabel(pg.slug, pg.title)}</span>
-                    {isRestricted && (
-                      <Lock className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[#C42026]' : 'text-[#8A8379]'}`} aria-label="Restricted" />
-                    )}
+                    <span>{lang === 'zh' ? '会员自助中心' : 'Member Portal'}</span>
+                    <UserCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   </Link>
                 );
-              })}
+                return (
+                  <>
+                    {pages.map((pg) => {
+                      const slugLower = pg.slug.toLowerCase();
+                      const active = slugLower === normalizedSlug;
+                      const isRestricted = slugLower === 'internalarchive';
+                      return (
+                        <div key={pg.id} className="space-y-1">
+                          <Link
+                            to={`/page/${encodeURIComponent(pg.slug)}`}
+                            className={`flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                              active
+                                ? 'bg-[#C42026]/10 text-[#C42026]'
+                                : 'text-[#3A3733] hover:bg-[#FAF8F5] hover:text-[#181715]'
+                            }`}
+                          >
+                            <span>{pageLabel(pg.slug, pg.title)}</span>
+                            {isRestricted && (
+                              <Lock className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[#C42026]' : 'text-[#8A8379]'}`} aria-label="Restricted" />
+                            )}
+                          </Link>
+                          {slugLower === 'members' && memberPortalItem}
+                        </div>
+                      );
+                    })}
+                    {!hasMembers && memberPortalItem}
+                  </>
+                );
+              })()}
             </nav>
           </div>
         </aside>

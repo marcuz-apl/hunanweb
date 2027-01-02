@@ -239,6 +239,8 @@ export interface Announcement {
   is_active: boolean;
   rsvp_enabled?: boolean;
   rsvp_capacity?: number;
+  ticket_price_cents?: number;
+  ticket_currency?: string;
   rsvp_count?: number;
   rsvp_guests?: number;
   starts_at: string;
@@ -641,9 +643,25 @@ export const api = {
         mediaTotal: number;
         imagesTotal: number;
         videosTotal: number;
+        docsTotal: number;
         categoriesTotal: number;
         commentsTotal: number;
         storageBytes: number;
+        membersTotal: number;
+        membersPaid: number;
+        membersPending: number;
+        membersExpiring: number;
+        visitsTotal: number;
+        pageViewsTotal: number;
+        uniqueVisitorsTotal: number;
+      };
+      charts: {
+        visitorLocationsByRegion: Array<{ label: string; count: number }>;
+        visitorLocationsByCountry: Array<{ label: string; count: number }>;
+        visitorTrend: Array<{ date: string; visits: number; pageViews: number }>;
+        memberBreakdown: Array<{ label: string; count: number }>;
+        postsByYear: Array<{ year: string; count: number }>;
+        mediaByKind: Array<{ kind: string; label: string; count: number; bytes: number }>;
       };
       recentPosts: PostSummary[];
     }>('/api/admin/stats'),
@@ -1307,7 +1325,227 @@ export const api = {
       };
     }>(`/api/admin/audit-logs?${sp.toString()}`);
   },
+
+  // Phase 3: Payments, Dues, Receipts & Renewals
+  getPublicPaymentConfig: () =>
+    request<{
+      currency: string;
+      stripeEnabled: boolean;
+      stripePublishableKey: string;
+      defaultMembershipFeeCents: number;
+    }>('/api/public/payments/config'),
+  createPublicCheckout: (payload: {
+    kind: 'membership' | 'event' | 'donation';
+    amount_cents?: number;
+    payer_name?: string;
+    payer_email?: string;
+    member_id?: number;
+    event_id?: number;
+    rsvp_id?: number;
+    return_path?: string;
+  }) =>
+    request<{ sessionId: string; url: string }>('/api/public/payments/checkout', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  verifyPublicStripeSession: (sessionId: string) =>
+    request<{ ok: boolean; transaction: PaymentTransaction }>(
+      `/api/public/payments/verify-session?session_id=${encodeURIComponent(sessionId)}`
+    ),
+  getAdminPaymentSettings: () => request<{ settings: PaymentSettings }>('/api/admin/payments/settings'),
+  updateAdminPaymentSettings: (payload: {
+    currency?: string;
+    stripeEnabled?: boolean;
+    stripePublishableKey?: string;
+    stripeSecretKey?: string;
+    clearStripeSecretKey?: boolean;
+    defaultMembershipFeeCents?: number;
+  }) =>
+    request<{ settings: PaymentSettings }>('/api/admin/payments/settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  getAdminPayments: (params?: { q?: string; kind?: string; status?: string; page?: number; limit?: number }) => {
+    const sp = new URLSearchParams();
+    if (params?.q) sp.set('q', params.q);
+    if (params?.kind) sp.set('kind', params.kind);
+    if (params?.status) sp.set('status', params.status);
+    if (params?.page) sp.set('page', String(params.page));
+    if (params?.limit) sp.set('limit', String(params.limit));
+    return request<{
+      items: PaymentTransaction[];
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+      currency: string;
+      stats: {
+        totalCollectedCents: number;
+        membershipCents: number;
+        eventCents: number;
+        pendingCount: number;
+      };
+    }>(`/api/admin/payments?${sp.toString()}`);
+  },
+  recordAdminPayment: (payload: {
+    kind: 'membership' | 'event' | 'donation';
+    provider: string;
+    status?: 'pending' | 'paid' | 'refunded' | 'failed';
+    amount_cents: number;
+    currency?: string;
+    payer_name: string;
+    payer_email?: string;
+    member_id?: number | null;
+    event_id?: number | null;
+    notes?: string;
+  }) =>
+    request<{ item: PaymentTransaction }>('/api/admin/payments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateAdminPayment: (id: number, payload: { status?: string; notes?: string }) =>
+    request<{ item: PaymentTransaction }>(`/api/admin/payments/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  getExpiringRegistrations: () =>
+    request<{ items: ExpiringMember[]; today: string; windowEnd: string }>('/api/admin/registrations/expiring'),
+  renewRegistration: (
+    id: number,
+    payload?: { amount_cents?: number; provider?: string; notes?: string; expires_at?: string; record_payment?: boolean }
+  ) =>
+    request<{ ok: boolean; item: MemberRegistration; transaction: PaymentTransaction | null }>(
+      `/api/admin/registrations/${id}/renew`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload || {}),
+      }
+    ),
+  sendRenewalReminders: (payload?: { member_ids?: number[]; custom_note?: string }) =>
+    request<{ ok: boolean; targeted: number; sent: number; skipped: number; errors: string[] }>(
+      '/api/admin/registrations/send-renewal-reminders',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload || {}),
+      }
+    ),
+
+  // Phase 4: Member Self-Service Portal & Newsletters
+  getMemberPortalOverview: (token: string) =>
+    request<MemberPortalOverview>(`/api/public/member-portal/overview?token=${encodeURIComponent(token)}`),
+  updateMemberPortalPreferences: (token: string, email_opt_out: boolean) =>
+    request<{ ok: boolean; email_opt_out: boolean }>('/api/public/member-portal/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify({ token, email_opt_out }),
+    }),
+  getAdminNewsletters: () =>
+    request<{ items: NewsletterCampaign[]; audienceCounts: Record<string, number>; optedOutCount: number }>(
+      '/api/admin/newsletters'
+    ),
+  sendAdminNewsletter: (payload: { subject: string; body_text: string; audience: string }) =>
+    request<{ ok: boolean; campaign: NewsletterCampaign; errors: string[] }>('/api/admin/newsletters/send', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminNewsletter: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/newsletters/${id}`, { method: 'DELETE' }),
 };
+
+export interface PaymentTransaction {
+  id: number;
+  receipt_number: string;
+  kind: 'membership' | 'event' | 'donation';
+  provider: string;
+  status: 'pending' | 'paid' | 'refunded' | 'failed';
+  amount_cents: number;
+  currency: string;
+  payer_name: string;
+  payer_email: string;
+  member_id: number | null;
+  event_id: number | null;
+  rsvp_id: number | null;
+  stripe_session_id: string;
+  notes: string;
+  paid_at: string;
+  created_at: string;
+}
+
+export interface PaymentSettings {
+  currency: string;
+  stripeEnabled: boolean;
+  stripePublishableKey: string;
+  hasStripeSecretKey: boolean;
+  defaultMembershipFeeCents: number;
+}
+
+export interface ExpiringMember {
+  id: number;
+  membership_id: string;
+  name: string;
+  email: string;
+  phone: string;
+  payment_status: string;
+  member_status: string;
+  tier: number;
+  membership_expires_at: string;
+  renewal_reminded_at: string;
+  registered_at: string;
+  renewal_state: 'expired' | 'expiring_soon' | 'unset';
+}
+
+export interface MemberPortalOverview {
+  member: {
+    id: number;
+    membership_id: string;
+    name: string;
+    email: string;
+    phone: string;
+    wechat_id: string;
+    whatsapp_id: string;
+    hometown: string;
+    address: string;
+    payment_status: string;
+    member_status: string;
+    tier: number;
+    membership_expires_at: string;
+    email_opt_out: boolean;
+    registered_at: string;
+  };
+  receipts: PaymentTransaction[];
+  rsvps: Array<{
+    id: number;
+    announcement_id: number;
+    name: string;
+    guests: number;
+    status: string;
+    checked_in_at: string;
+    payment_status: string;
+    amount_cents: number;
+    receipt_number: string;
+    created_at: string;
+    event_title: string;
+    event_title_zh: string;
+    event_date: string;
+    venue: string;
+    venue_address: string;
+  }>;
+  cardQrUrl: string;
+}
+
+export interface NewsletterCampaign {
+  id: number;
+  subject: string;
+  body_text: string;
+  audience: string;
+  status: string;
+  recipient_count: number;
+  sent_count: number;
+  skipped_count: number;
+  error_count: number;
+  created_by: string;
+  sent_at: string;
+  created_at: string;
+}
 
 export interface VisitorLogItem {
   id: number;

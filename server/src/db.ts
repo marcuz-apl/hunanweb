@@ -405,6 +405,99 @@ export function initSchema(db: DatabaseSync): void {
   ensureDefaultBannerLogoPath(db);
   ensureMediaOwnershipColumns(db);
   backfillGuestsFromEventRsvps(db);
+  ensurePhase3PaymentAndRenewalSchema(db);
+  ensurePhase4MemberPortalAndNewsletterSchema(db);
+}
+
+function ensurePhase4MemberPortalAndNewsletterSchema(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS newsletter_campaigns (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      subject TEXT NOT NULL,
+      body_text TEXT NOT NULL,
+      audience TEXT NOT NULL DEFAULT 'all_members',
+      status TEXT NOT NULL DEFAULT 'sent',
+      recipient_count INTEGER NOT NULL DEFAULT 0,
+      sent_count INTEGER NOT NULL DEFAULT 0,
+      skipped_count INTEGER NOT NULL DEFAULT 0,
+      error_count INTEGER NOT NULL DEFAULT 0,
+      created_by TEXT NOT NULL DEFAULT '',
+      sent_at TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_newsletter_created ON newsletter_campaigns(created_at DESC, id DESC);
+  `);
+
+  const regCols = new Set(
+    (db.prepare('PRAGMA table_info(member_registrations)').all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  if (!regCols.has('email_opt_out')) {
+    db.exec('ALTER TABLE member_registrations ADD COLUMN email_opt_out INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!regCols.has('unsubscribe_token')) {
+    db.exec("ALTER TABLE member_registrations ADD COLUMN unsubscribe_token TEXT NOT NULL DEFAULT ''");
+  }
+}
+
+function ensurePhase3PaymentAndRenewalSchema(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS payment_transactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      receipt_number TEXT NOT NULL UNIQUE,
+      kind TEXT NOT NULL CHECK(kind IN ('membership', 'event', 'donation')) DEFAULT 'membership',
+      provider TEXT NOT NULL DEFAULT 'manual',
+      status TEXT NOT NULL CHECK(status IN ('pending', 'paid', 'refunded', 'failed')) DEFAULT 'paid',
+      amount_cents INTEGER NOT NULL DEFAULT 0,
+      currency TEXT NOT NULL DEFAULT 'CAD',
+      payer_name TEXT NOT NULL DEFAULT '',
+      payer_email TEXT NOT NULL DEFAULT '',
+      member_id INTEGER REFERENCES member_registrations(id) ON DELETE SET NULL,
+      event_id INTEGER REFERENCES announcements(id) ON DELETE SET NULL,
+      rsvp_id INTEGER REFERENCES event_rsvps(id) ON DELETE SET NULL,
+      stripe_session_id TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      paid_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_payment_tx_date ON payment_transactions(paid_at DESC, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_payment_tx_member ON payment_transactions(member_id);
+    CREATE INDEX IF NOT EXISTS idx_payment_tx_event ON payment_transactions(event_id);
+  `);
+
+  const regCols = new Set(
+    (db.prepare('PRAGMA table_info(member_registrations)').all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  if (!regCols.has('membership_expires_at')) {
+    db.exec("ALTER TABLE member_registrations ADD COLUMN membership_expires_at TEXT NOT NULL DEFAULT ''");
+  }
+  if (!regCols.has('renewal_reminded_at')) {
+    db.exec("ALTER TABLE member_registrations ADD COLUMN renewal_reminded_at TEXT NOT NULL DEFAULT ''");
+  }
+
+  const annCols = new Set(
+    (db.prepare('PRAGMA table_info(announcements)').all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  if (!annCols.has('ticket_price_cents')) {
+    db.exec('ALTER TABLE announcements ADD COLUMN ticket_price_cents INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!annCols.has('ticket_currency')) {
+    db.exec("ALTER TABLE announcements ADD COLUMN ticket_currency TEXT NOT NULL DEFAULT 'CAD'");
+  }
+
+  const rsvpCols = new Set(
+    (db.prepare('PRAGMA table_info(event_rsvps)').all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  if (!rsvpCols.has('payment_status')) {
+    db.exec("ALTER TABLE event_rsvps ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'free'");
+  }
+  if (!rsvpCols.has('amount_cents')) {
+    db.exec('ALTER TABLE event_rsvps ADD COLUMN amount_cents INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!rsvpCols.has('receipt_number')) {
+    db.exec("ALTER TABLE event_rsvps ADD COLUMN receipt_number TEXT NOT NULL DEFAULT ''");
+  }
 }
 
 function ensureMediaOwnershipColumns(db: DatabaseSync): void {

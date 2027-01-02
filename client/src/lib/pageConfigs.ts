@@ -275,8 +275,8 @@ export interface InternalArchivePageConfig {
 }
 
 export const DEFAULT_INTERNAL_ARCHIVE_CONFIG: InternalArchivePageConfig = {
-  headingEn: 'Internal Archive',
-  headingZh: '理事会内部档案',
+  headingEn: 'Council Portal',
+  headingZh: '理事专页',
   subtitleEn:
     'Confidential workspace for Council Committee members only. All society filings, annual returns, meeting minutes, and financial archives are hosted locally under protected access.',
   subtitleZh:

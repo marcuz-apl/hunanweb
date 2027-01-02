@@ -185,6 +185,11 @@ export function RsvpPage() {
                     : `${spotsRemaining} spot${spotsRemaining === 1 ? '' : 's'} left`}
               </span>
             )}
+            {event.ticket_price_cents && event.ticket_price_cents > 0 ? (
+              <span className="inline-flex items-center rounded-full bg-[#C42026]/10 px-3 py-1 font-semibold text-[#C42026] ring-1 ring-[#C42026]/25 tabular-nums">
+                {`$${(event.ticket_price_cents / 100).toFixed(2)} ${event.ticket_currency || 'CAD'} / ${zh ? '位' : 'guest'}`}
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -201,6 +206,36 @@ export function RsvpPage() {
                   ? `您的活动报名已登记（编号 #${submittedId}，共 ${Number(form.guests) || 1} 位）。`
                   : `Your attendance for ${Number(form.guests) || 1} guest${(Number(form.guests) || 1) === 1 ? '' : 's'} has been recorded (Ref #${submittedId}).`}
               </p>
+              {event.ticket_price_cents && event.ticket_price_cents > 0 ? (
+                <div className="mx-auto max-w-md rounded-xl border border-[#E5E0D8] bg-[#FAF8F5] px-4 py-3 text-xs text-[#4A453E] space-y-2">
+                  <div className="font-semibold text-[#181715]">
+                    {zh
+                      ? `活动费用总计：$${(((event.ticket_price_cents || 0) * (Number(form.guests) || 1)) / 100).toFixed(2)} ${event.ticket_currency || 'CAD'}`
+                      : `Total Event Fee: $${(((event.ticket_price_cents || 0) * (Number(form.guests) || 1)) / 100).toFixed(2)} ${event.ticket_currency || 'CAD'}`}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const res = await api.createPublicCheckout({
+                          kind: 'event',
+                          event_id: event.id,
+                          rsvp_id: submittedId,
+                          payer_name: form.name,
+                          payer_email: form.email,
+                          return_path: `/rsvp/${event.id}`,
+                        });
+                        if (res.url) window.location.href = res.url;
+                      } catch {
+                        // Stripe not enabled — e-Transfer / pay at door applies
+                      }
+                    }}
+                    className="inline-flex items-center justify-center rounded-lg bg-[#C42026] px-4 py-2 text-xs font-semibold text-white hover:bg-[#9E181D] cursor-pointer"
+                  >
+                    {zh ? '在线支付 (Stripe)' : 'Pay Online (Stripe)'}
+                  </button>
+                </div>
+              ) : null}
               <div className="pt-3 flex justify-center gap-3">
                 <button
                   type="button"

@@ -117,138 +117,30 @@ export function SettingsPage() {
 
       <form onSubmit={saveSettings} className="space-y-6">
         {/* General Card */}
-        <section className="rounded-2xl border border-[#E5E0D8] bg-white p-6 sm:p-8 space-y-6">
-          <div className="border-b border-[#EFEBE4] pb-4">
+        <section className="rounded-2xl border border-[#E5E0D8] bg-white p-5 sm:p-7 space-y-5">
+          <div className="border-b border-[#EFEBE4] pb-3.5">
             <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
               <Globe className="h-5 w-5 text-[#C42026]" />
               General
             </h2>
             <p className="mt-1 text-xs text-[#6B655D]">
-              Site identity, bilingual homepage hero copy, taglines, footer attribution, and official banner.
+              Organization identity, language &amp; location, homepage copy, and brand assets.
             </p>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Site Name (English)</label>
-              <input
-                type="text"
-                value={settings.site_name || ''}
-                onChange={(e) => updateField('site_name', e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Site Name (Secondary Language)</label>
-              <input
-                type="text"
-                value={settings.site_name_zh || ''}
-                onChange={(e) => updateField('site_name_zh', e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-4">
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Short Code / Acronym</label>
-              <input
-                type="text"
-                value={settings.site_short_name || ''}
-                onChange={(e) => updateField('site_short_name', e.target.value)}
-                placeholder="e.g., Portal"
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">CMS Studio Title</label>
-              <input
-                type="text"
-                value={settings.cms_title || ''}
-                onChange={(e) => updateField('cms_title', e.target.value)}
-                placeholder="Community CMS Studio"
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Default Author</label>
-              <input
-                type="text"
-                value={settings.default_author || ''}
-                onChange={(e) => updateField('default_author', e.target.value)}
-                placeholder="Editorial Team"
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Export / Backup Prefix</label>
-              <input
-                type="text"
-                value={settings.file_prefix || ''}
-                onChange={(e) => updateField('file_prefix', e.target.value)}
-                placeholder="portal"
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 font-mono text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-3">
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Legal Organization Name</label>
-              <input
-                type="text"
-                value={settings.site_legal_name || ''}
-                onChange={(e) => updateField('site_legal_name', e.target.value)}
-                placeholder="Community Association"
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Primary Domain</label>
-              <input
-                type="text"
-                value={settings.site_domain || ''}
-                onChange={(e) => updateField('site_domain', e.target.value)}
-                placeholder="example.org"
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Established Year</label>
-              <input
-                type="text"
-                value={settings.site_established_year || ''}
-                onChange={(e) => updateField('site_established_year', e.target.value)}
-                placeholder="2017"
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-3">
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Location / Map Query (Primary)</label>
-              <input
-                type="text"
-                value={settings.site_location || ''}
-                onChange={(e) => updateField('site_location', e.target.value)}
-                placeholder="City, Province/State, Country"
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Location Label (Secondary Language)</label>
-              <input
-                type="text"
-                value={settings.site_location_zh || ''}
-                onChange={(e) => updateField('site_location_zh', e.target.value)}
-                placeholder="Secondary language location label"
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
+          {/* 1. Secondary Language (Top Row, Right 50%) */}
+          <div className="grid items-end gap-4 md:grid-cols-2">
+            <div className="space-y-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7B746B]">
+                Organization Identity &amp; Language
+              </div>
+              <p className="text-xs text-[#6B655D]">
+                Choose your public secondary language first, then click <strong>Auto-Translate</strong> to populate all secondary-language fields below.
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-[#4A4640]">Secondary Language (Public Toggler)</label>
-              <div className="mt-1.5 flex items-center gap-2">
+              <div className="mt-1 flex items-center gap-2">
                 <select
                   value={settings.secondary_lang || 'zh'}
                   onChange={(e) => {
@@ -256,7 +148,7 @@ export function SettingsPage() {
                     setTranslateMsg('');
                     setTranslateErr('');
                   }}
-                  className="min-w-0 flex-1 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none cursor-pointer"
+                  className="min-w-0 flex-1 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none cursor-pointer"
                 >
                   <option value="zh">Chinese (中文)</option>
                   <option value="fr">French (FR · Français)</option>
@@ -268,152 +160,280 @@ export function SettingsPage() {
                   disabled={translating}
                   onClick={autoTranslateSecondary}
                   title="Auto-translate Primary English fields into the selected Secondary Language (draft only — review before saving)"
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#C42026]/40 bg-[#FDF2F2] px-3 py-2.5 text-xs font-semibold text-[#C42026] hover:bg-red-100 disabled:opacity-60 transition-colors cursor-pointer"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#C42026]/40 bg-[#FDF2F2] px-3 py-2 text-xs font-semibold text-[#C42026] hover:bg-red-100 disabled:opacity-60 transition-colors cursor-pointer"
                 >
                   <Languages className="h-3.5 w-3.5" />
                   {translating ? 'Translating...' : 'Auto-Translate'}
                 </button>
               </div>
-              {translateMsg && <p className="mt-1.5 text-[11px] font-medium text-emerald-700">{translateMsg}</p>}
-              {translateErr && <p className="mt-1.5 text-[11px] font-medium text-red-700">{translateErr}</p>}
+              {translateMsg && <p className="mt-1 text-[11px] font-medium text-emerald-700">{translateMsg}</p>}
+              {translateErr && <p className="mt-1 text-[11px] font-medium text-red-700">{translateErr}</p>}
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Headline</label>
-            <input
-              type="text"
-              value={settings.hero_title || ''}
-              onChange={(e) => updateField('hero_title', e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-            />
+          {/* 2. Organization Identity (Uniform 4-column & 2-column rows) */}
+          <div className="space-y-3.5">
+            {/* 4 equal boxes */}
+            <div className="grid gap-3.5 md:grid-cols-4">
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Site Name (English)</label>
+                <input
+                  type="text"
+                  value={settings.site_name || ''}
+                  onChange={(e) => updateField('site_name', e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Site Name (Secondary)</label>
+                <input
+                  type="text"
+                  value={settings.site_name_zh || ''}
+                  onChange={(e) => updateField('site_name_zh', e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Short Code</label>
+                <input
+                  type="text"
+                  value={settings.site_short_name || ''}
+                  onChange={(e) => updateField('site_short_name', e.target.value)}
+                  placeholder="e.g., Portal"
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Legal Organization Name</label>
+                <input
+                  type="text"
+                  value={settings.site_legal_name || ''}
+                  onChange={(e) => updateField('site_legal_name', e.target.value)}
+                  placeholder="Community Association"
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* 4 equal boxes */}
+            <div className="grid gap-3.5 md:grid-cols-4">
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Primary Domain</label>
+                <input
+                  type="text"
+                  value={settings.site_domain || ''}
+                  onChange={(e) => updateField('site_domain', e.target.value)}
+                  placeholder="example.org"
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Est. Year</label>
+                <input
+                  type="text"
+                  value={settings.site_established_year || ''}
+                  onChange={(e) => updateField('site_established_year', e.target.value)}
+                  placeholder="2017"
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">CMS Studio Title</label>
+                <input
+                  type="text"
+                  value={settings.cms_title || ''}
+                  onChange={(e) => updateField('cms_title', e.target.value)}
+                  placeholder="Community CMS Studio"
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Default Author</label>
+                <input
+                  type="text"
+                  value={settings.default_author || ''}
+                  onChange={(e) => updateField('default_author', e.target.value)}
+                  placeholder="Editorial Team"
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* 2 equal boxes: Location */}
+            <div className="grid gap-3.5 md:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Location / Map Query (Primary)</label>
+                <input
+                  type="text"
+                  value={settings.site_location || ''}
+                  onChange={(e) => updateField('site_location', e.target.value)}
+                  placeholder="City, Province/State, Country"
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Location Label (Secondary)</label>
+                <input
+                  type="text"
+                  value={settings.site_location_zh || ''}
+                  onChange={(e) => updateField('site_location_zh', e.target.value)}
+                  placeholder="Secondary language location label"
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* 2 equal boxes: Site Tagline */}
+            <div className="grid gap-3.5 md:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Site Tagline (English)</label>
+                <input
+                  type="text"
+                  value={settings.site_tagline || ''}
+                  onChange={(e) => updateField('site_tagline', e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Site Tagline (Secondary)</label>
+                <input
+                  type="text"
+                  value={settings.site_tagline_zh || ''}
+                  onChange={(e) => updateField('site_tagline_zh', e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* 2 equal boxes: Footer Attribution */}
+            <div className="grid gap-3.5 md:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Footer Attribution (English)</label>
+                <input
+                  type="text"
+                  value={settings.footer_text || ''}
+                  onChange={(e) => updateField('footer_text', e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Footer Attribution (Secondary)</label>
+                <input
+                  type="text"
+                  value={settings.footer_text_zh || ''}
+                  onChange={(e) => updateField('footer_text_zh', e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-2">
-            <div className="flex flex-col">
-              <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Subtitle (English)</label>
-              <textarea
-                rows={3}
-                value={settings.hero_subtitle || ''}
-                onChange={(e) => updateField('hero_subtitle', e.target.value)}
-                className="mt-1.5 w-full flex-1 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
+          {/* 3. Homepage Hero (All Hero boxes grouped together) */}
+          <div className="border-t border-[#F0EBE4] pt-4 space-y-3.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7B746B]">
+              Homepage Hero
             </div>
-            <div className="flex flex-col">
-              <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Subtitle (Secondary Language)</label>
-              <textarea
-                rows={3}
-                value={settings.hero_subtitle_zh || ''}
-                onChange={(e) => updateField('hero_subtitle_zh', e.target.value)}
-                className="mt-1.5 w-full flex-1 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
+            <div className="grid gap-3.5 md:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Headline</label>
+                <input
+                  type="text"
+                  value={settings.hero_title || ''}
+                  onChange={(e) => updateField('hero_title', e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+              <div className="hidden md:block" />
+
+              <div className="flex flex-col">
+                <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Subtitle (English)</label>
+                <textarea
+                  rows={2}
+                  value={settings.hero_subtitle || ''}
+                  onChange={(e) => updateField('hero_subtitle', e.target.value)}
+                  className="mt-1 w-full flex-1 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
+              <div className="flex flex-col">
+                <label className="block text-xs font-medium text-[#4A4640]">Homepage Hero Subtitle (Secondary)</label>
+                <textarea
+                  rows={2}
+                  value={settings.hero_subtitle_zh || ''}
+                  onChange={(e) => updateField('hero_subtitle_zh', e.target.value)}
+                  className="mt-1 w-full flex-1 rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3 py-2 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
+                />
+              </div>
             </div>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Site Tagline (English)</label>
-              <input
-                type="text"
-                value={settings.site_tagline || ''}
-                onChange={(e) => updateField('site_tagline', e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
+          {/* 4. Brand Assets */}
+          <div className="border-t border-[#F0EBE4] pt-4 space-y-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7B746B]">
+              Brand Assets
             </div>
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Site Tagline (Secondary Language)</label>
-              <input
-                type="text"
-                value={settings.site_tagline_zh || ''}
-                onChange={(e) => updateField('site_tagline_zh', e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Footer Attribution (English)</label>
-              <input
-                type="text"
-                value={settings.footer_text || ''}
-                onChange={(e) => updateField('footer_text', e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#4A4640]">Footer Attribution (Secondary Language)</label>
-              <input
-                type="text"
-                value={settings.footer_text_zh || ''}
-                onChange={(e) => updateField('footer_text_zh', e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#C42026] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-3 pt-1">
-            {(
-              [
-                {
-                  key: 'logo_path',
-                  label: 'Official Banner / Logo',
-                  desc: 'Header & Admin sidebar',
-                  emptyLabel: '(text title)',
-                },
-                {
-                  key: 'favicon_path',
-                  label: 'Organization Emblem / Icon',
-                  desc: 'Footer & About modal',
-                  emptyLabel: '(hidden)',
-                },
-                {
-                  key: 'join_banner_path',
-                  label: 'Join Us Default Banner',
-                  desc: 'Membership page hero',
-                  emptyLabel: '(gradient)',
-                },
-              ] as const
-            ).map((item) => {
-              const val = settings[item.key] || '';
-              return (
-                <div key={item.key} className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5]/60 p-4 space-y-2.5">
-                  <div>
-                    <div className="text-xs font-semibold text-[#181715]">{item.label}</div>
-                    <div className="text-[11px] text-[#7B746B]">{item.desc}</div>
-                  </div>
-                  {val && (
-                    <img
-                      src={val}
-                      alt={item.label}
-                      className="h-12 w-auto max-w-full rounded-md object-contain ring-1 ring-black/10 bg-white"
-                    />
-                  )}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPickerTarget(item.key)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs font-medium hover:border-[#181715] cursor-pointer"
-                    >
-                      <ImageIcon className="h-3.5 w-3.5" />
-                      Choose / Upload
-                    </button>
+            <div className="grid gap-4 md:grid-cols-3">
+              {(
+                [
+                  {
+                    key: 'logo_path',
+                    label: 'Official Banner / Logo',
+                    desc: 'Header & Admin sidebar',
+                    emptyLabel: '(text title)',
+                  },
+                  {
+                    key: 'favicon_path',
+                    label: 'Organization Emblem / Icon',
+                    desc: 'Footer & browser tab',
+                    emptyLabel: '(hidden)',
+                  },
+                  {
+                    key: 'join_banner_path',
+                    label: 'Join Us Default Banner',
+                    desc: 'Membership page hero',
+                    emptyLabel: '(gradient)',
+                  },
+                ] as const
+              ).map((item) => {
+                const val = settings[item.key] || '';
+                return (
+                  <div key={item.key} className="rounded-xl border border-[#ECE6DD] bg-[#FAF8F5]/60 p-4 space-y-2.5">
+                    <div>
+                      <div className="text-xs font-semibold text-[#181715]">{item.label}</div>
+                      <div className="text-[11px] text-[#7B746B]">{item.desc}</div>
+                    </div>
                     {val && (
+                      <img
+                        src={val}
+                        alt={item.label}
+                        className="h-12 w-auto max-w-full rounded-md object-contain ring-1 ring-black/10 bg-white"
+                      />
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => updateField(item.key, '')}
-                        className="inline-flex items-center rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs font-medium text-[#5E5952] hover:border-[#181715] hover:text-[#181715] cursor-pointer"
+                        onClick={() => setPickerTarget(item.key)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDD7CE] bg-white px-3 py-1.5 text-xs font-medium hover:border-[#181715] cursor-pointer"
                       >
-                        Clear
+                        <ImageIcon className="h-3.5 w-3.5" />
+                        Choose / Upload
                       </button>
-                    )}
+                      {val && (
+                        <button
+                          type="button"
+                          onClick={() => updateField(item.key, '')}
+                          className="inline-flex items-center rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1.5 text-xs font-medium text-[#5E5952] hover:border-[#181715] hover:text-[#181715] cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <div className="truncate text-[11px] text-[#7B746B]">
+                      <code className="rounded bg-white px-1.5 py-0.5 text-[#181715]">{val || item.emptyLabel}</code>
+                    </div>
                   </div>
-                  <div className="truncate text-[11px] text-[#7B746B]">
-                    <code className="rounded bg-white px-1.5 py-0.5 text-[#181715]">{val || item.emptyLabel}</code>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </section>
 
@@ -769,7 +789,27 @@ export function SettingsPage() {
             <span className="font-semibold text-[#3A3733]">
               Automatic Rolling Backups (<code>./data/backups/</code> · last 7 kept)
             </span>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-1.5 text-[#5E5952]">
+                <span>Prefix:</span>
+                <input
+                  type="text"
+                  aria-label="Backup file prefix"
+                  value={settings.file_prefix || ''}
+                  onChange={(e) => updateField('file_prefix', e.target.value)}
+                  onBlur={async () => {
+                    try {
+                      const res = await api.updateAdminSettings({ file_prefix: settings.file_prefix || 'portal' });
+                      setSettings(res.settings);
+                      setFreqMsg(`Backup prefix saved (${res.settings.file_prefix || 'portal'})`);
+                    } catch {
+                      // ignore blur error; user can also save via Save Settings
+                    }
+                  }}
+                  placeholder="portal"
+                  className="w-24 rounded-lg border border-[#DDD7CE] bg-white px-2 py-1 font-mono text-xs text-[#181715] focus:border-[#C42026] focus:outline-none"
+                />
+              </label>
               <label className="flex items-center gap-1.5 text-[#5E5952]">
                 <span>Frequency:</span>
                 <select
