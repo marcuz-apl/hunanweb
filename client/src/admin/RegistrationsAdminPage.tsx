@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowLeftRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   ExternalLink,
   Eye,
+  GitMerge,
   Link2,
   Mail,
   Pencil,
@@ -63,6 +67,10 @@ export function RegistrationsAdminPage() {
   const [items, setItems] = useState<MemberRegistration[]>([]);
   const [statusCounts, setStatusCounts] = useState({ all: 0, registered: 0, pending: 0, observer: 0 });
   const [incompleteCount, setIncompleteCount] = useState(0);
+  const [regYears, setRegYears] = useState<string[]>([]);
+  const [regYearFilter, setRegYearFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
   const [memberStatusFilter, setMemberStatusFilter] = useState('');
   const [feeFilter, setFeeFilter] = useState('');
   const [tierFilter, setTierFilter] = useState('');
@@ -83,6 +91,51 @@ export function RegistrationsAdminPage() {
 
   // Batch Email Reminders Modal
   const [batchOpen, setBatchOpen] = useState(false);
+
+  // Merge Duplicate Member Modal (defaults to Manual Merge unless admin switches to Auto-Merge)
+  const [mergeOpen, setMergeOpen] = useState(false);
+
+  // Styled in-app confirmation popup (replaces native browser confirm())
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    message: string;
+    detail?: string;
+    confirmLabel: string;
+    tone: 'danger' | 'primary';
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmErr, setConfirmErr] = useState('');
+  const [mergeAllMembers, setMergeAllMembers] = useState<MemberRegistration[]>([]);
+  const [mergeKeepId, setMergeKeepId] = useState<number | null>(null);
+  const [mergeDupId, setMergeDupId] = useState<number | null>(null);
+  const [mergeMode, setMergeMode] = useState<'manual' | 'auto'>('manual');
+  const [mergeFilter, setMergeFilter] = useState('');
+  const [merging, setMerging] = useState(false);
+  const [mergeErr, setMergeErr] = useState('');
+  const [mergeManual, setMergeManual] = useState<{
+    name: string;
+    email: string;
+    phone: string;
+    wechat_id: string;
+    whatsapp_id: string;
+    hometown: string;
+    payment_method: string;
+    payment_status: FeeStatus;
+    member_status: MemberStatus;
+    notes: string;
+  }>({
+    name: '',
+    email: '',
+    phone: '',
+    wechat_id: '',
+    whatsapp_id: '',
+    hometown: '',
+    payment_method: '',
+    payment_status: 'pending',
+    member_status: 'pending',
+    notes: '',
+  });
   const [batchNote, setBatchNote] = useState('');
   const [batchSending, setBatchSending] = useState(false);
   const [batchResult, setBatchResult] = useState<{
@@ -101,36 +154,44 @@ export function RegistrationsAdminPage() {
   const [saving, setSaving] = useState(false);
   const [modalErr, setModalErr] = useState('');
 
-  const load = async () => {
-    setLoading(true);
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await api.getAdminRegistrations({
         member_status: memberStatusFilter || undefined,
         fee: feeFilter || undefined,
         tier: tierFilter || undefined,
         missing: missingFilter || undefined,
+        reg_year: regYearFilter || undefined,
         q: q.trim() || undefined,
       });
       setItems(res.items);
       if (res.statusCounts) setStatusCounts(res.statusCounts);
       if (typeof res.incompleteCount === 'number') setIncompleteCount(res.incompleteCount);
+      if (Array.isArray(res.regYears)) setRegYears(res.regYears);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
+    setPage(1);
     load();
-  }, [memberStatusFilter, feeFilter, tierFilter, missingFilter, q]);
+  }, [memberStatusFilter, feeFilter, tierFilter, missingFilter, regYearFilter, q]);
 
-  const loadGuests = async () => {
-    setGuestsLoading(true);
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageStart = (safePage - 1) * PAGE_SIZE;
+  const visibleItems = items.slice(pageStart, pageStart + PAGE_SIZE);
+
+  const loadGuests = async (silent = false) => {
+    if (!silent) setGuestsLoading(true);
     try {
       const res = await api.getAdminGuests(q.trim() || undefined);
       setGuests(res.items);
       setGuestTotal(res.total);
     } finally {
-      setGuestsLoading(false);
+      if (!silent) setGuestsLoading(false);
     }
   };
 
@@ -138,16 +199,34 @@ export function RegistrationsAdminPage() {
     loadGuests();
   }, [q]);
 
-  const handlePromoteGuest = async (g: GuestRecord) => {
-    if (!confirm(`Promote "${g.name}" from Guest to Association Member (assigning a Membership ID)?`)) return;
-    await api.promoteGuestToMember(g.id);
-    await Promise.all([load(), loadGuests()]);
+  const handlePromoteGuest = (g: GuestRecord) => {
+    setConfirmErr('');
+    setConfirmAction({
+      title: 'Promote Guest to Member',
+      message: `Promote "${g.name}" from Guest to Association Member?`,
+      detail: 'A new Membership ID (YYYYNNN) will be assigned automatically and their contact details will be copied to Member Registrations.',
+      confirmLabel: 'Promote to Member',
+      tone: 'primary',
+      onConfirm: async () => {
+        await api.promoteGuestToMember(g.id);
+        await Promise.all([load(true), loadGuests(true)]);
+      },
+    });
   };
 
-  const handleDeleteGuest = async (g: GuestRecord) => {
-    if (!confirm(`Remove guest "${g.name}" from the Guests list?`)) return;
-    await api.deleteAdminGuest(g.id);
-    loadGuests();
+  const handleDeleteGuest = (g: GuestRecord) => {
+    setConfirmErr('');
+    setConfirmAction({
+      title: 'Remove Guest Record',
+      message: `Remove guest "${g.name}" from the Guests list?`,
+      detail: 'This permanently deletes this guest record and cannot be undone.',
+      confirmLabel: 'Remove Guest',
+      tone: 'danger',
+      onConfirm: async () => {
+        await api.deleteAdminGuest(g.id);
+        await loadGuests(true);
+      },
+    });
   };
 
   const openUpdateLinkModal = async (member: MemberRegistration, sendEmail = false) => {
@@ -176,6 +255,113 @@ export function RegistrationsAdminPage() {
     }
   };
 
+  const computeAutoMerged = (keep: MemberRegistration, dup: MemberRegistration) => {
+    const pick = (k: 'name' | 'email' | 'phone' | 'wechat_id' | 'whatsapp_id' | 'hometown' | 'payment_method') =>
+      String(dup[k] || '').trim() || String(keep[k] || '').trim();
+    const oldPay = keep.payment_status || 'pending';
+    const newPay = dup.payment_status || 'pending';
+    const payment_status: FeeStatus =
+      newPay === 'paid' || newPay === 'volunteer'
+        ? newPay
+        : oldPay === 'paid' || oldPay === 'volunteer'
+          ? oldPay
+          : 'pending';
+    const oldStat = keep.member_status || 'pending';
+    const newStat = dup.member_status || 'pending';
+    const member_status: MemberStatus =
+      oldStat === 'registered' || newStat === 'registered' ? 'registered' : newStat || oldStat || 'pending';
+    const noteParts = [String(keep.notes || '').trim(), String(dup.notes || '').trim()].filter(Boolean);
+    return {
+      name: pick('name'),
+      email: pick('email'),
+      phone: pick('phone'),
+      wechat_id: pick('wechat_id'),
+      whatsapp_id: pick('whatsapp_id'),
+      hometown: pick('hometown'),
+      payment_method: pick('payment_method'),
+      payment_status,
+      member_status,
+      notes: [...new Set(noteParts)].join(' | '),
+    };
+  };
+
+  const isOlderMember = (a: MemberRegistration, b: MemberRegistration) => {
+    const idA = String(a.membership_id || '').trim();
+    const idB = String(b.membership_id || '').trim();
+    if (idA && idB && idA !== idB) {
+      if (/^\d+$/.test(idA) && /^\d+$/.test(idB)) return Number(idA) < Number(idB);
+      return idA < idB;
+    }
+    if (a.registered_at && b.registered_at && a.registered_at !== b.registered_at) {
+      return a.registered_at < b.registered_at;
+    }
+    return a.id < b.id;
+  };
+
+  const openMergeModal = async (clicked: MemberRegistration) => {
+    setMergeErr('');
+    setMergeFilter('');
+    setMergeMode('manual');
+    setMergeOpen(true);
+
+    let all = items;
+    try {
+      const res = await api.getAdminRegistrations();
+      all = res.items;
+    } catch {
+      // fall back to currently loaded items
+    }
+    setMergeAllMembers(all);
+
+    const norm = (s: string | undefined) => String(s || '').trim().toLowerCase();
+    const digits = (s: string | undefined) => String(s || '').replace(/\D/g, '');
+    const match = all.find(
+      (other) =>
+        other.id !== clicked.id &&
+        ((norm(clicked.name) && norm(other.name) === norm(clicked.name)) ||
+          (norm(clicked.email) && norm(other.email) === norm(clicked.email)) ||
+          (norm(clicked.wechat_id) && norm(other.wechat_id) === norm(clicked.wechat_id)) ||
+          (digits(clicked.phone).length >= 7 && digits(other.phone) === digits(clicked.phone)))
+    );
+
+    if (match) {
+      const [keep, dup] = isOlderMember(clicked, match) ? [clicked, match] : [match, clicked];
+      setMergeKeepId(keep.id);
+      setMergeDupId(dup.id);
+      setMergeManual(computeAutoMerged(keep, dup));
+    } else {
+      setMergeKeepId(clicked.id);
+      setMergeDupId(null);
+    }
+  };
+
+  const mergeKeepMember = mergeAllMembers.find((m) => m.id === mergeKeepId) || null;
+  const mergeDupMember = mergeAllMembers.find((m) => m.id === mergeDupId) || null;
+  const autoPreview = mergeKeepMember && mergeDupMember ? computeAutoMerged(mergeKeepMember, mergeDupMember) : null;
+
+  const syncManualFromPair = (keep: MemberRegistration | null, dup: MemberRegistration | null) => {
+    if (keep && dup) setMergeManual(computeAutoMerged(keep, dup));
+  };
+
+  const handleConfirmMerge = async () => {
+    if (!mergeKeepMember || !mergeDupMember) return;
+    setMerging(true);
+    setMergeErr('');
+    try {
+      await api.mergeRegistrations(
+        mergeKeepMember.id,
+        mergeDupMember.id,
+        mergeMode === 'manual' ? mergeManual : undefined
+      );
+      setMergeOpen(false);
+      await load(true);
+    } catch (err) {
+      setMergeErr(err instanceof Error ? err.message : 'Failed to merge member records');
+    } finally {
+      setMerging(false);
+    }
+  };
+
   const changeFeeStatus = async (id: number, payment_status: FeeStatus) => {
     const res = await api.updateRegistration(id, { payment_status });
     setItems((prev) => prev.map((r) => (r.id === id ? res.item : r)));
@@ -183,13 +369,22 @@ export function RegistrationsAdminPage() {
 
   const changeMemberStatus = async (id: number, member_status: MemberStatus) => {
     await api.updateRegistration(id, { member_status });
-    load();
+    await load(true);
   };
 
-  const remove = async (item: MemberRegistration) => {
-    if (!confirm(`Remove "${item.name}" from Association Member Registrations?`)) return;
-    await api.deleteRegistration(item.id);
-    load();
+  const remove = (item: MemberRegistration) => {
+    setConfirmErr('');
+    setConfirmAction({
+      title: 'Remove Member Registration',
+      message: `Remove "${item.name}" (${item.membership_id || `#${item.id}`}) from Association Member Registrations?`,
+      detail: 'This permanently deletes the registration record and releases its Membership ID for reuse.',
+      confirmLabel: 'Remove Member',
+      tone: 'danger',
+      onConfirm: async () => {
+        await api.deleteRegistration(item.id);
+        await load(true);
+      },
+    });
   };
 
   const openAddModal = () => {
@@ -229,7 +424,7 @@ export function RegistrationsAdminPage() {
         await api.updateRegistration(editingId, form);
       }
       setModalMode(null);
-      load();
+      await load(true);
     } catch (err) {
       setModalErr(err instanceof Error ? err.message : 'Save failed');
     } finally {
@@ -328,6 +523,24 @@ export function RegistrationsAdminPage() {
               {t.label} ({t.count})
             </button>
           ))}
+
+          <select
+            aria-label="Filter by registration year"
+            value={regYearFilter}
+            onChange={(e) => setRegYearFilter(e.target.value)}
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-medium cursor-pointer tabular-nums focus:outline-none ${
+              regYearFilter
+                ? 'border-[#0B4F8A] bg-[#EFF6FF] text-[#0B4F8A]'
+                : 'border-[#E2DCD2] bg-white text-[#3A3733] hover:border-[#181715]'
+            }`}
+          >
+            <option value="">Reg Year: All</option>
+            {regYears.map((yr) => (
+              <option key={yr} value={yr}>
+                Reg Year: {yr}
+              </option>
+            ))}
+          </select>
 
           <select
             aria-label="Filter by fee status"
@@ -483,6 +696,37 @@ export function RegistrationsAdminPage() {
         </div>
       ) : (
       <div className="overflow-hidden rounded-2xl border border-[#E5E0D8] bg-white">
+        {/* Table Header Bar with Pagination */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEBE4] bg-[#FAF8F5] px-4 py-2.5 text-xs">
+          <div className="text-[#5E5952] tabular-nums">
+            {items.length === 0
+              ? 'Showing 0 members'
+              : `Showing ${pageStart + 1}–${Math.min(pageStart + PAGE_SIZE, items.length)} of ${items.length} members`}
+          </div>
+          <div className="inline-flex items-center gap-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1 text-xs font-medium text-[#3A3733] hover:border-[#181715] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Prev
+            </button>
+            <span className="font-medium text-[#181715] tabular-nums">
+              Page {safePage} of {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#DDD7CE] bg-white px-2.5 py-1 text-xs font-medium text-[#3A3733] hover:border-[#181715] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#EFEBE4] bg-[#FAF8F5] text-[11px] uppercase tracking-tight text-[#6B655D]">
@@ -498,26 +742,28 @@ export function RegistrationsAdminPage() {
                 <th className="whitespace-nowrap px-1.5 py-2.5 text-center">Tier</th>
                 <th className="whitespace-nowrap px-1.5 py-2.5">Status</th>
                 <th className="whitespace-nowrap px-1.5 py-2.5">Date</th>
+                <th className="whitespace-nowrap px-1.5 py-2.5">Updated</th>
                 <th className="whitespace-nowrap px-2 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0ECE5]">
               {loading ? (
                 <tr>
-                  <td colSpan={12} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                  <td colSpan={13} className="px-4 py-10 text-center text-sm text-[#7B746B]">
                     Loading...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={12} className="px-4 py-10 text-center text-sm text-[#7B746B]">
+                  <td colSpan={13} className="px-4 py-10 text-center text-sm text-[#7B746B]">
                     No member registrations match your filters.
                   </td>
                 </tr>
               ) : (
-                items.map((item) => {
+                visibleItems.map((item) => {
                   const mStatus: MemberStatus = item.member_status || 'pending';
                   const shortDate = item.registered_at ? item.registered_at.slice(0, 10) : '—';
+                  const shortUpdated = item.updated_at ? item.updated_at.slice(0, 10) : '—';
                   return (
                     <tr key={item.id} className="hover:bg-[#FAF8F5]">
                       <td className="whitespace-nowrap px-2 py-2 font-mono text-[11px] font-semibold text-[#5E5952] tabular-nums">
@@ -603,6 +849,12 @@ export function RegistrationsAdminPage() {
                       >
                         {shortDate}
                       </td>
+                      <td
+                        className="whitespace-nowrap px-1.5 py-2 font-mono text-[11px] text-[#0B4F8A] tabular-nums"
+                        title={item.updated_at ? formatDate(item.updated_at) : undefined}
+                      >
+                        {shortUpdated}
+                      </td>
                       <td className="whitespace-nowrap px-2 py-2 text-right">
                         <div className="inline-flex items-center gap-1">
                           {mStatus === 'pending' && (
@@ -642,6 +894,14 @@ export function RegistrationsAdminPage() {
                             title="1-Click Update Link (WeChat / WhatsApp / Email)"
                           >
                             <Link2 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openMergeModal(item)}
+                            className="rounded-md p-1 text-[#0B4F8A] hover:bg-[#E6F0FA] cursor-pointer"
+                            title="Merge duplicate member ID"
+                          >
+                            <GitMerge className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
@@ -985,7 +1245,9 @@ export function RegistrationsAdminPage() {
               <div className="rounded-xl border border-[#ECE7DF] bg-[#FAF8F5] px-3.5 py-2.5 text-xs text-[#4A4640]">
                 Active filters:{' '}
                 <strong>
-                  Status: {memberStatusFilter || 'All'} · Fee: {feeFilter || 'All'} · Info: {missingFilter || 'All'}
+                  Status: {memberStatusFilter || 'All'} · Reg Year: {regYearFilter || 'All'} · Fee: {feeFilter || 'All'} ·
+                  Tier: {tierFilter || 'All'} · Info: {missingFilter || 'All'}
+                  {q.trim() ? ` · Search: "${q.trim()}"` : ''}
                 </strong>
               </div>
 
@@ -1039,6 +1301,9 @@ export function RegistrationsAdminPage() {
                       const res = await api.batchSendRegistrationUpdateLinks({
                         member_status: memberStatusFilter || undefined,
                         fee: feeFilter || undefined,
+                        tier: tierFilter || undefined,
+                        reg_year: regYearFilter || undefined,
+                        q: q.trim() || undefined,
                         missing: missingFilter || undefined,
                         custom_note: batchNote.trim() || undefined,
                       });
@@ -1053,6 +1318,426 @@ export function RegistrationsAdminPage() {
                 >
                   <Mail className="h-3.5 w-3.5" />
                   {batchSending ? 'Sending...' : 'Send Emails'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Merge Duplicate Member Modal (Manual Merge default + Auto-Merge Slider) */}
+      {mergeOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setMergeOpen(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#E5E0D8] bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEBE4] bg-[#FAF8F5] px-6 py-4">
+              <div>
+                <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#181715]">
+                  <GitMerge className="h-5 w-5 text-[#0B4F8A]" />
+                  Merge Duplicate Member IDs
+                </h2>
+                <p className="mt-0.5 text-xs text-[#6B655D]">
+                  Honors the older Legacy ID &amp; Initial Date, applies updated details from the newer ID, and records the newer date as Updated Date.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {/* Manual Merge (default) / Auto-Merge Slider */}
+                <div className="inline-flex rounded-full border border-[#D4CBBF] bg-white p-0.5 text-xs font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      syncManualFromPair(mergeKeepMember, mergeDupMember);
+                      setMergeMode('manual');
+                    }}
+                    className={`rounded-full px-3 py-1 transition-colors cursor-pointer ${
+                      mergeMode === 'manual'
+                        ? 'bg-[#0B4F8A] text-white shadow-2xs'
+                        : 'text-[#5E5952] hover:text-[#181715]'
+                    }`}
+                  >
+                    Manual Merge
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMergeMode('auto')}
+                    className={`rounded-full px-3 py-1 transition-colors cursor-pointer ${
+                      mergeMode === 'auto'
+                        ? 'bg-[#C42026] text-white shadow-2xs'
+                        : 'text-[#5E5952] hover:text-[#181715]'
+                    }`}
+                  >
+                    Auto-Merge
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMergeOpen(false)}
+                  className="rounded-lg p-1 text-[#7B746B] hover:bg-[#EFECE6] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-5 p-6">
+              {mergeErr && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700">
+                  {mergeErr}
+                </div>
+              )}
+
+              {/* Search Filter for Dropdowns */}
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8A8379]" />
+                <input
+                  type="search"
+                  value={mergeFilter}
+                  onChange={(e) => setMergeFilter(e.target.value)}
+                  placeholder="Filter member list by ID, Name, Email, Phone, or WeChat..."
+                  className="w-full rounded-xl border border-[#DDD7CE] bg-[#FAF8F5] py-2 pr-3 pl-9 text-xs focus:border-[#0B4F8A] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              {/* Pair Selector: Kept Legacy ID <-> Newer Duplicate ID */}
+              <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto_1fr]">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                      Kept Legacy ID (Honored)
+                    </span>
+                    {mergeKeepMember && (
+                      <span className="font-mono text-[11px] text-emerald-700">
+                        Init: {mergeKeepMember.registered_at.slice(0, 10)}
+                      </span>
+                    )}
+                  </div>
+                  <select
+                    value={mergeKeepId ?? ''}
+                    onChange={(e) => {
+                      const nextId = Number(e.target.value) || null;
+                      setMergeKeepId(nextId);
+                      const nextKeep = mergeAllMembers.find((m) => m.id === nextId) || null;
+                      syncManualFromPair(nextKeep, mergeDupMember);
+                    }}
+                    className="mt-2 w-full rounded-lg border border-emerald-200 bg-white px-2.5 py-2 text-xs font-medium text-[#181715]"
+                  >
+                    <option value="">Select legacy member...</option>
+                    {mergeAllMembers
+                      .filter((m) => {
+                        if (m.id === mergeKeepId) return true;
+                        if (m.id === mergeDupId) return false;
+                        const qv = mergeFilter.trim().toLowerCase();
+                        if (!qv) return true;
+                        return `${m.membership_id} ${m.name} ${m.email} ${m.phone} ${m.wechat_id}`.toLowerCase().includes(qv);
+                      })
+                      .map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.membership_id || `#${m.id}`} · {m.name} ({m.registered_at.slice(0, 10)})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!mergeKeepMember || !mergeDupMember}
+                  onClick={() => {
+                    if (!mergeKeepMember || !mergeDupMember) return;
+                    setMergeKeepId(mergeDupMember.id);
+                    setMergeDupId(mergeKeepMember.id);
+                    syncManualFromPair(mergeDupMember, mergeKeepMember);
+                  }}
+                  title="Swap Kept ID and Duplicate ID"
+                  className="mx-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#DDD7CE] bg-white text-[#4A4640] hover:border-[#0B4F8A] hover:text-[#0B4F8A] disabled:opacity-40 cursor-pointer"
+                >
+                  <ArrowLeftRight className="h-4 w-4" />
+                </button>
+
+                <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
+                      Newer Duplicate (Merged &amp; Removed)
+                    </span>
+                    {mergeDupMember && (
+                      <span className="font-mono text-[11px] text-amber-800">
+                        Date: {mergeDupMember.registered_at.slice(0, 10)}
+                      </span>
+                    )}
+                  </div>
+                  <select
+                    value={mergeDupId ?? ''}
+                    onChange={(e) => {
+                      const nextId = Number(e.target.value) || null;
+                      setMergeDupId(nextId);
+                      const nextDup = mergeAllMembers.find((m) => m.id === nextId) || null;
+                      syncManualFromPair(mergeKeepMember, nextDup);
+                    }}
+                    className="mt-2 w-full rounded-lg border border-amber-200 bg-white px-2.5 py-2 text-xs font-medium text-[#181715]"
+                  >
+                    <option value="">Select duplicate member...</option>
+                    {mergeAllMembers
+                      .filter((m) => {
+                        if (m.id === mergeDupId) return true;
+                        if (m.id === mergeKeepId) return false;
+                        const qv = mergeFilter.trim().toLowerCase();
+                        if (!qv) return true;
+                        return `${m.membership_id} ${m.name} ${m.email} ${m.phone} ${m.wechat_id}`.toLowerCase().includes(qv);
+                      })
+                      .map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.membership_id || `#${m.id}`} · {m.name} ({m.registered_at.slice(0, 10)})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Field-by-Field Preview (Auto-Merge) or Interactive Picker (Manual Merge) */}
+              {mergeKeepMember && mergeDupMember && autoPreview && (
+                <div className="overflow-hidden rounded-xl border border-[#E5E0D8]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEBE4] bg-[#FAF8F5] px-4 py-2.5 text-xs">
+                    <span className="font-semibold text-[#181715]">
+                      Final Record:{' '}
+                      <span className="font-mono text-emerald-700">
+                        {mergeKeepMember.membership_id || `#${mergeKeepMember.id}`}
+                      </span>
+                    </span>
+                    <span className="font-mono text-[11px] text-[#5E5952]">
+                      Initial Date: <strong>{mergeKeepMember.registered_at.slice(0, 10)}</strong> · Updated Date:{' '}
+                      <strong className="text-[#0B4F8A]">{mergeDupMember.registered_at.slice(0, 10)}</strong>
+                    </span>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-[#EFEBE4] bg-white text-[10px] uppercase tracking-wider text-[#7B746B]">
+                        <tr>
+                          <th className="px-3 py-2">Field</th>
+                          <th className="px-3 py-2">Old ({mergeKeepMember.membership_id || `#${mergeKeepMember.id}`})</th>
+                          <th className="px-3 py-2">New ({mergeDupMember.membership_id || `#${mergeDupMember.id}`})</th>
+                          <th className="px-3 py-2">
+                            {mergeMode === 'manual' ? 'Manual Final Value' : 'Auto-Merged Result'}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F0ECE5]">
+                        {(
+                          [
+                            ['name', 'Name'],
+                            ['email', 'Email'],
+                            ['phone', 'Phone#'],
+                            ['wechat_id', 'WeChat'],
+                            ['whatsapp_id', 'WhatsApp'],
+                            ['hometown', 'Hometown'],
+                            ['payment_method', 'Payment'],
+                            ['notes', 'Notes'],
+                          ] as const
+                        ).map(([key, label]) => {
+                          const oldVal = String(mergeKeepMember[key] || '').trim();
+                          const newVal = String(mergeDupMember[key] || '').trim();
+                          return (
+                            <tr key={key} className="hover:bg-[#FAF8F5]/70">
+                              <td className="whitespace-nowrap px-3 py-2 font-semibold text-[#5E5952]">{label}</td>
+                              <td className="max-w-[150px] truncate px-3 py-2 text-[#6B655D]" title={oldVal || undefined}>
+                                {mergeMode === 'manual' && oldVal ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setMergeManual((p) => ({ ...p, [key]: oldVal }))}
+                                    className="rounded border border-[#DDD7CE] bg-white px-2 py-0.5 text-left text-[11px] hover:border-emerald-600 hover:text-emerald-800 cursor-pointer max-w-full truncate"
+                                    title={`Use old value: ${oldVal}`}
+                                  >
+                                    {oldVal}
+                                  </button>
+                                ) : (
+                                  oldVal || <span className="text-[#BDB6AC]">—</span>
+                                )}
+                              </td>
+                              <td className="max-w-[150px] truncate px-3 py-2 text-[#181715]" title={newVal || undefined}>
+                                {mergeMode === 'manual' && newVal ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setMergeManual((p) => ({ ...p, [key]: newVal }))}
+                                    className="rounded border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-left text-[11px] text-[#0B4F8A] hover:bg-[#0B4F8A] hover:text-white cursor-pointer max-w-full truncate"
+                                    title={`Use new value: ${newVal}`}
+                                  >
+                                    {newVal}
+                                  </button>
+                                ) : (
+                                  newVal || <span className="text-[#BDB6AC]">—</span>
+                                )}
+                              </td>
+                              <td className="px-3 py-2">
+                                {mergeMode === 'auto' ? (
+                                  <span className="font-medium text-[#181715]">
+                                    {autoPreview[key] || <span className="text-[#BDB6AC]">—</span>}
+                                  </span>
+                                ) : (
+                                  <input
+                                    type="text"
+                                    value={mergeManual[key]}
+                                    onChange={(e) => setMergeManual((p) => ({ ...p, [key]: e.target.value }))}
+                                    className="w-full min-w-[160px] rounded-md border border-[#DDD7CE] bg-white px-2 py-1 text-xs focus:border-[#0B4F8A] focus:outline-none"
+                                  />
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+
+                        {/* Fee & Status row */}
+                        <tr>
+                          <td className="whitespace-nowrap px-3 py-2 font-semibold text-[#5E5952]">Fee / Status</td>
+                          <td className="px-3 py-2 text-[#6B655D] capitalize">
+                            {FEE_LABELS[mergeKeepMember.payment_status]} · {mergeKeepMember.member_status}
+                          </td>
+                          <td className="px-3 py-2 text-[#181715] capitalize">
+                            {FEE_LABELS[mergeDupMember.payment_status]} · {mergeDupMember.member_status}
+                          </td>
+                          <td className="px-3 py-2">
+                            {mergeMode === 'auto' ? (
+                              <span className="font-medium text-[#181715] capitalize">
+                                {FEE_LABELS[autoPreview.payment_status]} · {autoPreview.member_status}
+                              </span>
+                            ) : (
+                              <div className="flex flex-wrap gap-1.5">
+                                <select
+                                  value={mergeManual.payment_status}
+                                  onChange={(e) =>
+                                    setMergeManual((p) => ({ ...p, payment_status: e.target.value as FeeStatus }))
+                                  }
+                                  className="rounded-md border border-[#DDD7CE] bg-white px-2 py-1 text-xs"
+                                >
+                                  <option value="pending">Unpaid</option>
+                                  <option value="paid">Paid</option>
+                                  <option value="volunteer">Volunteer</option>
+                                </select>
+                                <select
+                                  value={mergeManual.member_status}
+                                  onChange={(e) =>
+                                    setMergeManual((p) => ({ ...p, member_status: e.target.value as MemberStatus }))
+                                  }
+                                  className="rounded-md border border-[#DDD7CE] bg-white px-2 py-1 text-xs"
+                                >
+                                  <option value="registered">Registered</option>
+                                  <option value="pending">Pending</option>
+                                  <option value="observer">Observer</option>
+                                </select>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEBE4] pt-4">
+                <p className="text-[11px] text-[#7B746B]">
+                  {mergeMode === 'manual'
+                    ? 'Manual Merge (default): Click any Old or New pill to pick it, or edit directly. Switch to Auto-Merge to apply defaults automatically.'
+                    : 'Auto-Merge keeps the older ID & Initial Date, takes non-empty fields from the newer record, and preserves old values where the new record is blank.'}
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMergeOpen(false)}
+                    className="rounded-xl border border-[#DDD7CE] px-4 py-2 text-xs font-medium text-[#5E5952] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={merging || !mergeKeepMember || !mergeDupMember}
+                    onClick={handleConfirmMerge}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B4F8A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#083B68] disabled:opacity-50 cursor-pointer"
+                  >
+                    <GitMerge className="h-3.5 w-3.5" />
+                    {merging ? 'Merging...' : `Confirm ${mergeMode === 'manual' ? 'Manual Merge' : 'Auto-Merge'}`}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Styled Confirmation Popup Modal */}
+      {confirmAction && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => {
+            if (!confirmBusy) setConfirmAction(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-[#E5E0D8] bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#EFEBE4] bg-[#FAF8F5] px-5 py-3.5">
+              <h3 className="font-editorial text-lg font-semibold text-[#181715]">
+                {confirmAction.title}
+              </h3>
+              <button
+                type="button"
+                disabled={confirmBusy}
+                onClick={() => setConfirmAction(null)}
+                className="rounded-lg p-1 text-[#7B746B] hover:bg-[#EFECE6] cursor-pointer disabled:opacity-50"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3 p-5">
+              <p className="text-sm font-medium text-[#181715]">{confirmAction.message}</p>
+              {confirmAction.detail && (
+                <p className="text-xs leading-relaxed text-[#6B655D]">{confirmAction.detail}</p>
+              )}
+              {confirmErr && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  {confirmErr}
+                </div>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={confirmBusy}
+                  onClick={() => setConfirmAction(null)}
+                  className="rounded-xl border border-[#DDD7CE] px-4 py-2 text-xs font-medium text-[#5E5952] hover:border-[#181715] cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={confirmBusy}
+                  onClick={async () => {
+                    setConfirmBusy(true);
+                    setConfirmErr('');
+                    try {
+                      await confirmAction.onConfirm();
+                      setConfirmAction(null);
+                    } catch (err) {
+                      setConfirmErr(err instanceof Error ? err.message : 'Action failed');
+                    } finally {
+                      setConfirmBusy(false);
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer ${
+                    confirmAction.tone === 'danger'
+                      ? 'bg-[#C42026] hover:bg-[#9E181D]'
+                      : 'bg-emerald-700 hover:bg-emerald-800'
+                  }`}
+                >
+                  {confirmAction.tone === 'danger' ? (
+                    <Trash2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <UserPlus className="h-3.5 w-3.5" />
+                  )}
+                  {confirmBusy ? 'Working...' : confirmAction.confirmLabel}
                 </button>
               </div>
             </div>

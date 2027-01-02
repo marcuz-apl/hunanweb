@@ -16,12 +16,14 @@ import {
 } from 'lucide-react';
 import { api, formatDate, postPath, type PostSummary, type Taxonomy } from '../lib/api';
 import { getInteractivePageMeta } from './interactivePages';
+import { useAdminDialog } from './AdminDialog';
 
 interface PostsListPageProps {
   type: 'post' | 'page';
 }
 
 export function PostsListPage({ type }: PostsListPageProps) {
+  const { confirmDialog } = useAdminDialog();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
 
@@ -110,7 +112,13 @@ export function PostsListPage({ type }: PostsListPageProps) {
   };
 
   const handleDelete = async (item: PostSummary) => {
-    if (!confirm(`Delete "${item.title}"? This cannot be undone.`)) return;
+    const ok = await confirmDialog({
+      title: `Delete ${type === 'page' ? 'Page' : 'Post'}`,
+      message: `Delete "${item.title}"?`,
+      detail: 'This permanently removes this entry and cannot be undone.',
+      confirmLabel: 'Delete',
+    });
+    if (!ok) return;
     await api.deleteAdminPost(item.id);
     load();
   };

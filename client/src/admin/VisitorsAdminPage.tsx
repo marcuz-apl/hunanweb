@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { api, type VisitorLogItem, type VisitorLogStats, type VisitorTopLocation } from '../lib/api';
 
-function formatDuration(seconds: number): string {
+export function formatVisitorDuration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds || 0));
   if (s < 60) return `${s}s`;
   const m = Math.floor(s / 60);
@@ -23,6 +23,10 @@ function formatDuration(seconds: number): string {
   const h = Math.floor(m / 60);
   const remM = m % 60;
   return remM > 0 ? `${h}h ${remM}m` : `${h}h`;
+}
+
+function formatDuration(seconds: number): string {
+  return formatVisitorDuration(seconds);
 }
 
 function formatDateTime(iso: string): string {
@@ -39,7 +43,21 @@ function formatDateTime(iso: string): string {
   }).format(d);
 }
 
-export function VisitorsAdminPage() {
+export function VisitorsAdminPage({
+  onStatsChange,
+  onTopLocationsChange,
+  locationFilter,
+  onLocationFilterChange,
+  hideInlineStats = false,
+  hideInlineTopLocations = false,
+}: {
+  onStatsChange?: (stats: VisitorLogStats) => void;
+  onTopLocationsChange?: (locs: VisitorTopLocation[]) => void;
+  locationFilter?: string;
+  onLocationFilterChange?: (val: string) => void;
+  hideInlineStats?: boolean;
+  hideInlineTopLocations?: boolean;
+} = {}) {
   const [items, setItems] = useState<VisitorLogItem[]>([]);
   const [topLocations, setTopLocations] = useState<VisitorTopLocation[]>([]);
   const [stats, setStats] = useState<VisitorLogStats>({
@@ -56,6 +74,15 @@ export function VisitorsAdminPage() {
   const [loading, setLoading] = useState(true);
   const [cleaning, setCleaning] = useState(false);
   const [notice, setNotice] = useState('');
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    message: string;
+    detail?: string;
+    confirmLabel: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmErr, setConfirmErr] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -69,7 +96,10 @@ export function VisitorsAdminPage() {
       setTotal(res.total);
       setTotalPages(res.totalPages);
       setStats(res.stats);
-      setTopLocations(res.topLocations || []);
+      onStatsChange?.(res.stats);
+      const locs = res.topLocations || [];
+      setTopLocations(locs);
+      onTopLocationsChange?.(locs);
       if (page > res.totalPages && res.totalPages >= 1) {
         setPage(res.totalPages);
       }
@@ -79,29 +109,52 @@ export function VisitorsAdminPage() {
   }, [q, page]);
 
   useEffect(() => {
+    if (locationFilter !== undefined && locationFilter !== q) {
+      setQ(locationFilter);
+      setPage(1);
+    }
+  }, [locationFilter]);
+
+  useEffect(() => {
     load().catch(() => {});
   }, [load]);
 
-  const handleDeleteZeroStay = async () => {
+  const handleDeleteZeroStay = () => {
     if (stats.zeroStayCount <= 0) return;
-    if (!confirm(`Delete all ${stats.zeroStayCount} visitor record(s) with 0s stay?`)) return;
-    setCleaning(true);
-    setNotice('');
-    try {
-      const res = await api.deleteZeroStayVisitors();
-      setNotice(`Deleted ${res.deleted} zero-second stay record${res.deleted === 1 ? '' : 's'}.`);
-      setPage(1);
-      await load();
-    } finally {
-      setCleaning(false);
-    }
+    setConfirmErr('');
+    setConfirmAction({
+      title: 'Delete 0s Stay Records',
+      message: `Delete all ${stats.zeroStayCount} visitor record${stats.zeroStayCount === 1 ? '' : 's'} with 0s stay?`,
+      detail: 'This removes automated bounce/bot visits with zero active stay time and cannot be undone.',
+      confirmLabel: 'Delete 0s Records',
+      onConfirm: async () => {
+        setCleaning(true);
+        setNotice('');
+        try {
+          const res = await api.deleteZeroStayVisitors();
+          setNotice(`Deleted ${res.deleted} zero-second stay record${res.deleted === 1 ? '' : 's'}.`);
+          setPage(1);
+          await load();
+        } finally {
+          setCleaning(false);
+        }
+      },
+    });
   };
 
-  const handleDeleteRow = async (item: VisitorLogItem) => {
-    if (!confirm(`Delete visitor record ${item.short_guid} (${item.ip_address})?`)) return;
-    setNotice('');
-    await api.deleteAdminVisitor(item.id);
-    await load();
+  const handleDeleteRow = (item: VisitorLogItem) => {
+    setConfirmErr('');
+    setConfirmAction({
+      title: 'Delete Visitor Record',
+      message: `Delete visitor record ${item.short_guid} (${item.ip_address})?`,
+      detail: 'This permanently removes this visit entry from the Visitor Log.',
+      confirmLabel: 'Delete Record',
+      onConfirm: async () => {
+        setNotice('');
+        await api.deleteAdminVisitor(item.id);
+        await load();
+      },
+    });
   };
 
   return (
@@ -171,6 +224,7 @@ export function VisitorsAdminPage() {
               value={q}
               onChange={(e) => {
                 setQ(e.target.value);
+                onLocationFilterChange?.(e.target.value);
                 setPage(1);
               }}
               placeholder="Search GUID, IP, country..."
@@ -181,6 +235,7 @@ export function VisitorsAdminPage() {
                 type="button"
                 onClick={() => {
                   setQ('');
+                  onLocationFilterChange?.('');
                   setPage(1);
                 }}
                 aria-label="Clear search"
@@ -202,14 +257,15 @@ export function VisitorsAdminPage() {
         </div>
       </div>
 
-      {/* Reach Summary Strip */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Slim Reach Summary Strip (hidden when rendered in ActivityLogsPage tab bar) */}
+      {!hideInlineStats && (
+      <div className="grid gap-2.5 grid-cols-2 lg:grid-cols-4">
         {[
           { label: 'Total Visits', val: String(stats.totalVisits), icon: Users, accent: 'text-[#181715]' },
-          { label: 'Countries Reached', val: String(stats.uniqueCountries), icon: Globe, accent: 'text-[#C42026]' },
-          { label: 'States / Provinces', val: String(stats.uniqueRegions), icon: MapPin, accent: 'text-[#181715]' },
+          { label: 'Countries', val: String(stats.uniqueCountries), icon: Globe, accent: 'text-[#C42026]' },
+          { label: 'Regions', val: String(stats.uniqueRegions), icon: MapPin, accent: 'text-[#181715]' },
           {
-            label: 'Avg. Active Stay',
+            label: 'Avg. Stay',
             val: formatDuration(stats.avgDurationSeconds),
             icon: Clock,
             accent: 'text-emerald-700',
@@ -219,25 +275,24 @@ export function VisitorsAdminPage() {
           return (
             <div
               key={card.label}
-              className="flex items-center justify-between rounded-2xl border border-[#E5E0D8] bg-white px-5 py-4"
+              className="flex items-center justify-between gap-2 rounded-xl border border-[#E5E0D8] bg-white px-3.5 py-2"
             >
-              <div>
-                <div className="text-xs font-medium text-[#6B655D]">{card.label}</div>
-                <div className={`mt-1 font-editorial text-2xl font-semibold tabular-nums ${card.accent}`}>
-                  {card.val}
-                </div>
+              <div className="flex items-center gap-2 min-w-0">
+                <Icon className="h-3.5 w-3.5 shrink-0 text-[#8A8379]" />
+                <span className="truncate text-xs font-medium text-[#6B655D]">{card.label}</span>
               </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FAF8F5] text-[#6B655D] ring-1 ring-[#ECE6DD]">
-                <Icon className="h-5 w-5" />
-              </div>
+              <span className={`shrink-0 font-editorial text-lg font-semibold leading-none tabular-nums ${card.accent}`}>
+                {card.val}
+              </span>
             </div>
           );
         })}
       </div>
+      )}
 
-      {/* Top Visitor Locations Breakdown */}
-      {topLocations.length > 0 && (
-        <div className="rounded-2xl border border-[#E5E0D8] bg-white px-5 py-3.5">
+      {/* Top Visitor Locations Breakdown (hidden when rendered as dropdown in ActivityLogsPage tab bar) */}
+      {!hideInlineTopLocations && topLocations.length > 0 && (
+        <div className="rounded-xl border border-[#E5E0D8] bg-white px-3.5 py-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-[#7B746B]">
               Top Locations:
@@ -398,6 +453,76 @@ export function VisitorsAdminPage() {
           </table>
         </div>
       </div>
+
+      {/* Styled Confirmation Popup Modal */}
+      {confirmAction && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => {
+            if (!confirmBusy) setConfirmAction(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-[#E5E0D8] bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#EFEBE4] bg-[#FAF8F5] px-5 py-3.5">
+              <h3 className="font-editorial text-lg font-semibold text-[#181715]">
+                {confirmAction.title}
+              </h3>
+              <button
+                type="button"
+                disabled={confirmBusy}
+                onClick={() => setConfirmAction(null)}
+                className="rounded-lg p-1 text-[#7B746B] hover:bg-[#EFECE6] cursor-pointer disabled:opacity-50"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3 p-5">
+              <p className="text-sm font-medium text-[#181715]">{confirmAction.message}</p>
+              {confirmAction.detail && (
+                <p className="text-xs leading-relaxed text-[#6B655D]">{confirmAction.detail}</p>
+              )}
+              {confirmErr && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  {confirmErr}
+                </div>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={confirmBusy}
+                  onClick={() => setConfirmAction(null)}
+                  className="rounded-xl border border-[#DDD7CE] px-4 py-2 text-xs font-medium text-[#5E5952] hover:border-[#181715] cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={confirmBusy}
+                  onClick={async () => {
+                    setConfirmBusy(true);
+                    setConfirmErr('');
+                    try {
+                      await confirmAction.onConfirm();
+                      setConfirmAction(null);
+                    } catch (err) {
+                      setConfirmErr(err instanceof Error ? err.message : 'Delete failed');
+                    } finally {
+                      setConfirmBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#C42026] px-4 py-2 text-xs font-semibold text-white hover:bg-[#9E181D] disabled:opacity-50 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {confirmBusy ? 'Deleting...' : confirmAction.confirmLabel}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

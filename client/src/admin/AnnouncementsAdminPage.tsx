@@ -33,6 +33,7 @@ import {
   type EventRsvpItem,
 } from '../lib/api';
 import { CATEGORY_COLOR_BADGE_MAP, getAnnouncementCategoryDisplay } from '../components/AnnouncementBell';
+import { useAdminDialog } from './AdminDialog';
 import { VenueMapLink } from '../components/VenueMapLink';
 
 const CATEGORY_COLOR_OPTIONS: Array<{ value: AnnouncementCategoryColor; label: string }> = [
@@ -129,6 +130,7 @@ export function AnnouncementsAdminPage({
   isAdmin?: boolean;
   canManageRsvps?: boolean;
 }) {
+  const { confirmDialog } = useAdminDialog();
   const [items, setItems] = useState<Announcement[]>([]);
   const [categories, setCategories] = useState<AnnouncementCategoryItem[]>([]);
   const [counts, setCounts] = useState({ all: 0, live: 0, banner: 0, council: 0 });
@@ -304,13 +306,13 @@ export function AnnouncementsAdminPage({
   };
 
   const handleDeleteCategory = async (cat: AnnouncementCategoryItem) => {
-    if (
-      !confirm(
-        `Delete custom category "${cat.label_en}"? Any entries using it will be reassigned to Notice.`
-      )
-    ) {
-      return;
-    }
+    const ok = await confirmDialog({
+      title: 'Delete Custom Category',
+      message: `Delete custom category "${cat.label_en}"?`,
+      detail: 'Any existing entries using this category will be reassigned to Notice.',
+      confirmLabel: 'Delete Category',
+    });
+    if (!ok) return;
     setCatErr('');
     try {
       await api.deleteAdminAnnouncementCategory(cat.id);
@@ -356,7 +358,13 @@ export function AnnouncementsAdminPage({
   };
 
   const deleteRsvpRow = async (r: EventRsvpItem) => {
-    if (!confirm(`Delete RSVP from ${r.name}?`)) return;
+    const ok = await confirmDialog({
+      title: 'Delete RSVP Entry',
+      message: `Delete RSVP from "${r.name}"?`,
+      detail: 'This removes their RSVP response and guest count from this event.',
+      confirmLabel: 'Delete RSVP',
+    });
+    if (!ok) return;
     await api.deleteAdminRsvp(r.id);
     if (rsvpTarget) {
       await openRsvpModal(rsvpTarget);
@@ -425,7 +433,13 @@ export function AnnouncementsAdminPage({
   };
 
   const remove = async (item: Announcement) => {
-    if (!confirm(`Delete "${item.title || item.title_zh}"?`)) return;
+    const ok = await confirmDialog({
+      title: 'Delete Event / Notice',
+      message: `Delete "${item.title || item.title_zh}"?`,
+      detail: 'This permanently deletes this entry and any attached RSVP responses.',
+      confirmLabel: 'Delete Entry',
+    });
+    if (!ok) return;
     await api.deleteAdminAnnouncement(item.id);
     await load();
   };

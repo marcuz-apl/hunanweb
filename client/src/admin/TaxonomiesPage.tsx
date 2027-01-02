@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { api, formatDate, type CommentItem, type Taxonomy } from '../lib/api';
+import { useAdminDialog } from './AdminDialog';
 
 export function TaxonomiesPage() {
+  const { confirmDialog } = useAdminDialog();
   const [tab, setTab] = useState<'categories' | 'tags' | 'comments'>('categories');
   const [categories, setCategories] = useState<Taxonomy[]>([]);
   const [tags, setTags] = useState<Taxonomy[]>([]);
@@ -114,7 +116,13 @@ export function TaxonomiesPage() {
                   <button
                     type="button"
                     onClick={async () => {
-                      if (!confirm(`Delete category "${cat.name}"?`)) return;
+                      const ok = await confirmDialog({
+                        title: 'Delete Category',
+                        message: `Delete category "${cat.name}"?`,
+                        detail: 'Posts assigned to this category will keep their content without this category tag.',
+                        confirmLabel: 'Delete Category',
+                      });
+                      if (!ok) return;
                       await api.deleteCategory(cat.id);
                       loadAll();
                     }}
@@ -164,7 +172,13 @@ export function TaxonomiesPage() {
                   <button
                     type="button"
                     onClick={async () => {
-                      if (!confirm(`Delete tag "${tag.name}"?`)) return;
+                      const ok = await confirmDialog({
+                        title: 'Delete Tag',
+                        message: `Delete tag "#${tag.name}"?`,
+                        detail: 'This removes the tag from all tagged posts.',
+                        confirmLabel: 'Delete Tag',
+                      });
+                      if (!ok) return;
                       await api.deleteTag(tag.id);
                       loadAll();
                     }}
@@ -217,7 +231,13 @@ export function TaxonomiesPage() {
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!confirm('Delete this comment?')) return;
+                        const ok = await confirmDialog({
+                          title: 'Delete Comment',
+                          message: `Delete comment from "${cm.author_name}"?`,
+                          detail: 'This permanently deletes this comment and cannot be undone.',
+                          confirmLabel: 'Delete Comment',
+                        });
+                        if (!ok) return;
                         await api.deleteComment(cm.id);
                         loadAll();
                       }}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Film, FileText, Search, Upload, X } from 'lucide-react';
 import { api, formatBytes, type MediaItem } from '../lib/api';
+import { useAdminDialog } from './AdminDialog';
 
 interface MediaPickerModalProps {
   open: boolean;
@@ -10,6 +11,7 @@ interface MediaPickerModalProps {
 }
 
 export function MediaPickerModal({ open, kind = 'all', onClose, onSelect }: MediaPickerModalProps) {
+  const { alertDialog } = useAdminDialog();
   const [filter, setFilter] = useState<string>(kind === 'all' ? '' : kind);
   const [q, setQ] = useState('');
   const [items, setItems] = useState<MediaItem[]>([]);
@@ -54,7 +56,11 @@ export function MediaPickerModal({ open, kind = 'all', onClose, onSelect }: Medi
         load();
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Upload failed');
+      await alertDialog({
+        title: 'Upload Failed',
+        message: err instanceof Error ? err.message : 'Upload failed',
+        tone: 'error',
+      });
     } finally {
       setUploading(false);
     }

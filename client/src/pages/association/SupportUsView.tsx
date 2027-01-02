@@ -11,7 +11,8 @@ export function SupportUsView({
   config?: Record<string, unknown> | null;
   emails?: SiteEmails;
 }) {
-  const { isZh: zh } = useI18n();
+  const { isZh: zh, lang } = useI18n();
+  const isSec = lang === 'zh';
   const rawCfg = resolveSupportConfig(config);
   const cfg = {
     ...rawCfg,
@@ -40,10 +41,10 @@ export function SupportUsView({
     <div className="space-y-8">
       <section className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-9">
         <h1 className="font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
-          {zh ? cfg.headingZh : cfg.headingEn}
+          {isSec ? cfg.headingZh || cfg.headingEn : cfg.headingEn}
         </h1>
         <p className="mt-2 text-sm sm:text-base text-[#5E5952]">
-          {zh ? cfg.introZh : cfg.introEn}
+          {isSec ? cfg.introZh || cfg.introEn : cfg.introEn}
         </p>
       </section>
 
@@ -149,7 +150,7 @@ export function SupportUsView({
             {zh ? '历年捐赠鸣谢榜' : 'Donor Honor Roll'}
           </h2>
           <p className="mt-1 text-sm text-[#5E5952]">
-            {zh ? cfg.honorRollSubtitleZh : cfg.honorRollSubtitleEn}
+            {isSec ? cfg.honorRollSubtitleZh || cfg.honorRollSubtitleEn : cfg.honorRollSubtitleEn}
           </p>
         </div>
 

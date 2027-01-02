@@ -215,7 +215,7 @@ function enrichGeoInBackground(db: DatabaseSync, ip: string, fallbackCountryCode
         db.prepare(
           `UPDATE visitor_logs
            SET country = ?, country_code = ?, region = ?, city = ?
-           WHERE ip_address = ? AND (country = '' OR country = 'Unknown')`
+           WHERE ip_address = ? AND (country = '' OR country = 'Unknown' OR length(country) = 2 OR region = '')`
         ).run(resolved.country, resolved.country_code, resolved.region, resolved.city, ip);
       } catch {
         // ignore if DB closed during shutdown/tests

@@ -29,7 +29,18 @@ function actionBadgeClass(action: string): string {
   return 'bg-[#F3EFE9] text-[#3A3733] ring-1 ring-[#E2DCD2]';
 }
 
-export function AuditLogPage() {
+export interface AuditLogStats {
+  totalEvents: number;
+  last24h: number;
+  uniqueActors: number;
+  securityEvents: number;
+}
+
+export function AuditLogPage({
+  onStatsChange,
+}: {
+  onStatsChange?: (stats: AuditLogStats) => void;
+} = {}) {
   const [items, setItems] = useState<AuditLogItem[]>([]);
   const [actors, setActors] = useState<string[]>([]);
   const [actor, setActor] = useState('');
@@ -46,12 +57,13 @@ export function AuditLogPage() {
         q: q.trim() || undefined,
         actor: actor || undefined,
         page,
-        limit: 15,
+        limit: 10,
       });
       setItems(res.items);
       setActors(res.actors);
       setTotal(res.total);
       setTotalPages(res.totalPages);
+      if (res.stats) onStatsChange?.(res.stats);
       if (page > res.totalPages && res.totalPages >= 1) {
         setPage(res.totalPages);
       }

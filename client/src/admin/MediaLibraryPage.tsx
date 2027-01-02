@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, FileText, Film, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
 import { api, formatBytes, formatDate, type AuthUser, type MediaItem } from '../lib/api';
+import { useAdminDialog } from './AdminDialog';
 
 export function MediaLibraryPage({ user }: { user?: AuthUser }) {
+  const { confirmDialog, alertDialog } = useAdminDialog();
   const [kind, setKind] = useState('');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
@@ -43,7 +45,11 @@ export function MediaLibraryPage({ user }: { user?: AuthUser }) {
       setPage(1);
       await load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Upload failed');
+      await alertDialog({
+        title: 'Upload Failed',
+        message: err instanceof Error ? err.message : 'Upload failed',
+        tone: 'error',
+      });
     } finally {
       setUploading(false);
     }
@@ -54,7 +60,11 @@ export function MediaLibraryPage({ user }: { user?: AuthUser }) {
     try {
       const res = await api.syncMedia();
       await load();
-      alert(`Synced ${res.synced} files from ./media/images/ and ./media/video/.`);
+      await alertDialog({
+        title: 'Media Sync Complete',
+        message: `Synced ${res.synced} file${res.synced === 1 ? '' : 's'} from ./media/images/ and ./media/video/.`,
+        tone: 'success',
+      });
     } finally {
       setSyncing(false);
     }
@@ -81,7 +91,13 @@ export function MediaLibraryPage({ user }: { user?: AuthUser }) {
 
   const deleteSelected = async () => {
     if (!selected || !canModifySelected) return;
-    if (!confirm(`Permanently delete "${selected.filename}" from disk and database?`)) return;
+    const ok = await confirmDialog({
+      title: 'Delete Media File',
+      message: `Permanently delete "${selected.filename}"?`,
+      detail: 'This deletes the file from both disk (./media/) and the database and cannot be undone.',
+      confirmLabel: 'Delete File',
+    });
+    if (!ok) return;
     await api.deleteMedia(selected.id);
     setSelected(null);
     load();

@@ -37,6 +37,7 @@ import {
   type MediaItem,
   type PollItem,
 } from '../lib/api';
+import { useAdminDialog } from './AdminDialog';
 
 interface OptionDraft {
   id?: number;
@@ -92,6 +93,7 @@ function fromDateTimeLocal(val: string): string {
 }
 
 export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
+  const { confirmDialog, alertDialog } = useAdminDialog();
   const [items, setItems] = useState<PollItem[]>([]);
   const [audienceFilter, setAudienceFilter] = useState('');
   const [loading, setLoading] = useState(true);
@@ -277,7 +279,13 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
   };
 
   const handleDelete = async (p: PollItem) => {
-    if (!confirm(`Delete poll "${p.title || p.title_zh}" and all recorded votes?`)) return;
+    const ok = await confirmDialog({
+      title: 'Delete Poll',
+      message: `Delete poll "${p.title || p.title_zh}"?`,
+      detail: 'This permanently deletes the poll and all recorded votes and write-in responses.',
+      confirmLabel: 'Delete Poll',
+    });
+    if (!ok) return;
     await api.deleteAdminPoll(p.id);
     await load();
   };
@@ -391,7 +399,11 @@ export function PollsAdminPage({ isAdmin = true }: { isAdmin?: boolean }) {
       await api.promoteAdminPollOther(pollId, { text });
       await load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Could not promote write-in option');
+      await alertDialog({
+        title: 'Promote Option Failed',
+        message: err instanceof Error ? err.message : 'Could not promote write-in option',
+        tone: 'error',
+      });
     } finally {
       setPromotingKey('');
     }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { api, type AuthUser } from '../lib/api';
 import { AdminLayout } from './AdminLayout';
+import { AdminDialogProvider } from './AdminDialog';
 import { LoginPage } from './LoginPage';
 import { DashboardPage } from './DashboardPage';
 import { PostsListPage } from './PostsListPage';
@@ -64,6 +65,7 @@ export default function AdminRoutes() {
   const isEventMgr = user.role === 'eventmgr';
 
   return (
+    <AdminDialogProvider>
     <Routes>
       <Route path="login" element={<Navigate to={mustEnrollMfa ? '/admin/security' : '/admin'} replace />} />
       <Route element={<AdminLayout user={user} onLogout={handleLogout} />}>
@@ -112,5 +114,6 @@ export default function AdminRoutes() {
         )}
       </Route>
     </Routes>
+    </AdminDialogProvider>
   );
 }

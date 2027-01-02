@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Cloud, ExternalLink, HardDrive, KeyRound, Layers, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { api, formatDate, type CouncilAccessEmail, type CouncilDocsSource } from '../lib/api';
+import { useAdminDialog } from './AdminDialog';
 
 export function CouncilAccessAdminPage() {
+  const { confirmDialog } = useAdminDialog();
   const [items, setItems] = useState<CouncilAccessEmail[]>([]);
   const [requirePasscode, setRequirePasscode] = useState(false);
   const [hasPasscode, setHasPasscode] = useState(false);
@@ -54,7 +56,13 @@ export function CouncilAccessAdminPage() {
   };
 
   const remove = async (item: CouncilAccessEmail) => {
-    if (!confirm(`Revoke and delete access for ${item.email}?`)) return;
+    const ok = await confirmDialog({
+      title: 'Revoke Council Access',
+      message: `Revoke and delete access for "${item.email}"?`,
+      detail: 'Active Council Portal sessions for this email will be invalidated immediately.',
+      confirmLabel: 'Revoke & Delete',
+    });
+    if (!ok) return;
     await api.deleteCouncilAccessEmail(item.id);
     load();
   };

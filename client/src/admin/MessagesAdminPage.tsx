@@ -18,6 +18,7 @@ import {
   type MailBackupSettings,
   type MailProvider,
 } from '../lib/api';
+import { useAdminDialog } from './AdminDialog';
 
 const STATUS_BADGE: Record<ContactMessage['status'], string> = {
   unread: 'bg-red-50 text-[#C42026] ring-1 ring-red-200/70',
@@ -41,6 +42,7 @@ const PROVIDER_BADGE: Record<MailProvider, { label: string; cls: string }> = {
 };
 
 export function MessagesAdminPage() {
+  const { confirmDialog } = useAdminDialog();
   const [items, setItems] = useState<ContactMessage[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [statusFilter, setStatusFilter] = useState('');
@@ -138,7 +140,13 @@ export function MessagesAdminPage() {
   };
 
   const remove = async (item: ContactMessage) => {
-    if (!confirm(`Delete message from ${item.name} (${item.email})?`)) return;
+    const ok = await confirmDialog({
+      title: 'Delete Contact Message',
+      message: `Delete message from "${item.name}" (${item.email})?`,
+      detail: 'This permanently deletes this message from the Contact Us inbox.',
+      confirmLabel: 'Delete Message',
+    });
+    if (!ok) return;
     await api.deleteAdminMessage(item.id);
     load();
   };

@@ -3,8 +3,10 @@ import { ArrowDown, ArrowUp, Database, Download, Globe, Image as ImageIcon, Imag
 import { api, type HeroSlide, type RollingBackupFile } from '../lib/api';
 import { MediaPickerModal } from './MediaPickerModal';
 import { getClientBrand } from '../lib/brand';
+import { useAdminDialog } from './AdminDialog';
 
 export function SettingsPage() {
+  const { confirmDialog } = useAdminDialog();
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
@@ -839,7 +841,13 @@ export function SettingsPage() {
                           type="button"
                           title={`Delete ${b.filename}`}
                           onClick={async () => {
-                            if (!confirm(`Delete snapshot "${b.filename}"?`)) return;
+                            const ok = await confirmDialog({
+                              title: 'Delete Backup Snapshot',
+                              message: `Delete snapshot "${b.filename}"?`,
+                              detail: 'This removes this SQLite backup file from ./data/backups/ and cannot be undone.',
+                              confirmLabel: 'Delete Snapshot',
+                            });
+                            if (!ok) return;
                             setBackupErr('');
                             try {
                               const res = await api.deleteAdminRollingBackup(b.filename);

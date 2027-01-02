@@ -505,15 +505,17 @@ function generateNextMembershipId(db: DatabaseSync, year = new Date().getFullYea
   const rows = db
     .prepare("SELECT membership_id FROM member_registrations WHERE membership_id LIKE ?")
     .all(`${prefix}%`) as Array<{ membership_id: string }>;
-  let maxSeq = 0;
+  const used = new Set<number>();
   for (const r of rows) {
     const suffix = String(r.membership_id || '').slice(prefix.length);
     if (/^\d+$/.test(suffix)) {
       const n = Number(suffix);
-      if (n > maxSeq) maxSeq = n;
+      if (n > 0) used.add(n);
     }
   }
-  return `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
+  let nextSeq = 1;
+  while (used.has(nextSeq)) nextSeq++;
+  return `${prefix}${String(nextSeq).padStart(3, '0')}`;
 }
 
 export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string): Router {
@@ -1028,9 +1030,9 @@ export function createPublicAssociationRouter(db: DatabaseSync, mediaDir: string
     const memberId = Number(existing.id);
     db.prepare(
       `UPDATE member_registrations
-       SET name = ?, email = ?, phone = ?, wechat_id = ?, whatsapp_id = ?, hometown = ?
+       SET name = ?, email = ?, phone = ?, wechat_id = ?, whatsapp_id = ?, hometown = ?, updated_at = ?
        WHERE id = ?`
-    ).run(name, email, phone, wechatId, whatsappId, hometown, memberId);
+    ).run(name, email, phone, wechatId, whatsappId, hometown, nowIso, memberId);
 
     const updated = db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(memberId) as Record<
       string,
@@ -1568,8 +1570,12 @@ export function createAdminAssociationRouter(
     const legacyStatus = String(req.query.status || '').trim();
     const missing = String(req.query.missing || '').trim();
     const tierParam = String(req.query.tier || '').trim();
+    const regYear = String(req.query.reg_year || '').trim();
     const where: string[] = [];
     const params: Array<string | number> = [];
+
+    const regYearExpr =
+      "CASE WHEN membership_id GLOB '[12][0-9][0-9][0-9]*' THEN substr(membership_id, 1, 4) ELSE substr(registered_at, 1, 4) END";
 
     if (memberStatus && ['registered', 'pending', 'observer'].includes(memberStatus)) {
       where.push('member_status = ?');
@@ -1583,6 +1589,10 @@ export function createAdminAssociationRouter(
     if (tierParam === '1' || tierParam === '2') {
       where.push('tier = ?');
       params.push(Number(tierParam));
+    }
+    if (/^\d{4}$/.test(regYear)) {
+      where.push(`(${regYearExpr}) = ?`);
+      params.push(regYear);
     }
     if (missing === 'any') {
       where.push("(TRIM(wechat_id) = '' OR TRIM(email) = '' OR TRIM(phone) = '')");
@@ -1602,7 +1612,10 @@ export function createAdminAssociationRouter(
     }
     const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
     const items = db
-      .prepare(`SELECT * FROM member_registrations ${whereSql} ORDER BY registered_at DESC, membership_id ASC, id DESC`)
+      .prepare(
+        `SELECT * FROM member_registrations ${whereSql}
+         ORDER BY registered_at DESC, CAST(membership_id AS INTEGER) ASC, membership_id ASC, id DESC`
+      )
       .all(...params);
 
     const countRows = db
@@ -1622,7 +1635,21 @@ export function createAdminAssociationRouter(
       )
       .get() as { c: number };
 
-    res.json({ items, total: items.length, statusCounts, incompleteCount: Number(incompleteRow?.c || 0) });
+    const regYears = (
+      db
+        .prepare(`SELECT DISTINCT (${regYearExpr}) AS year FROM member_registrations ORDER BY year DESC`)
+        .all() as Array<{ year: string | null }>
+    )
+      .map((r) => String(r.year || '').trim())
+      .filter((y) => /^\d{4}$/.test(y));
+
+    res.json({
+      items,
+      total: items.length,
+      statusCounts,
+      incompleteCount: Number(incompleteRow?.c || 0),
+      regYears,
+    });
   });
 
   router.post('/registrations', (req, res) => {
@@ -1633,6 +1660,15 @@ export function createAdminAssociationRouter(
       return;
     }
     const membershipId = String(body.membership_id || '').trim() || generateNextMembershipId(db);
+    if (membershipId) {
+      const clash = db
+        .prepare('SELECT id, name FROM member_registrations WHERE membership_id = ?')
+        .get(membershipId) as { id: number; name: string } | undefined;
+      if (clash) {
+        res.status(409).json({ error: `Membership ID "${membershipId}" is already assigned to ${clash.name}.` });
+        return;
+      }
+    }
     const email = String(body.email || '').trim();
     const phone = String(body.phone || '').trim();
     const wechatId = String(body.wechat_id || '').trim();
@@ -1663,11 +1699,13 @@ export function createAdminAssociationRouter(
 
   router.get('/registrations/export.csv', (_req, res) => {
     const rows = db
-      .prepare('SELECT * FROM member_registrations ORDER BY registered_at DESC, membership_id ASC, id DESC')
+      .prepare(
+        'SELECT * FROM member_registrations ORDER BY registered_at DESC, CAST(membership_id AS INTEGER) ASC, membership_id ASC, id DESC'
+      )
       .all() as Array<Record<string, unknown>>;
     const headers = [
       'Membership ID', 'Name', 'Email', 'Phone#', 'WeChat', 'WhatsApp',
-      'Hometown', 'Fee Method', 'Fee Status', 'Tier', 'Member Status', 'Notes', 'Registered At',
+      'Hometown', 'Fee Method', 'Fee Status', 'Tier', 'Member Status', 'Notes', 'Registered At', 'Updated At',
     ];
     const lines = [
       headers.join(','),
@@ -1676,7 +1714,7 @@ export function createAdminAssociationRouter(
           r.membership_id || r.id, r.name, r.email, r.phone, r.wechat_id, r.whatsapp_id,
           r.hometown, r.payment_method, r.payment_status === 'pending' ? 'unpaid' : r.payment_status,
           `Tier ${r.tier ?? computeMemberTier(String(r.payment_status || 'pending'))}`,
-          r.member_status || 'pending', r.notes, r.registered_at,
+          r.member_status || 'pending', r.notes, r.registered_at, r.updated_at || '',
         ]
           .map(csvCell)
           .join(',')
@@ -1700,6 +1738,15 @@ export function createAdminAssociationRouter(
     const body = (req.body || {}) as Record<string, unknown>;
     const membershipId =
       body.membership_id !== undefined ? String(body.membership_id).trim() : String(existing.membership_id || '');
+    if (membershipId) {
+      const clash = db
+        .prepare('SELECT id, name FROM member_registrations WHERE membership_id = ? AND id != ?')
+        .get(membershipId, id) as { id: number; name: string } | undefined;
+      if (clash) {
+        res.status(409).json({ error: `Membership ID "${membershipId}" is already assigned to ${clash.name}.` });
+        return;
+      }
+    }
     const name = body.name !== undefined ? String(body.name).trim() || String(existing.name) : String(existing.name);
     const email = body.email !== undefined ? String(body.email).trim() : String(existing.email);
     const phone = body.phone !== undefined ? String(body.phone).trim() : String(existing.phone);
@@ -1719,18 +1766,158 @@ export function createAdminAssociationRouter(
     const notes = body.notes !== undefined ? String(body.notes).trim() : String(existing.notes);
     const tier = computeMemberTier(paymentStatus);
 
+    const profileChanged =
+      name !== String(existing.name || '') ||
+      email !== String(existing.email || '') ||
+      phone !== String(existing.phone || '') ||
+      wechatId !== String(existing.wechat_id || '') ||
+      whatsappId !== String(existing.whatsapp_id || '') ||
+      hometown !== String(existing.hometown || '');
+    const updatedAt = profileChanged ? new Date().toISOString() : String(existing.updated_at || '');
     db.prepare(
       `UPDATE member_registrations
        SET membership_id = ?, name = ?, email = ?, phone = ?, wechat_id = ?, whatsapp_id = ?, hometown = ?,
-           payment_method = ?, payment_status = ?, member_status = ?, tier = ?, notes = ?
+           payment_method = ?, payment_status = ?, member_status = ?, tier = ?, notes = ?, updated_at = ?
        WHERE id = ?`
-    ).run(membershipId, name, email, phone, wechatId, whatsappId, hometown, paymentMethod, paymentStatus, memberStatus, tier, notes, id);
+    ).run(membershipId, name, email, phone, wechatId, whatsappId, hometown, paymentMethod, paymentStatus, memberStatus, tier, notes, updatedAt, id);
     logAudit(db, req, {
       action: 'registration.update',
       targetType: 'member',
       targetLabel: `${membershipId ? `#${membershipId} ` : ''}${name} (${memberStatus}/${paymentStatus})`,
     });
     res.json({ item: db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(id) });
+  });
+
+  // Merge a duplicate newer registration into an older legacy Membership ID
+  router.post('/registrations/merge', (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const keepId = Number(body.keepId);
+    const mergeFromId = Number(body.mergeFromId);
+    if (!Number.isInteger(keepId) || !Number.isInteger(mergeFromId) || keepId <= 0 || mergeFromId <= 0) {
+      res.status(400).json({ error: 'Valid keepId and mergeFromId are required.' });
+      return;
+    }
+    if (keepId === mergeFromId) {
+      res.status(400).json({ error: 'Cannot merge a member registration with itself.' });
+      return;
+    }
+
+    const keep = db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(keepId) as
+      | Record<string, unknown>
+      | undefined;
+    const dup = db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(mergeFromId) as
+      | Record<string, unknown>
+      | undefined;
+
+    if (!keep || !dup) {
+      res.status(404).json({ error: 'One or both member registrations were not found.' });
+      return;
+    }
+
+    const overrides =
+      body.overrides && typeof body.overrides === 'object' && !Array.isArray(body.overrides)
+        ? (body.overrides as Record<string, unknown>)
+        : null;
+
+    // Prefer non-empty fields from the newer duplicate; preserve legacy value if duplicate left a column blank
+    const pick = (key: string): string => {
+      if (overrides && overrides[key] !== undefined) {
+        return String(overrides[key] ?? '').trim();
+      }
+      const newerVal = String(dup[key] ?? '').trim();
+      const legacyVal = String(keep[key] ?? '').trim();
+      return newerVal || legacyVal;
+    };
+
+    const name = pick('name') || String(keep.name || dup.name || '').trim();
+    const email = pick('email');
+    const phone = pick('phone');
+    const wechatId = pick('wechat_id');
+    const whatsappId = pick('whatsapp_id');
+    const hometown = pick('hometown');
+    const address = pick('address');
+    const paymentMethod = pick('payment_method');
+
+    // Keep stronger payment_status (paid / volunteer wins over pending) unless overridden manually
+    const oldPay = String(keep.payment_status || 'pending');
+    const newPay = String(dup.payment_status || 'pending');
+    const overridePay = overrides?.payment_status ? String(overrides.payment_status) : '';
+    const paymentStatus =
+      overridePay && ['pending', 'paid', 'volunteer'].includes(overridePay)
+        ? overridePay
+        : newPay === 'paid' || newPay === 'volunteer'
+          ? newPay
+          : oldPay === 'paid' || oldPay === 'volunteer'
+            ? oldPay
+            : 'pending';
+
+    // Keep stronger member_status (registered wins over pending / observer) unless overridden manually
+    const oldStat = String(keep.member_status || 'pending');
+    const newStat = String(dup.member_status || 'pending');
+    const overrideStat = overrides?.member_status ? String(overrides.member_status) : '';
+    const memberStatus =
+      overrideStat && ['registered', 'pending', 'observer'].includes(overrideStat)
+        ? overrideStat
+        : oldStat === 'registered' || newStat === 'registered'
+          ? 'registered'
+          : newStat || oldStat || 'pending';
+
+    const tier = computeMemberTier(paymentStatus);
+
+    // Honor legacy registered_at; set updated_at to the newer duplicate's registration date
+    const updatedAt = String(dup.registered_at || '').trim() || new Date().toISOString();
+    const dupLabel = String(dup.membership_id || '').trim() || `ID #${mergeFromId}`;
+    const keepLabel = String(keep.membership_id || '').trim() || `ID #${keepId}`;
+    const mergeStamp = `[Merged duplicate ${dupLabel} on ${new Date().toISOString().slice(0, 10)}]`;
+    const baseNotes =
+      overrides && overrides.notes !== undefined
+        ? [String(overrides.notes ?? '').trim(), mergeStamp].filter(Boolean)
+        : [String(keep.notes || '').trim(), String(dup.notes || '').trim(), mergeStamp].filter(Boolean);
+    const mergedNotes = [...new Set(baseNotes)].join(' | ');
+
+    db.exec('BEGIN');
+    try {
+      db.prepare('UPDATE member_update_tokens SET member_id = ? WHERE member_id = ?').run(keepId, mergeFromId);
+      db.prepare(
+        `UPDATE member_registrations
+         SET name = ?, email = ?, phone = ?, wechat_id = ?, whatsapp_id = ?, hometown = ?, address = ?,
+             payment_method = ?, payment_status = ?, member_status = ?, tier = ?, notes = ?, updated_at = ?
+         WHERE id = ?`
+      ).run(
+        name,
+        email,
+        phone,
+        wechatId,
+        whatsappId,
+        hometown,
+        address,
+        paymentMethod,
+        paymentStatus,
+        memberStatus,
+        tier,
+        mergedNotes,
+        updatedAt,
+        keepId
+      );
+      db.prepare('DELETE FROM member_registrations WHERE id = ?').run(mergeFromId);
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+
+    const updated = db.prepare('SELECT * FROM member_registrations WHERE id = ?').get(keepId);
+    logAudit(db, req, {
+      action: 'registration.merge',
+      targetType: 'member',
+      targetLabel: `Kept ${keepLabel} (${name}) ← merged ${dupLabel}`,
+    });
+
+    res.json({
+      ok: true,
+      item: updated,
+      mergedFrom: { id: mergeFromId, membership_id: String(dup.membership_id || '') },
+    });
   });
 
   router.delete('/registrations/:id', (req, res) => {
@@ -1824,8 +2011,14 @@ export function createAdminAssociationRouter(
     const body = (req.body || {}) as Record<string, unknown>;
     const memberStatus = String(body.member_status || '').trim();
     const fee = String(body.fee || '').trim();
+    const tierParam = String(body.tier || '').trim();
+    const regYear = String(body.reg_year || '').trim();
+    const q = String(body.q || '').trim();
     const missing = String(body.missing || '').trim();
     const customNote = String(body.custom_note || '').trim().slice(0, 500);
+
+    const regYearExpr =
+      "CASE WHEN membership_id GLOB '[12][0-9][0-9][0-9]*' THEN substr(membership_id, 1, 4) ELSE substr(registered_at, 1, 4) END";
 
     const where: string[] = [];
     const params: Array<string | number> = [];
@@ -1837,6 +2030,14 @@ export function createAdminAssociationRouter(
       where.push('payment_status = ?');
       params.push(fee);
     }
+    if (tierParam === '1' || tierParam === '2') {
+      where.push('tier = ?');
+      params.push(Number(tierParam));
+    }
+    if (/^\d{4}$/.test(regYear)) {
+      where.push(`(${regYearExpr}) = ?`);
+      params.push(regYear);
+    }
     if (missing === 'any') {
       where.push("(TRIM(wechat_id) = '' OR TRIM(email) = '' OR TRIM(phone) = '')");
     } else if (missing === 'wechat') {
@@ -1845,6 +2046,13 @@ export function createAdminAssociationRouter(
       where.push("TRIM(email) = ''");
     } else if (missing === 'phone') {
       where.push("TRIM(phone) = ''");
+    }
+    if (q) {
+      const like = `%${q}%`;
+      where.push(
+        '(membership_id LIKE ? OR name LIKE ? OR email LIKE ? OR phone LIKE ? OR wechat_id LIKE ? OR whatsapp_id LIKE ? OR hometown LIKE ?)'
+      );
+      params.push(like, like, like, like, like, like, like);
     }
 
     const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Award, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { api, type CouncilRoleEntry, type CouncilTerm } from '../lib/api';
+import { useAdminDialog } from './AdminDialog';
 
 interface TermDraft {
   id?: number;
@@ -28,6 +29,7 @@ const EMPTY_DRAFT: TermDraft = {
 };
 
 export function CouncilAdminPage({ embedded = false }: { embedded?: boolean }) {
+  const { confirmDialog, alertDialog } = useAdminDialog();
   const [terms, setTerms] = useState<CouncilTerm[]>([]);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<TermDraft | null>(null);
@@ -82,14 +84,24 @@ export function CouncilAdminPage({ embedded = false }: { embedded?: boolean }) {
       setDraft(null);
       await load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Save failed');
+      await alertDialog({
+        title: 'Save Failed',
+        message: err instanceof Error ? err.message : 'Save failed',
+        tone: 'error',
+      });
     } finally {
       setSaving(false);
     }
   };
 
   const removeTerm = async (t: CouncilTerm) => {
-    if (!confirm(`Delete "${t.title} (${t.period})"? This cannot be undone.`)) return;
+    const ok = await confirmDialog({
+      title: 'Delete Council Card',
+      message: `Delete "${t.title} (${t.period})"?`,
+      detail: 'This permanently removes this Council term card and cannot be undone.',
+      confirmLabel: 'Delete Card',
+    });
+    if (!ok) return;
     await api.deleteCouncilTerm(t.id);
     load();
   };

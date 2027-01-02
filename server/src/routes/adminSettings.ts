@@ -325,6 +325,17 @@ export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string)
         .all() as Array<{ actor_username: string }>
     ).map((r) => r.actor_username);
 
+    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const statsRow = db
+      .prepare(
+        `SELECT
+           COUNT(*) AS totalEvents,
+           SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS last24h,
+           SUM(CASE WHEN action LIKE '%delete%' OR action LIKE 'auth.%' OR action LIKE 'security.%' OR action LIKE '%mfa%' THEN 1 ELSE 0 END) AS securityEvents
+         FROM audit_logs`
+      )
+      .get(since24h) as { totalEvents: number; last24h: number | null; securityEvents: number | null };
+
     res.json({
       items,
       total,
@@ -332,6 +343,12 @@ export function createAdminSettingsRouter(db: DatabaseSync, backupsDir?: string)
       limit,
       totalPages: Math.max(1, Math.ceil(total / limit)),
       actors,
+      stats: {
+        totalEvents: Number(statsRow?.totalEvents || 0),
+        last24h: Number(statsRow?.last24h || 0),
+        uniqueActors: actors.length,
+        securityEvents: Number(statsRow?.securityEvents || 0),
+      },
     });
   });
 

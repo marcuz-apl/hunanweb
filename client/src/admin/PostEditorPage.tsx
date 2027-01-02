@@ -7,6 +7,7 @@ import { TipTapEditor } from './TipTapEditor';
 import { MediaPickerModal } from './MediaPickerModal';
 import { getInteractivePageMeta } from './interactivePages';
 import { InteractivePageConfigEditor } from './InteractivePageConfigEditor';
+import { useAdminDialog } from './AdminDialog';
 
 interface PostEditorPageProps {
   type: 'post' | 'page';
@@ -21,6 +22,7 @@ function toDateTimeLocal(iso: string): string {
 }
 
 export function PostEditorPage({ type }: PostEditorPageProps) {
+  const { confirmDialog, alertDialog } = useAdminDialog();
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
@@ -104,7 +106,11 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
 
   const persistPost = async (returnAfterSave: boolean) => {
     if (!title.trim()) {
-      alert('Title is required');
+      await alertDialog({
+        title: 'Title Required',
+        message: `Please enter a title before saving this ${type}.`,
+        tone: 'error',
+      });
       return;
     }
     setSaving(true);
@@ -143,7 +149,11 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
         navigate(`${listBase}/${res.post.id}/edit`, { replace: true, state: { returnTo } });
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Save failed');
+      await alertDialog({
+        title: 'Save Failed',
+        message: err instanceof Error ? err.message : 'Save failed',
+        tone: 'error',
+      });
     } finally {
       setSaving(false);
     }
@@ -155,7 +165,14 @@ export function PostEditorPage({ type }: PostEditorPageProps) {
   };
 
   const handleDelete = async () => {
-    if (!id || !confirm(`Delete "${title}" permanently?`)) return;
+    if (!id) return;
+    const ok = await confirmDialog({
+      title: `Delete ${type === 'page' ? 'Page' : 'Post'}`,
+      message: `Delete "${title}" permanently?`,
+      detail: 'This permanently removes this entry and cannot be undone.',
+      confirmLabel: 'Delete Permanently',
+    });
+    if (!ok) return;
     await api.deleteAdminPost(id);
     navigate(returnTo);
   };

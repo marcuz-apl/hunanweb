@@ -1991,4 +1991,179 @@ describe('Association modules: Council cards, Member Registrations, and Council 
       body: JSON.stringify({ currentPassword: 'admin-test-password' }),
     });
   });
+
+  it('merges duplicate member registrations (honors legacy ID & registered_at, sets updated_at, preserves old non-empty fields, supports manual overrides)', async () => {
+    // 1. Create legacy 2018 record & newer 2026 duplicate
+    const legacyRes = await fetch(`${baseUrl}/api/admin/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        membership_id: '2018002',
+        name: 'Li Hua',
+        email: 'old@example.org',
+        phone: '403-555-0001',
+        wechat_id: 'lihua_old',
+        hometown: 'Changsha',
+        payment_status: 'paid',
+        member_status: 'registered',
+      }),
+    });
+    assert.equal(legacyRes.status, 201);
+    const legacy = ((await legacyRes.json()) as { item: { id: number; membership_id: string; registered_at: string } }).item;
+
+    const dupRes = await fetch(`${baseUrl}/api/admin/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        membership_id: '2026002',
+        name: 'Li Hua (Updated)',
+        email: 'new@example.org',
+        phone: '403-555-9999',
+        wechat_id: '', // intentionally blank — should preserve legacy 'lihua_old'
+        hometown: '',  // intentionally blank — should preserve legacy 'Changsha'
+        payment_status: 'pending',
+        member_status: 'pending',
+      }),
+    });
+    assert.equal(dupRes.status, 201);
+    const dup = ((await dupRes.json()) as { item: { id: number; membership_id: string; registered_at: string } }).item;
+
+    // 2. Auto-Merge into legacy ID
+    const mergeRes = await fetch(`${baseUrl}/api/admin/registrations/merge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ keepId: legacy.id, mergeFromId: dup.id }),
+    });
+    assert.equal(mergeRes.status, 200);
+    const merged = (
+      (await mergeRes.json()) as {
+        ok: boolean;
+        item: {
+          id: number;
+          membership_id: string;
+          name: string;
+          email: string;
+          phone: string;
+          wechat_id: string;
+          hometown: string;
+          payment_status: string;
+          member_status: string;
+          registered_at: string;
+          updated_at: string;
+          notes: string;
+        };
+      }
+    ).item;
+
+    assert.equal(merged.id, legacy.id);
+    assert.equal(merged.membership_id, '2018002');
+    assert.equal(merged.registered_at, legacy.registered_at);
+    assert.equal(merged.updated_at, dup.registered_at);
+    assert.equal(merged.name, 'Li Hua (Updated)');
+    assert.equal(merged.email, 'new@example.org');
+    assert.equal(merged.phone, '403-555-9999');
+    assert.equal(merged.wechat_id, 'lihua_old'); // preserved from legacy
+    assert.equal(merged.hometown, 'Changsha');   // preserved from legacy
+    assert.equal(merged.payment_status, 'paid'); // stronger status preserved
+    assert.equal(merged.member_status, 'registered');
+    assert.ok(merged.notes.includes('2026002'));
+
+    // Duplicate record should be removed
+    const listRes = await fetch(`${baseUrl}/api/admin/registrations?q=2026002`, {
+      headers: { Cookie: adminCookie },
+    });
+    const listData = (await listRes.json()) as { items: Array<{ id: number }> };
+    assert.ok(!listData.items.some((r) => r.id === dup.id));
+
+    // 3. Manual Merge with explicit overrides
+    const dup2Res = await fetch(`${baseUrl}/api/admin/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        membership_id: '2026003',
+        name: 'Li Hua Duplicate 2',
+        email: 'dup2@example.org',
+        hometown: 'Zhuzhou',
+      }),
+    });
+    assert.equal(dup2Res.status, 201);
+    const dup2 = ((await dup2Res.json()) as { item: { id: number; registered_at: string } }).item;
+
+    const manualRes = await fetch(`${baseUrl}/api/admin/registrations/merge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        keepId: legacy.id,
+        mergeFromId: dup2.id,
+        overrides: {
+          name: 'Li Hua Manual',
+          email: 'new@example.org',
+          hometown: 'Changsha',
+        },
+      }),
+    });
+    assert.equal(manualRes.status, 200);
+    const manualMerged = ((await manualRes.json()) as { item: { name: string; hometown: string; updated_at: string; membership_id: string } }).item;
+    assert.equal(manualMerged.membership_id, '2018002');
+    assert.equal(manualMerged.name, 'Li Hua Manual');
+    assert.equal(manualMerged.hometown, 'Changsha');
+    assert.equal(manualMerged.updated_at, dup2.registered_at);
+
+    // 4. Verify released current-year Membership ID is reclaimed by the next new registration
+    const curYear = new Date().getFullYear();
+    const freshA = await fetch(`${baseUrl}/api/admin/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ name: 'Fresh A', email: 'fresha@example.org' }),
+    });
+    const freshB = await fetch(`${baseUrl}/api/admin/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ name: 'Fresh B', email: 'freshb@example.org' }),
+    });
+    const recA = ((await freshA.json()) as { item: { id: number; membership_id: string } }).item;
+    const recB = ((await freshB.json()) as { item: { id: number; membership_id: string } }).item;
+    assert.ok(recA.membership_id.startsWith(String(curYear)));
+
+    // Merge middle ID recA into legacy, releasing recA.membership_id while recB stays
+    const mergeMidRes = await fetch(`${baseUrl}/api/admin/registrations/merge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ keepId: legacy.id, mergeFromId: recA.id }),
+    });
+    assert.equal(mergeMidRes.status, 200);
+
+    // Next new registration should reclaim recA.membership_id!
+    const freshC = await fetch(`${baseUrl}/api/admin/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ name: 'Fresh C', email: 'freshc@example.org' }),
+    });
+    const recC = ((await freshC.json()) as { item: { id: number; membership_id: string } }).item;
+    assert.equal(recC.membership_id, recA.membership_id);
+
+    // 5. Rejects duplicate membership_id assignment (409) and filters by reg_year
+    const dupIdRes = await fetch(`${baseUrl}/api/admin/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ membership_id: '2018002', name: 'Clash User' }),
+    });
+    assert.equal(dupIdRes.status, 409);
+
+    const regYearRes = await fetch(`${baseUrl}/api/admin/registrations?reg_year=2018`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(regYearRes.status, 200);
+    const regYearData = (await regYearRes.json()) as {
+      items: Array<{ membership_id: string }>;
+      regYears: string[];
+    };
+    assert.ok(regYearData.regYears.includes('2018'));
+    assert.ok(regYearData.items.every((m) => m.membership_id.startsWith('2018')));
+
+    // Cleanup
+    await fetch(`${baseUrl}/api/admin/registrations/${legacy.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
+    await fetch(`${baseUrl}/api/admin/registrations/${recB.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
+    await fetch(`${baseUrl}/api/admin/registrations/${recC.id}`, { method: 'DELETE', headers: { Cookie: adminCookie } });
+  });
 });

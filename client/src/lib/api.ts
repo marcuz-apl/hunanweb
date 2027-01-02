@@ -156,6 +156,7 @@ export interface MemberRegistration {
   tier?: number;
   notes: string;
   registered_at: string;
+  updated_at?: string;
 }
 
 export interface PublicMemberProfile {
@@ -789,6 +790,7 @@ export const api = {
     status?: string;
     missing?: string;
     tier?: string;
+    reg_year?: string;
   }) => {
     const qs = new URLSearchParams();
     if (params?.q) qs.set('q', params.q);
@@ -797,11 +799,13 @@ export const api = {
     if (params?.status) qs.set('status', params.status);
     if (params?.missing) qs.set('missing', params.missing);
     if (params?.tier) qs.set('tier', params.tier);
+    if (params?.reg_year) qs.set('reg_year', params.reg_year);
     return request<{
       items: MemberRegistration[];
       total: number;
       statusCounts?: { all: number; registered: number; pending: number; observer: number };
       incompleteCount?: number;
+      regYears?: string[];
     }>(`/api/admin/registrations?${qs.toString()}`);
   },
   createAdminRegistration: (payload: {
@@ -843,6 +847,30 @@ export const api = {
     }),
   deleteRegistration: (id: number) =>
     request<{ ok: boolean }>(`/api/admin/registrations/${id}`, { method: 'DELETE' }),
+  mergeRegistrations: (
+    keepId: number,
+    mergeFromId: number,
+    overrides?: Partial<{
+      name: string;
+      email: string;
+      phone: string;
+      wechat_id: string;
+      whatsapp_id: string;
+      hometown: string;
+      address: string;
+      payment_method: string;
+      payment_status: 'pending' | 'paid' | 'volunteer';
+      member_status: 'registered' | 'pending' | 'observer';
+      notes: string;
+    }>
+  ) =>
+    request<{ ok: boolean; item: MemberRegistration; mergedFrom: { id: number; membership_id: string } }>(
+      '/api/admin/registrations/merge',
+      {
+        method: 'POST',
+        body: JSON.stringify({ keepId, mergeFromId, overrides }),
+      }
+    ),
   createRegistrationUpdateLink: (id: number, payload?: { send_email?: boolean }) =>
     request<MemberUpdateLinkResult>(`/api/admin/registrations/${id}/update-link`, {
       method: 'POST',
@@ -851,6 +879,9 @@ export const api = {
   batchSendRegistrationUpdateLinks: (payload: {
     member_status?: string;
     fee?: string;
+    tier?: string;
+    reg_year?: string;
+    q?: string;
     missing?: string;
     custom_note?: string;
   }) =>
@@ -1268,6 +1299,12 @@ export const api = {
       limit: number;
       totalPages: number;
       actors: string[];
+      stats?: {
+        totalEvents: number;
+        last24h: number;
+        uniqueActors: number;
+        securityEvents: number;
+      };
     }>(`/api/admin/audit-logs?${sp.toString()}`);
   },
 };

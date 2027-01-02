@@ -14,7 +14,8 @@ export function JoinUsView({
   emails?: SiteEmails;
   joinBannerPath?: string;
 }) {
-  const { isZh: zh } = useI18n();
+  const { isZh: zh, lang } = useI18n();
+  const isSec = lang === 'zh';
   const rawCfg = resolveJoinConfig(config);
   const cfg = {
     ...rawCfg,
@@ -192,17 +193,17 @@ export function JoinUsView({
           {(cfg.bannerImage || joinBannerPath) && (
             <img
               src={cfg.bannerImage || joinBannerPath}
-              alt={zh ? cfg.heroTitleZh : cfg.heroTitleEn}
+              alt={isSec ? cfg.heroTitleZh || cfg.heroTitleEn : cfg.heroTitleEn}
               className="h-full w-full object-cover"
             />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#141312]/90 via-[#141312]/45 to-[#141312]/15" />
           <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9 text-white">
             <h1 className="font-editorial text-3xl font-semibold sm:text-4xl">
-              {zh ? cfg.heroTitleZh : cfg.heroTitleEn}
+              {isSec ? cfg.heroTitleZh || cfg.heroTitleEn : cfg.heroTitleEn}
             </h1>
             <p className="mt-2 text-sm sm:text-base text-[#E6E0D7]">
-              {zh ? cfg.heroSubtitleZh : cfg.heroSubtitleEn}
+              {isSec ? cfg.heroSubtitleZh || cfg.heroSubtitleEn : cfg.heroSubtitleEn}
             </p>
           </div>
         </div>
@@ -219,12 +220,12 @@ export function JoinUsView({
                   }`}
                 >
                   <TierIcon className={`h-4 w-4 ${idx === 0 ? '' : 'text-[#C42026]'}`} />
-                  {zh ? tier.labelZh : tier.labelEn}
+                  {isSec ? tier.labelZh || tier.labelEn : tier.labelEn}
                 </div>
                 <div className="mt-2 font-editorial text-2xl font-semibold text-[#181715] tabular-nums">
                   {tier.price}{' '}
                   <span className="font-sans text-xs font-normal text-[#6B655D]">
-                    {zh ? tier.unitZh : tier.unitEn}
+                    {isSec ? tier.unitZh || tier.unitEn : tier.unitEn}
                   </span>
                 </div>
               </div>
@@ -242,8 +243,8 @@ export function JoinUsView({
                 ? zh
                   ? '更新已登记会员资料'
                   : 'Update Registered Member Info'
-                : zh
-                  ? cfg.formTitleZh
+                : isSec
+                  ? cfg.formTitleZh || cfg.formTitleEn
                   : cfg.formTitleEn}
             </h2>
             <p className="mt-1.5 text-sm text-[#5E5952]">
@@ -251,17 +252,19 @@ export function JoinUsView({
                 ? zh
                   ? '已登记会员可验证任意两项信息（姓名、邮箱、电话、微信号、WhatsApp）后查看电子会员卡并更新个人资料。'
                   : 'Already registered? Verify any 2 of your 5 details (Name, Email, Phone#, WeChat ID, WhatsApp ID) to view your Digital Membership Card & update your profile.'
-                : zh
-                  ? cfg.formSubtitleZh
+                : isSec
+                  ? cfg.formSubtitleZh || cfg.formSubtitleEn
                   : cfg.formSubtitleEn}
             </p>
           </div>
-          <div className="inline-flex shrink-0 rounded-full border border-[#DFD9D0] bg-[#FAF8F5] p-1">
+          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#DFD9D0] bg-[#FAF8F5] p-1">
             <button
               type="button"
               onClick={() => setMode('register')}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                mode === 'register' ? 'bg-[#C42026] text-white' : 'text-[#4A4640] hover:text-[#181715]'
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                mode === 'register'
+                  ? 'bg-[#C42026] text-white shadow-xs'
+                  : 'text-[#4A4640] hover:text-[#181715]'
               }`}
             >
               {zh ? '新会员登记' : 'New Registration'}
@@ -269,8 +272,10 @@ export function JoinUsView({
             <button
               type="button"
               onClick={() => setMode('update')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                mode === 'update' ? 'bg-[#C42026] text-white' : 'text-[#4A4640] hover:text-[#181715]'
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                mode === 'update'
+                  ? 'bg-[#0B4F8A] text-white shadow-xs'
+                  : 'bg-[#E6F0FA] text-[#0B4F8A] ring-1 ring-[#0B4F8A]/30 hover:bg-[#0B4F8A] hover:text-white'
               }`}
             >
               <UserCog className="h-3.5 w-3.5" />
@@ -280,18 +285,19 @@ export function JoinUsView({
         </div>
 
         {mode === 'register' && !submittedId && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EFEBE4] bg-[#FAF8F5] px-4 py-3 text-xs">
-            <span className="text-[#4A4640]">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-xs">
+            <span className="font-medium text-[#1E3A5F]">
               {zh
-                ? '已是会员？点击「更新我的资料 / 电子会员卡」并验证任意 2 项信息（姓名、邮箱、电话、微信号、WhatsApp）即可获取您的电子会员卡。'
-                : 'Already a member? Switch to Update My Info and verify any 2 of your 5 details (Name, Email, Phone#, WeChat, WhatsApp) to view your Digital Membership Card.'}
+                ? '已是老会员？请勿重复登记！点击「更新我的资料 / 电子会员卡」验证任意 2 项信息即可保留原有会员编号并更新资料。'
+                : 'Already registered before? No need to re-register — click Update My Info to keep your original Membership ID, view your Digital Member Card, and update your details.'}
             </span>
             <button
               type="button"
               onClick={() => setMode('update')}
-              className="shrink-0 rounded-full border border-[#C42026] px-3.5 py-1 text-xs font-semibold text-[#C42026] hover:bg-[#C42026] hover:text-white transition-colors cursor-pointer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0B4F8A] px-4 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-[#083B68] transition-colors cursor-pointer"
             >
-              {zh ? '获取电子会员卡 →' : 'View Digital Card →'}
+              <UserCog className="h-3.5 w-3.5" />
+              {zh ? '更新资料 / 电子会员卡 →' : 'Update My Info / Digital Card →'}
             </button>
           </div>
         )}
@@ -769,7 +775,7 @@ export function JoinUsView({
                         onChange={(e) => update('payment_method', e.target.value)}
                         className="accent-[#C42026]"
                       />
-                      <span>{zh ? opt.zh : opt.en}</span>
+                      <span>{isSec ? opt.zh || opt.en : opt.en}</span>
                     </label>
                   );
                 })}

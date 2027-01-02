@@ -11,7 +11,8 @@ export function PartnersView({
   config?: Record<string, unknown> | null;
   emails?: SiteEmails;
 }) {
-  const { isZh: zh } = useI18n();
+  const { isZh: zh, lang } = useI18n();
+  const isSec = lang === 'zh';
   const rawCfg = resolvePartnersConfig(config);
   const cfg = {
     ...rawCfg,
@@ -26,10 +27,10 @@ export function PartnersView({
     <div className="space-y-8">
       <section className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-9">
         <h1 className="font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
-          {zh ? cfg.headingZh : cfg.headingEn}
+          {isSec ? cfg.headingZh || cfg.headingEn : cfg.headingEn}
         </h1>
         <p className="mt-2 text-sm sm:text-base text-[#5E5952]">
-          {zh ? cfg.introZh : cfg.introEn}
+          {isSec ? cfg.introZh || cfg.introEn : cfg.introEn}
         </p>
       </section>
 
@@ -46,7 +47,7 @@ export function PartnersView({
                   <div className="flex h-18 w-32 shrink-0 items-center justify-center rounded-xl border border-[#EFEBE4] bg-[#FAF8F5] p-2.5">
                     <img
                       src={partner.logo}
-                      alt={zh ? partner.nameZh : partner.nameEn}
+                      alt={isSec ? partner.nameZh || partner.nameEn : partner.nameEn}
                       className="max-h-full max-w-full object-contain"
                     />
                   </div>
@@ -57,18 +58,18 @@ export function PartnersView({
                 )}
                 <div>
                   <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
-                    {zh ? partner.nameZh || partner.nameEn : partner.nameEn}
+                    {isSec ? partner.nameZh || partner.nameEn : partner.nameEn}
                   </h2>
                   {(partner.taglineEn || partner.taglineZh) && (
                     <div className="text-sm text-[#6B655D]">
-                      {zh ? partner.taglineZh || partner.taglineEn : partner.taglineEn}
+                      {isSec ? partner.taglineZh || partner.taglineEn : partner.taglineEn}
                     </div>
                   )}
                 </div>
               </div>
 
               <p className="mt-5 text-sm leading-relaxed text-[#3A3733]">
-                {zh ? partner.descriptionZh || partner.descriptionEn : partner.descriptionEn}
+                {isSec ? partner.descriptionZh || partner.descriptionEn : partner.descriptionEn}
               </p>
 
               {(partner.collaborationEn || partner.collaborationZh) && (
@@ -77,7 +78,7 @@ export function PartnersView({
                     {zh ? '合作项目' : 'Collaboration'}
                   </div>
                   <div className="mt-1 text-sm font-medium text-[#181715]">
-                    {zh ? partner.collaborationZh || partner.collaborationEn : partner.collaborationEn}
+                    {isSec ? partner.collaborationZh || partner.collaborationEn : partner.collaborationEn}
                   </div>
                 </div>
               )}
@@ -91,7 +92,7 @@ export function PartnersView({
                         to={h.linkTo}
                         className="flex items-center justify-between rounded-xl bg-[#FAF8F5] px-4 py-3 text-sm ring-1 ring-[#EDE7DE] hover:border-[#C42026] hover:text-[#C42026] transition-colors"
                       >
-                        <span className="font-medium">{zh ? h.labelZh || h.labelEn : h.labelEn}</span>
+                        <span className="font-medium">{isSec ? h.labelZh || h.labelEn : h.labelEn}</span>
                         <span className="inline-flex items-center gap-1 text-xs text-[#C42026]">
                           {zh ? '查看回顾' : 'View Story'}
                           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -103,7 +104,7 @@ export function PartnersView({
                         className="flex items-center justify-between rounded-xl bg-[#FAF8F5] px-4 py-3 text-sm ring-1 ring-[#EDE7DE]"
                       >
                         <span className="font-medium text-[#181715]">
-                          {zh ? h.labelZh || h.labelEn : h.labelEn}
+                          {isSec ? h.labelZh || h.labelEn : h.labelEn}
                         </span>
                         {h.meta && <span className="text-xs text-[#7B746B] tabular-nums">{h.meta}</span>}
                       </div>
@@ -150,10 +151,10 @@ export function PartnersView({
             {zh ? '合作共赢' : 'Community Collaboration'}
           </div>
           <h2 className="mt-2 font-editorial text-2xl font-semibold text-[#181715] sm:text-3xl">
-            {zh ? cfg.ctaHeadingZh : cfg.ctaHeadingEn}
+            {isSec ? cfg.ctaHeadingZh || cfg.ctaHeadingEn : cfg.ctaHeadingEn}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-[#524D46]">
-            {zh ? cfg.ctaBodyZh : cfg.ctaBodyEn}
+            {isSec ? cfg.ctaBodyZh || cfg.ctaBodyEn : cfg.ctaBodyEn}
           </p>
         </div>
         <a

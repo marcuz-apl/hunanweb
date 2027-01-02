@@ -66,12 +66,24 @@ v0.1.0 (Baseline Full-Stack Revival: React + TypeScript + Express + Node 24 SQLi
         ├─► v0.9.2 (Feat: Dynamic `site_location` Map, 4-Language `zh`/`fr`/`es`/`de` Public i18n & 1-Click Auto-Translate in Site Settings)
         ├─► v0.9.3 (Feat: Zero-Hardcoding Preset Isolation, Dynamic Page Config Editors, Site-Settings Email Sync & Internal Archive `./media/docs/drive/` Picker)
         ├─► v0.9.4 (Feat: Admin-Controllable Homepage Hero Slideshow, Energetic Ken Burns/Sunlight/Progress Animations, Folder-Aware Gallery Years & 2016 Archive Organization)
-        └─► v0.9.5 (Fix: UI Polish, Contact Map Centering, Door Check-In QR Reliability, Scroll-to-Top & Secondary-Language Event Content)
+        ├─► v0.9.5 (Fix: UI Polish, Contact Map Centering, Door Check-In QR Reliability, Scroll-to-Top & Secondary-Language Event Content)
+        └─► v0.9.6 (Feat: Duplicate Member Merge Studio, Azure Update My Info, Reg Year & 10/Page Tables, Compact Activity KPI Bar & Cloudflare GeoIP Fix)
 ```
 
 ---
 
 ## Milestone Change Log Details
+
+### [v0.9.6] — 2027-01-01
+**Member Governance & Admin Studio Ergonomics: Duplicate Member Merge, Azure Update My Info, 10/Page Tables, Compact Activity KPIs & Cloudflare GeoIP Fix**
+- **Type**: `feat` / `fix` / `style` / `test`
+- **Scope**: `server/src/db.ts`, `server/src/routes/association.ts`, `server/src/routes/adminSettings.ts`, `server/src/routes/visitors.ts`, `server/tests/association.test.ts`, `client/src/lib/api.ts`, `client/src/admin/AdminDialog.tsx`, `client/src/admin/AdminRoutes.tsx`, `client/src/admin/RegistrationsAdminPage.tsx`, `client/src/admin/ActivityLogsPage.tsx`, `client/src/admin/VisitorsAdminPage.tsx`, `client/src/admin/AuditLogPage.tsx`, `client/src/admin/AnnouncementsAdminPage.tsx`, `client/src/admin/CouncilAccessAdminPage.tsx`, `client/src/admin/CouncilAdminPage.tsx`, `client/src/admin/MediaLibraryPage.tsx`, `client/src/admin/MediaPickerModal.tsx`, `client/src/admin/MessagesAdminPage.tsx`, `client/src/admin/PollsAdminPage.tsx`, `client/src/admin/PostEditorPage.tsx`, `client/src/admin/PostsListPage.tsx`, `client/src/admin/SettingsPage.tsx`, `client/src/admin/TaxonomiesPage.tsx`, `client/src/pages/association/JoinUsView.tsx`, `client/src/pages/association/WhoWeAreView.tsx`, `client/src/pages/association/SupportUsView.tsx`, `client/src/pages/association/PartnersView.tsx`, `client/src/pages/association/CouncilPortalView.tsx`, `VERSION`, `README.md`, `CHANGELOG.md`, `docs/RELEASE_NOTES.md`
+- **Key Deliverables**:
+  - **Duplicate Member Merge Studio (`POST /api/admin/registrations/merge`, `RegistrationsAdminPage.tsx`):** Added atomic duplicate-member merging for `admin` / `sitemgr` accounts with a **Manual Merge (default) / Auto-Merge** slider. Honors the older **Legacy Membership ID** (`YYYYNNN`) and **Initial Registration Date**, stamps the newer duplicate's date into the new auto-migrated **`updated_at`** (`Updated`) column, applies updated contact fields while preserving any non-empty legacy field left blank on the duplicate, re-links `member_update_tokens`, deletes the duplicate row, and automatically reclaims released `YYYYNNN` sequence numbers via `generateNextMembershipId()` (plus `409 Conflict` duplicate-ID guards on add/edit).
+  - **Prominent Azure "Update My Info" & Multi-Language Page Configs:** Styled the **Update My Info** tab and returning-member callout banner on **Join Us** in high-contrast **Azure / Deep Navy (`#0B4F8A`)** so existing members update their profile and retain their original Membership ID; updated all 5 Association Page views to render custom Secondary Language configs across `zh`, `fr`, `es`, and `de`.
+  - **Registrations Table Ergonomics (`Reg Year`, `10/Page` & Scroll Stability):** Added `Reg Year` filter (synced 1:1 with **Batch Email Reminders** along with `Tier` & `Search`), `Updated` date column (and `Updated At` in CSV export), `10`-per-page header pagination (`< Prev Page X of Y Next >`), silent scroll-preserving row updates, and numeric Membership ID tie-break sorting.
+  - **Unified Client-Side Admin Dialogs (`AdminDialog.tsx`):** Added `<AdminDialogProvider>` (`confirmDialog` & `alertDialog`) and replaced all remaining `21` native browser `confirm()` / `alert()` dialogs across the entire Admin Panel (`0` native browser prompts left in `client/src/`).
+  - **Compact Activity & Logs KPI Bar + Cloudflare GeoIP Fix:** Moved **Visitor Log** and **Audit Log** summary KPI pills right-aligned onto the top `[Visitor Log] [Audit Log]` tab bar alongside a compact **Top Locations** filter dropdown, standardized both tables at `10` records per page with styled delete modals, and fixed `enrichGeoInBackground()` in `visitors.ts` so Cloudflare `CF-IPCountry` 2-letter rows (`length(country) = 2 OR region = ''`) upgrade cleanly to full **Country + State/Province + City**.
 
 ### [v0.9.5] — 2027-01-01
 **Polish & Reliability Bundle: Footer Cleanup, Contact Map Centering, Door Check-In QR Reliability, Scroll-to-Top & Multi-Language Fixes**

@@ -80,7 +80,8 @@ function fileIcon(ext?: string) {
 }
 
 export function CouncilPortalView({ config, access, onAccessChanged }: CouncilPortalViewProps) {
-  const { isZh: zh } = useI18n();
+  const { isZh: zh, lang } = useI18n();
+  const isSec = lang === 'zh';
   const cfg = resolveInternalArchiveConfig(config);
   const [email, setEmail] = useState('');
   const [passcode, setPasscode] = useState('');
@@ -265,10 +266,10 @@ export function CouncilPortalView({ config, access, onAccessChanged }: CouncilPo
                 : `${zh ? '已验证理事：' : 'Authorized:'} ${access.email}`}
             </div>
             <h1 className="mt-3 font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
-              {zh ? cfg.headingZh : cfg.headingEn}
+              {isSec ? cfg.headingZh || cfg.headingEn : cfg.headingEn}
             </h1>
             <p className="mt-2 text-sm text-[#5E5952]">
-              {zh ? cfg.subtitleZh : cfg.subtitleEn}
+              {isSec ? cfg.subtitleZh || cfg.subtitleEn : cfg.subtitleEn}
             </p>
           </div>
 
@@ -567,7 +568,7 @@ export function CouncilPortalView({ config, access, onAccessChanged }: CouncilPo
       {cfg.showRegistrationDocs !== false && cfg.registrationDocs.length > 0 && (
         <section className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-8">
           <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
-            {zh ? cfg.registrationDocsHeadingZh : cfg.registrationDocsHeadingEn}
+            {isSec ? cfg.registrationDocsHeadingZh || cfg.registrationDocsHeadingEn : cfg.registrationDocsHeadingEn}
           </h2>
           <div className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {cfg.registrationDocs.map((doc, idx) => (
@@ -596,7 +597,7 @@ export function CouncilPortalView({ config, access, onAccessChanged }: CouncilPo
       {cfg.showAnnualReturns !== false && cfg.annualReturns.length > 0 && (
         <section className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-8">
           <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
-            {zh ? cfg.annualReturnsHeadingZh : cfg.annualReturnsHeadingEn}
+            {isSec ? cfg.annualReturnsHeadingZh || cfg.annualReturnsHeadingEn : cfg.annualReturnsHeadingEn}
           </h2>
           <div className="mt-5 divide-y divide-[#F0ECE5]">
             {cfg.annualReturns.map((item, idx) => (
@@ -654,7 +655,7 @@ export function CouncilPortalView({ config, access, onAccessChanged }: CouncilPo
       {cfg.showFilingGuides !== false && cfg.filingGuides.length > 0 && (
         <section className="rounded-2xl border border-[#E6E1D9] bg-[#FAF6F0] p-7 sm:p-8">
           <h2 className="font-editorial text-2xl font-semibold text-[#181715]">
-            {zh ? cfg.filingGuidesTitleZh : cfg.filingGuidesTitleEn}
+            {isSec ? cfg.filingGuidesTitleZh || cfg.filingGuidesTitleEn : cfg.filingGuidesTitleEn}
           </h2>
           <div className="mt-5 grid gap-6 lg:grid-cols-2">
             {cfg.filingGuides.map((guide) => (

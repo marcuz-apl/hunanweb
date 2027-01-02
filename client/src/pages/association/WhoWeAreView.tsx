@@ -4,16 +4,17 @@ import { useI18n } from '../../lib/i18n';
 import { resolveAboutConfig } from '../../lib/pageConfigs';
 
 export function WhoWeAreView({ config }: { config?: Record<string, unknown> | null }) {
-  const { isZh: zh } = useI18n();
+  const { isZh: zh, lang } = useI18n();
+  const isSec = lang === 'zh';
   const cfg = resolveAboutConfig(config);
-  const paragraphs = zh ? cfg.paragraphsZh : cfg.paragraphsEn;
+  const paragraphs = isSec && cfg.paragraphsZh.length > 0 ? cfg.paragraphsZh : cfg.paragraphsEn;
 
   return (
     <div className="space-y-8">
       {/* Main Story Panel */}
       <section className="rounded-2xl border border-[#E6E1D9] bg-white p-7 sm:p-10">
         <h1 className="font-editorial text-3xl font-semibold text-[#181715] sm:text-4xl">
-          {zh ? cfg.headingZh : cfg.headingEn}
+          {isSec ? cfg.headingZh || cfg.headingEn : cfg.headingEn}
         </h1>
         <div className="mt-5 space-y-4 text-base leading-relaxed text-[#3A3733]">
           {paragraphs.map((p, idx) => (
@@ -51,10 +52,10 @@ export function WhoWeAreView({ config }: { config?: Record<string, unknown> | nu
                       {v.letter}
                     </div>
                     <div className="mt-2.5 text-sm font-semibold text-[#181715]">
-                      {zh ? v.wordZh : v.wordEn}
+                      {isSec ? v.wordZh || v.wordEn : v.wordEn}
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-[#625D56]">
-                      {zh ? v.descZh : v.descEn}
+                      {isSec ? v.descZh || v.descEn : v.descEn}
                     </p>
                   </div>
                 ))}
@@ -72,7 +73,7 @@ export function WhoWeAreView({ config }: { config?: Record<string, unknown> | nu
               {zh ? '我们的使命' : 'Our Mission'}
             </h2>
             <p className="mt-4 font-editorial text-lg leading-relaxed text-[#2D2A27]">
-              {zh ? cfg.missionZh : cfg.missionEn}
+              {isSec ? cfg.missionZh || cfg.missionEn : cfg.missionEn}
             </p>
           </div>
           <div className="mt-7 flex flex-wrap gap-3">
@@ -101,7 +102,7 @@ export function WhoWeAreView({ config }: { config?: Record<string, unknown> | nu
               </h2>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-[#5E5952]">
-              {zh ? cfg.patronsIntroZh : cfg.patronsIntroEn}
+              {isSec ? cfg.patronsIntroZh || cfg.patronsIntroEn : cfg.patronsIntroEn}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {cfg.patrons.map((name, idx) => (

@@ -178,7 +178,8 @@ export function initSchema(db: DatabaseSync): void {
       payment_method TEXT NOT NULL DEFAULT '',
       payment_status TEXT NOT NULL CHECK(payment_status IN ('pending', 'paid', 'volunteer')) DEFAULT 'pending',
       notes TEXT NOT NULL DEFAULT '',
-      registered_at TEXT NOT NULL
+      registered_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT ''
     );
 
     CREATE TABLE IF NOT EXISTS member_update_tokens (
@@ -693,6 +694,9 @@ function ensureRegistrationsMemberStatusColumn(db: DatabaseSync): void {
     db.exec(
       "UPDATE member_registrations SET tier = CASE WHEN payment_status IN ('paid', 'volunteer') THEN 1 ELSE 2 END"
     );
+  }
+  if (!cols.has('updated_at')) {
+    db.exec("ALTER TABLE member_registrations ADD COLUMN updated_at TEXT NOT NULL DEFAULT ''");
   }
 }
 
